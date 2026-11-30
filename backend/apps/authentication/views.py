@@ -77,6 +77,10 @@ class ProfileView(generics.RetrieveUpdateAPIView):
             if 'phone' in serializer.validated_data and user.phone:
                 wp.phone_number = user.phone
                 updated = True
+            custom_profession = (self.request.data.get('profession') or '').strip()
+            if custom_profession:
+                wp.profession = custom_profession
+                updated = True
             if updated:
                 wp.save()
 
@@ -255,13 +259,13 @@ class GoogleAuthView(APIView):
             # If user registered as an artisan / tradesman, automatically create their WorkerProfile
             if user.role == 'worker':
                 try:
-                    from apps.services.models import WorkerProfile, ServiceCategory
-                    cat = ServiceCategory.objects.first()
+                    from apps.services.models import WorkerProfile
+                    custom_profession = (request.data.get('profession') or '').strip()
                     WorkerProfile.objects.create(
                         user=user,
-                        profession=f"{user.first_name}'s Professional Engineering",
-                        category=cat,
-                        bio=f"Certified artisan specialist delivering dependable, high-quality work across {location_name or 'Global'}.",
+                        profession=custom_profession or 'Independent Artisan',
+                        category=None,
+                        bio=bio or f"Verified {custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
                         service_area=location_name or 'Global',
                         callout_rate=15000.00,
                         years_experience=3,
@@ -308,14 +312,14 @@ class GoogleAuthView(APIView):
             # If user has worker role, make sure their WorkerProfile exists
             if user.role == 'worker' and not hasattr(user, 'worker_profile'):
                 try:
-                    from apps.services.models import WorkerProfile, ServiceCategory
-                    cat = ServiceCategory.objects.first()
+                    from apps.services.models import WorkerProfile
+                    custom_profession = (request.data.get('profession') or '').strip()
                     WorkerProfile.objects.get_or_create(
                         user=user,
                         defaults={
-                            'profession': f"{user.first_name}'s Professional Engineering",
-                            'category': cat,
-                            'bio': f"Certified artisan specialist delivering dependable, high-quality work across {location_name or 'Global'}.",
+                            'profession': custom_profession or 'Independent Artisan',
+                            'category': None,
+                            'bio': bio or f"Verified {custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
                             'service_area': location_name or 'Global',
                             'callout_rate': 15000.00,
                             'years_experience': 3,

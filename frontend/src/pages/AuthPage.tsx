@@ -34,7 +34,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { useAppStore } from '@/stores/useAppStore'
-import { authApi, servicesApi } from '@/lib/api'
+import { authApi } from '@/lib/api'
 import { mapApiUser } from '@/lib/session'
 import {
   getGoogleClientId,
@@ -94,23 +94,6 @@ const FIXER_SCENES: FixerScene[] = [
     mp4: '/videos/fixer-bg.mp4',
     description: 'Micro-soldering, solar PV array wiring and electrical safety installations',
   },
-]
-
-interface CategoryOption {
-  id: string
-  name: string
-  icon?: string
-}
-
-const DEFAULT_CATEGORIES: CategoryOption[] = [
-  { id: '3be209ad-b057-4fa4-b5ea-09ad670c4e4e', name: 'Electrician & Solar', icon: '⚡' },
-  { id: 'e6557e3e-6fd3-4886-998e-714dca9ccf4a', name: 'Plumber & Pipe', icon: '🔧' },
-  { id: 'f2075c1b-42b1-44b5-a3b8-d70f88cfcc01', name: 'AC & Fridge', icon: '❄️' },
-  { id: '08483341-635d-4d68-b7c5-90a5b5bd2f8c', name: 'Carpenter & Joinery', icon: '🪚' },
-  { id: '155e0c87-48e5-402d-88f4-0178e3e605cd', name: 'Generator Mechanic', icon: '⚙️' },
-  { id: '00e34aa0-996d-4184-899a-4a1392b7c45c', name: 'Painter & POP', icon: '🎨' },
-  { id: 'eb9dddab-3153-4f82-bb0c-416ba66636ae', name: 'Welder & Iron Gate', icon: '🔩' },
-  { id: '6fbf3aa0-542f-4650-a073-5edd526c4f0f', name: 'Fumigation & Clean', icon: '🧹' },
 ]
 
 const DEMO_USERS = {
@@ -195,9 +178,7 @@ export default function AuthPage() {
     } catch {}
   }
 
-  // Real-life Worker / Employee onboarding fields
-  const [categories, setCategories] = useState<CategoryOption[]>(DEFAULT_CATEGORIES)
-  const [categoryId, setCategoryId] = useState(DEFAULT_CATEGORIES[0].id)
+  // Real-life Worker / Employee onboarding fields (free-text custom profession worldwide)
   const [profession, setProfession] = useState('')
   const [yearsExperience, setYearsExperience] = useState(3)
   const [calloutRate, setCalloutRate] = useState(10000)
@@ -237,22 +218,20 @@ export default function AuthPage() {
     }
   }, [activeSceneIndex, isVideoPlaying, isVideoMuted])
 
-  // Contextual background scene adaptation when artisan selects trade category
+  // Contextual background scene adaptation as artisan types their profession
   useEffect(() => {
-    const cat = categories.find(c => c.id === categoryId)
-    if (cat) {
-      const name = cat.name.toLowerCase()
-      if (name.includes('weld') || name.includes('iron')) {
-        setActiveSceneIndex(0)
-      } else if (name.includes('plumb') || name.includes('pipe')) {
-        setActiveSceneIndex(1)
-      } else if (name.includes('mechanic') || name.includes('generator')) {
-        setActiveSceneIndex(2)
-      } else if (name.includes('elect') || name.includes('solar') || name.includes('ac')) {
-        setActiveSceneIndex(3)
-      }
+    const name = profession.toLowerCase()
+    if (!name) return
+    if (name.includes('weld') || name.includes('iron') || name.includes('metal') || name.includes('fabricat')) {
+      setActiveSceneIndex(0)
+    } else if (name.includes('plumb') || name.includes('pipe') || name.includes('water') || name.includes('boiler') || name.includes('heat')) {
+      setActiveSceneIndex(1)
+    } else if (name.includes('mechanic') || name.includes('generator') || name.includes('engine') || name.includes('auto') || name.includes('car')) {
+      setActiveSceneIndex(2)
+    } else if (name.includes('elect') || name.includes('solar') || name.includes('inverter') || name.includes('ac') || name.includes('hvac')) {
+      setActiveSceneIndex(3)
     }
-  }, [categoryId, categories])
+  }, [profession])
 
   const toggleVideoPlay = () => {
     if (!videoRef.current) return
@@ -274,20 +253,6 @@ export default function AuthPage() {
       toast('Background video muted', { icon: '🤫' })
     }
   }
-
-  // Fetch real categories from backend on mount
-  useEffect(() => {
-    servicesApi.getCategories()
-      .then((cats: any[]) => {
-        if (Array.isArray(cats) && cats.length > 0) {
-          setCategories(cats)
-          setCategoryId(cats[0].id)
-        }
-      })
-      .catch(() => {
-        // Fallback to DEFAULT_CATEGORIES
-      })
-  }, [])
 
   // Poll for window.google Identity Services SDK
   useEffect(() => {
@@ -427,12 +392,15 @@ export default function AuthPage() {
       }
 
       if (accountType === 'worker') {
-        const selectedCat = categories.find(c => c.id === categoryId)
-        payload.profession = profession.trim() || (selectedCat ? `${selectedCat.name} Specialist` : 'Artisan Craftsman')
-        payload.category_id = categoryId
+        if (!profession.trim()) {
+          toast.error('Please enter your profession or trade')
+          setIsLoading(false)
+          return
+        }
+        payload.profession = profession.trim()
         payload.years_experience = Number(yearsExperience) || 3
         payload.callout_rate = Number(calloutRate) || 10000
-        payload.service_area = serviceArea.trim() || locationName.trim() || 'Lagos Central & Suburbs'
+        payload.service_area = serviceArea.trim() || locationName.trim() || 'Global'
         payload.specialisms = specialisms
           ? specialisms.split(',').map(s => s.trim()).filter(Boolean)
           : ['Quality Workmanship', 'Fast Response', 'Safety Inspected']
@@ -1233,39 +1201,20 @@ export default function AuthPage() {
                             </span>
                           </div>
 
-                          {/* Trade Category & Profession */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                              <label className="block text-[10px] font-bold text-gray-300 mb-1">Trade Category *</label>
-                              <select
-                                value={categoryId}
-                                onChange={(e) => {
-                                  setCategoryId(e.target.value)
-                                  const cat = categories.find(c => c.id === e.target.value)
-                                  if (cat && !profession) {
-                                    setProfession(`${cat.name} Specialist`)
-                                  }
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl bg-gray-900 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
-                              >
-                                {categories.map((c) => (
-                                  <option key={c.id} value={c.id} className="bg-gray-900 text-white">
-                                    {c.icon ? `${c.icon} ` : ''}{c.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold text-gray-300 mb-1">Specific Trade Title *</label>
-                              <input
-                                type="text"
-                                value={profession}
-                                onChange={(e) => setProfession(e.target.value)}
-                                placeholder="e.g. Master Solar & Inverter Tech"
-                                className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              />
-                            </div>
+                          {/* Custom Profession Input (Worldwide, No Fixed Categories) */}
+                          <div>
+                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Your Profession / Trade *</label>
+                            <input
+                              type="text"
+                              required
+                              value={profession}
+                              onChange={(e) => setProfession(e.target.value)}
+                              placeholder="Type any profession (e.g. Solar Tech, Boiler Engineer, Plumber, Carpenter, Locksmith...)"
+                              className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
+                            />
+                            <p className="text-[10px] text-gray-400 mt-1">
+                              Write your exact craft or service in your own words — works for any trade worldwide.
+                            </p>
                           </div>
 
                           {/* Experience & Callout Rate */}

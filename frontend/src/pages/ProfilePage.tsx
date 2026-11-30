@@ -85,6 +85,7 @@ export default function ProfilePage() {
     locationName: user?.locationName || locationName || 'Ikeja GRA, Lagos',
     avatar: user?.avatar || '',
     tier: user?.tier || (user?.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
+    profession: user?.profession || '',
     languages: user?.languages && user.languages.length > 0 ? user.languages : ['English', 'Nigerian Pidgin'],
   })
 
@@ -106,6 +107,7 @@ export default function ProfilePage() {
           avatar: p.avatar || p.avatar_url,
           role: p.role,
           tier: p.tier,
+          profession: p.profession || undefined,
           languages: p.languages,
           isVerified: p.is_verified,
           isEmailVerified: true,
@@ -120,6 +122,7 @@ export default function ProfilePage() {
           locationName: p.location_name || '',
           avatar: p.avatar || p.avatar_url || '',
           tier: p.tier || (p.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
+          profession: p.profession || '',
           languages: Array.isArray(p.languages) && p.languages.length > 0 ? p.languages : ['English', 'Nigerian Pidgin'],
         })
       }
@@ -138,6 +141,7 @@ export default function ProfilePage() {
         locationName: user.locationName || prev.locationName,
         avatar: user.avatar || prev.avatar,
         tier: user.tier || prev.tier,
+        profession: user.profession || prev.profession,
         languages: user.languages && user.languages.length > 0 ? user.languages : prev.languages,
       }))
     }
@@ -202,6 +206,9 @@ export default function ProfilePage() {
         avatar_url: profileData.avatar,
         languages: profileData.languages,
         tier: profileData.tier,
+        ...(user?.role === 'worker' && profileData.profession.trim()
+          ? { profession: profileData.profession.trim() }
+          : {}),
       })
 
       setUser({
@@ -214,6 +221,7 @@ export default function ProfilePage() {
         avatar: updatedUser.avatar || updatedUser.avatar_url || profileData.avatar,
         role: updatedUser.role || user?.role || 'customer',
         tier: updatedUser.tier || profileData.tier,
+        profession: updatedUser.profession || profileData.profession || undefined,
         languages: updatedUser.languages || profileData.languages,
         isVerified: true,
         isEmailVerified: true,
@@ -2614,6 +2622,20 @@ export default function ProfilePage() {
                     />
                   </div>
                 </div>
+
+                {/* Custom Profession / Trade (Artisans Only) */}
+                {user?.role === 'worker' && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Your Profession / Trade</label>
+                    <input
+                      type="text"
+                      value={profileData.profession}
+                      onChange={(e) => setProfileData({ ...profileData, profession: e.target.value })}
+                      placeholder="Type any profession (e.g. Solar Tech, Boiler Engineer, Plumber, Carpenter...)"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
+                    />
+                  </div>
+                )}
 
                 {/* Location / Neighborhood */}
                 <div>

@@ -21,6 +21,7 @@ export interface User {
   bio?: string
   languages?: string[]
   worker_profile_id?: string
+  profession?: string
   createdAt: string
   updatedAt: string
 }

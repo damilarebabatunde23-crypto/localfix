@@ -5,6 +5,7 @@ from .models import User, Notification
 class UserSerializer(serializers.ModelSerializer):
     avatar = serializers.SerializerMethodField()
     worker_profile_id = serializers.SerializerMethodField()
+    profession = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -12,7 +13,7 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'email', 'first_name', 'last_name', 'phone',
             'role', 'avatar', 'avatar_url', 'location_name',
             'latitude', 'longitude', 'is_verified', 'nin_verified',
-            'tier', 'bio', 'languages', 'worker_profile_id', 'created_at', 'updated_at'
+            'tier', 'bio', 'languages', 'worker_profile_id', 'profession', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'is_verified', 'nin_verified', 'created_at', 'updated_at']
 
@@ -23,6 +24,11 @@ class UserSerializer(serializers.ModelSerializer):
         if hasattr(obj, 'worker_profile') and obj.worker_profile:
             return str(obj.worker_profile.id)
         return None
+
+    def get_profession(self, obj):
+        if hasattr(obj, 'worker_profile') and obj.worker_profile:
+            return obj.worker_profile.profession
+        return ''
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
@@ -122,8 +128,6 @@ class RegisterSerializer(serializers.ModelSerializer):
                             cat = ServiceCategory.objects.filter(slug__iexact=category_id).first()
                     except Exception:
                         cat = None
-                if not cat:
-                    cat = ServiceCategory.objects.first()
 
                 # Process specialisms
                 clean_specialisms = []
@@ -135,7 +139,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                 if not clean_specialisms:
                     clean_specialisms = ['Emergency Repairs', 'Diagnostic Check', 'Certified Safe Hand']
 
-                resolved_profession = profession.strip() if profession else (f"{cat.name} Specialist" if cat else 'Artisan Craftsman')
+                resolved_profession = profession.strip() if profession and profession.strip() else 'Independent Artisan'
                 resolved_area = service_area.strip() if service_area else (location_name or 'Lagos Central & Suburbs')
 
                 WorkerProfile.objects.create(

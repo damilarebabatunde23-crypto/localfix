@@ -25,6 +25,7 @@ export function mapApiUser(api: any): User {
     bio: api?.bio ?? undefined,
     languages: Array.isArray(api?.languages) ? api.languages : undefined,
     worker_profile_id: api?.worker_profile_id ?? undefined,
+    profession: api?.profession || undefined,
     createdAt: api?.created_at ?? api?.createdAt ?? '',
     updatedAt: api?.updated_at ?? api?.updatedAt ?? '',
   }

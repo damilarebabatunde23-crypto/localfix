@@ -109,6 +109,7 @@ export const authApi = {
     last_name: string
     phone: string
     location_name: string
+    profession: string
     latitude: number
     longitude: number
     bio: string
@@ -172,7 +173,7 @@ export const servicesApi = {
     const res = await api.get('/services/categories/')
     return res.data
   },
-  getWorkers: async (params?: { category?: string; search?: string; verified?: boolean }) => {
+  getWorkers: async (params?: { category?: string; profession?: string; search?: string; verified?: boolean }) => {
     const res = await api.get('/services/workers/', { params })
     return Array.isArray(res.data) ? res.data : (res.data?.results || [])
   },

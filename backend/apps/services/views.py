@@ -18,7 +18,15 @@ class WorkerProfileListView(generics.ListAPIView):
         
         category_slug = self.request.query_params.get('category')
         if category_slug:
-            queryset = queryset.filter(category__slug=category_slug)
+            queryset = queryset.filter(
+                Q(profession__icontains=category_slug) |
+                Q(category__slug__iexact=category_slug) |
+                Q(category__name__icontains=category_slug)
+            )
+
+        profession_query = self.request.query_params.get('profession')
+        if profession_query:
+            queryset = queryset.filter(profession__icontains=profession_query)
             
         search_query = self.request.query_params.get('search')
         if search_query:

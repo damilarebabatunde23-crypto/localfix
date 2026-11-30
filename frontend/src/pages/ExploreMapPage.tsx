@@ -121,14 +121,6 @@ function MapController({ center, zoom, tileStyle }: { center: [number, number]; 
   return null
 }
 
-const TRADE_CATEGORIES = [
-  { id: 'electric', label: 'Electrician & Solar' },
-  { id: 'plumb', label: 'Plumber & Pipe' },
-  { id: 'hvac', label: '❄️ HVAC & AC Tech' },
-  { id: 'carp', label: 'Carpentry & Joinery' },
-  { id: 'gen', label: '⚙️ Generator & EV Tech' },
-]
-
 const VIEW_MODES = [
   { id: 'split', label: 'Split Discovery', icon: SlidersHorizontal },
   { id: 'map', label: 'Map Only', icon: MapIcon },
@@ -201,9 +193,14 @@ export default function ExploreMapPage() {
     )
   }
 
+  const availableProfessions = Array.from(
+    new Set(allWorkers.map((w) => (w.profession || '').trim()).filter(Boolean))
+  )
+
   const filteredWorkers = allWorkers.filter((w) => {
     if (showVerifiedOnly && !w.isVerified) return false
     if (show4Plus && w.rating < 4.5) return false
+    if (activeCategories.length > 0 && !activeCategories.includes((w.profession || '').trim())) return false
     if (searchQuery && !w.displayName.toLowerCase().includes(searchQuery.toLowerCase()) &&
         !w.profession.toLowerCase().includes(searchQuery.toLowerCase())) return false
     return true
@@ -291,31 +288,35 @@ export default function ExploreMapPage() {
                   <span className="text-gray-500 text-xs">25 km+</span>
                 </div>
 
-                {/* Trade categories */}
+                {/* Dynamic artisan professions */}
                 <div className="mb-2">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-gray-400 text-xs font-medium uppercase tracking-wider">Trade Category</span>
-                    <button className="text-primary-400 text-xs">Reset</button>
+                    <span className="text-gray-400 text-xs font-medium uppercase tracking-wider">Artisan Professions</span>
+                    {activeCategories.length > 0 && (
+                      <button onClick={() => setActiveCategories([])} className="text-primary-400 text-xs cursor-pointer">
+                        Reset
+                      </button>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {TRADE_CATEGORIES.map((cat) => (
+                    {availableProfessions.map((prof) => (
                       <button
-                        key={cat.id}
-                        onClick={() => toggleCategory(cat.id)}
+                        key={prof}
+                        onClick={() => toggleCategory(prof)}
                         className={cn(
-                          'px-2.5 py-1 rounded-lg text-xs font-medium transition-all',
-                          activeCategories.includes(cat.id)
+                          'px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer',
+                          activeCategories.includes(prof)
                             ? 'bg-primary-700 text-white'
                             : 'text-gray-400 hover:text-gray-200'
                         )}
                         style={{
-                          background: activeCategories.includes(cat.id)
+                          background: activeCategories.includes(prof)
                             ? 'rgba(91,19,236,0.8)'
                             : 'rgba(26,19,48,0.5)',
-                          border: `1px solid ${activeCategories.includes(cat.id) ? 'rgba(139,92,246,0.5)' : 'rgba(139,92,246,0.15)'}`,
+                          border: `1px solid ${activeCategories.includes(prof) ? 'rgba(139,92,246,0.5)' : 'rgba(139,92,246,0.15)'}`,
                         }}
                       >
-                        {cat.label}
+                        {prof}
                       </button>
                     ))}
                   </div>
