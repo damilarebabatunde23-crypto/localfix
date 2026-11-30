@@ -26,6 +26,10 @@ export function mapApiUser(api: any): User {
     languages: Array.isArray(api?.languages) ? api.languages : undefined,
     worker_profile_id: api?.worker_profile_id ?? undefined,
     profession: api?.profession || undefined,
+    isPostingBlocked: !!api?.is_posting_blocked,
+    postingBlockDaysLeft: typeof api?.posting_block_days_left === 'number' ? api.posting_block_days_left : 0,
+    postingBlockReason: api?.posting_block_reason || undefined,
+    postingBlockedUntil: api?.posting_blocked_until || undefined,
     createdAt: api?.created_at ?? api?.createdAt ?? '',
     updatedAt: api?.updated_at ?? api?.updatedAt ?? '',
   }

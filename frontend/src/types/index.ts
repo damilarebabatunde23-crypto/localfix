@@ -22,6 +22,10 @@ export interface User {
   languages?: string[]
   worker_profile_id?: string
   profession?: string
+  isPostingBlocked?: boolean
+  postingBlockDaysLeft?: number
+  postingBlockReason?: string
+  postingBlockedUntil?: string
   createdAt: string
   updatedAt: string
 }

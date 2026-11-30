@@ -4,6 +4,11 @@ from rest_framework.views import APIView
 from django.db.models import Q, Count
 from django.shortcuts import get_object_or_404
 from apps.authentication.models import User
+from apps.authentication.moderation import (
+    is_user_posting_blocked,
+    validate_job_related_post,
+    block_user_for_7_days,
+)
 from .models import MarketplaceItem, MarketplaceSavedItem
 from .serializers import MarketplaceItemSerializer
 
@@ -50,6 +55,43 @@ class MarketplaceItemListCreateView(generics.ListCreateAPIView):
             queryset = queryset.filter(seller_id=seller_id)
 
         return queryset
+
+    def create(self, request, *args, **kwargs):
+        user = request.user if request.user and request.user.is_authenticated else None
+        if user:
+            blocked, days_left, reason = is_user_posting_blocked(user)
+            if blocked:
+                return Response(
+                    {
+                        'error': f'You are blocked from posting for {days_left} more day(s). Reason: {reason}',
+                        'detail': f'You are blocked from posting for {days_left} more day(s). Reason: {reason}',
+                        'blocked': True,
+                        'days_remaining': days_left,
+                        'blocked_until': user.posting_blocked_until.isoformat() if user.posting_blocked_until else None,
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            ok, reason = validate_job_related_post(
+                user=user,
+                title=request.data.get('title', ''),
+                description=request.data.get('description', ''),
+                category=request.data.get('category', ''),
+            )
+            if not ok:
+                until = block_user_for_7_days(user, reason)
+                return Response(
+                    {
+                        'error': reason,
+                        'detail': reason,
+                        'blocked': True,
+                        'days_remaining': 7,
+                        'blocked_until': until.isoformat() if until else None,
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         user = self.request.user

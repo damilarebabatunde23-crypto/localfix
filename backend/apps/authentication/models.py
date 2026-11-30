@@ -52,6 +52,10 @@ class User(AbstractUser):
     tier = models.CharField(max_length=50, default='Tier 3 Gold Resident')
     bio = models.TextField(blank=True, null=True)
     languages = models.JSONField(default=list, blank=True)
+
+    # Moderation: 7-day posting block for off-topic / non-job-related posts
+    posting_blocked_until = models.DateTimeField(blank=True, null=True)
+    posting_block_reason = models.CharField(max_length=255, blank=True, default='')
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

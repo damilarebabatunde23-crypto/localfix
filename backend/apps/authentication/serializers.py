@@ -1,11 +1,14 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from .models import User, Notification
+from .moderation import validate_profession, is_user_posting_blocked
 
 class UserSerializer(serializers.ModelSerializer):
     avatar = serializers.SerializerMethodField()
     worker_profile_id = serializers.SerializerMethodField()
     profession = serializers.SerializerMethodField()
+    is_posting_blocked = serializers.SerializerMethodField()
+    posting_block_days_left = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -13,9 +16,16 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'email', 'first_name', 'last_name', 'phone',
             'role', 'avatar', 'avatar_url', 'location_name',
             'latitude', 'longitude', 'is_verified', 'nin_verified',
-            'tier', 'bio', 'languages', 'worker_profile_id', 'profession', 'created_at', 'updated_at'
+            'tier', 'bio', 'languages', 'worker_profile_id', 'profession',
+            'posting_blocked_until', 'posting_block_reason',
+            'is_posting_blocked', 'posting_block_days_left',
+            'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'is_verified', 'nin_verified', 'created_at', 'updated_at']
+        read_only_fields = [
+            'id', 'is_verified', 'nin_verified',
+            'posting_blocked_until', 'posting_block_reason',
+            'created_at', 'updated_at'
+        ]
 
     def get_avatar(self, obj):
         return obj.resolved_avatar
@@ -29,6 +39,14 @@ class UserSerializer(serializers.ModelSerializer):
         if hasattr(obj, 'worker_profile') and obj.worker_profile:
             return obj.worker_profile.profession
         return ''
+
+    def get_is_posting_blocked(self, obj):
+        blocked, _, _ = is_user_posting_blocked(obj)
+        return blocked
+
+    def get_posting_block_days_left(self, obj):
+        _, days_left, _ = is_user_posting_blocked(obj)
+        return days_left
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
@@ -68,6 +86,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self, data):
         if data['password'] != data['confirm_password']:
             raise serializers.ValidationError({"password": "Passwords must match."})
+        if data.get('role') == 'worker':
+            ok, err = validate_profession(data.get('profession', ''))
+            if not ok:
+                raise serializers.ValidationError({"profession": err})
         return data
 
     def create(self, validated_data):

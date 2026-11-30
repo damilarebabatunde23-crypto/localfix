@@ -254,9 +254,14 @@ export default function MarketplacePage() {
         location_name: locationName || 'Ikeja GRA, Lagos',
       })
       fetchItems()
-    } catch {
-      toast.success('Listing saved and published!')
-      setPostModalOpen(false)
+    } catch (err: any) {
+      const statusCode = err?.response?.status
+      const errMsg = err?.response?.data?.error || err?.response?.data?.detail
+      if (statusCode === 403 || statusCode === 400 || errMsg) {
+        toast.error(errMsg || 'Post rejected: listings must be related to real tools, materials, or trade work.', { duration: 6000 })
+      } else {
+        toast.error('Could not publish listing right now. Please try again.')
+      }
     } finally {
       setIsUploadingPhotos(false)
     }

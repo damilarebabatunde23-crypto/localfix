@@ -108,6 +108,10 @@ export default function ProfilePage() {
           role: p.role,
           tier: p.tier,
           profession: p.profession || undefined,
+          isPostingBlocked: !!p.is_posting_blocked,
+          postingBlockDaysLeft: typeof p.posting_block_days_left === 'number' ? p.posting_block_days_left : 0,
+          postingBlockReason: p.posting_block_reason || undefined,
+          postingBlockedUntil: p.posting_blocked_until || undefined,
           languages: p.languages,
           isVerified: p.is_verified,
           isEmailVerified: true,
@@ -234,10 +238,11 @@ export default function ProfilePage() {
     } catch (err: any) {
       console.error('Profile update error:', err)
       const errorMsg =
+        err.response?.data?.profession?.[0] ||
         err.response?.data?.avatar_url?.[0] ||
         err.response?.data?.detail ||
-        'Failed to save profile. Please check your network and try again.'
-      toast.error(errorMsg, { id: 'save-profile' })
+        'Failed to save profile. Please check your input and try again.'
+      toast.error(errorMsg, { id: 'save-profile', duration: 5000 })
     }
   }
 
@@ -424,6 +429,21 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-dark-bg text-white pt-4 pb-20">
       <div className="max-w-[1380px] mx-auto px-4">
+        {/* 7-Day Posting Block Banner */}
+        {user?.isPostingBlocked && (
+          <div className="mb-4 p-4 rounded-2xl border border-red-500/40 bg-red-500/15 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="text-xs">
+              <div className="font-bold text-red-300 mb-0.5">
+                Posting Blocked for {user.postingBlockDaysLeft || 7} Day(s)
+              </div>
+              <p className="text-red-200/90">
+                {user.postingBlockReason || 'Your account was blocked from posting for 7 days because a post was not related to your job.'}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* User Hero Profile Card (Matches Image 1 & 3) */}
         <div className="glass-panel rounded-3xl p-6 sm:p-7 mb-6">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-white/10">

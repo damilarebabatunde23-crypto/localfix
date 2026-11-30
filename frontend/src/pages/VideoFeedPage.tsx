@@ -673,7 +673,7 @@ export default function VideoFeedPage() {
       await loadVideos()
       setCurrentIndex(0)
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || err.message || 'Failed to publish video')
+      toast.error(err.response?.data?.error || err.response?.data?.detail || err.message || 'Failed to publish video', { duration: 6000 })
     } finally {
       setIsSubmitting(false)
       setUploadStatusMsg('')

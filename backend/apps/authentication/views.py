@@ -86,6 +86,12 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
+        # Reject bad / inappropriate / invalid professions before saving
+        if 'profession' in request.data and (instance.role == 'worker' or hasattr(instance, 'worker_profile')):
+            from .moderation import validate_profession
+            ok, err = validate_profession(request.data.get('profession', ''))
+            if not ok:
+                return Response({'profession': [err], 'detail': err}, status=status.HTTP_400_BAD_REQUEST)
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
