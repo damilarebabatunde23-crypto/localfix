@@ -12,6 +12,8 @@ import FacebookChatDock from '@/components/chat/FacebookChatDock'
 import ActiveCallModal from '@/components/chat/ActiveCallModal'
 import IncomingCallModal from '@/components/chat/IncomingCallModal'
 import LocationPromptModal from '@/components/location/LocationPromptModal'
+import PageTransition from '@/components/ui/PageTransition'
+import ScrollProgressBar from '@/components/ui/ScrollProgressBar'
 
 // Pages
 import HomePage from '@/pages/HomePage'
@@ -73,6 +75,11 @@ export default function App() {
     }
   }, [])
 
+  // Scroll smoothly to top on route navigation so scroll-reveal triggers cleanly
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+  }, [location.pathname])
+
   const showFooter = !NO_FOOTER_ROUTES.some((r) => location.pathname.startsWith(r))
   const isFullHeight = FULL_HEIGHT_ROUTES.some((r) => location.pathname.startsWith(r))
   const isDedicatedChatPage = location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')
@@ -80,10 +87,12 @@ export default function App() {
 
   return (
     <div className={`min-h-screen min-h-[100dvh] ${isFullHeight ? 'h-screen h-[100dvh] flex flex-col overflow-hidden' : ''}`}>
+      {!isFullHeight && <ScrollProgressBar />}
       <Navbar />
 
       <main className={isFullHeight ? 'flex-1 min-h-0 overflow-hidden' : !showFooter && !isDedicatedChatPage ? 'pb-20 md:pb-0' : ''}>
-        <Routes>
+        <PageTransition key={location.pathname} className={isFullHeight ? 'h-full' : ''}>
+          <Routes location={location}>
           <Route path="/" element={<HomePage />} />
           <Route path="/services" element={<HomePage />} />
           <Route path="/map" element={<ExploreMapPage />} />
@@ -122,7 +131,8 @@ export default function App() {
           <Route path="/post-job" element={<HomePage />} />
           <Route path="/create" element={<VideoFeedPage />} />
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+          </Routes>
+        </PageTransition>
       </main>
 
       {/* Global Facebook-style Messenger Dock (hidden when on dedicated full-screen /chat or /messages) */}

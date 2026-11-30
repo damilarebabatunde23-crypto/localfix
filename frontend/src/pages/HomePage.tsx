@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion'
+import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
 import {
   Search,
   MapPin,
@@ -33,6 +34,14 @@ const TRENDING_SEARCHES = ['Fix AC', 'Water Pump Machine', 'Inverter Tripping', 
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
+  const heroRef = useRef<HTMLElement>(null)
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  })
+  const heroBgY = useTransform(heroScroll, [0, 1], ['0%', '18%'])
+  const heroBgScale = useTransform(heroScroll, [0, 1], [1.02, 1.1])
   const { locationName, user, userLocation, hasLocationSet, isDeviceGps, setLocationPromptOpen } = useAppStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -190,16 +199,22 @@ export default function HomePage() {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6">
-        {/* ── Hero Section with Background Image ── */}
-        <section className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 border border-primary-500/30 bg-[#0E0A1A]" style={{ backgroundColor: '#0E0A1A' }}>
-          {/* Background image */}
-          <div
-            className="absolute inset-0 z-0"
+        {/* ── Hero Section with Background Image & Subtle Parallax ── */}
+        <section
+          ref={heroRef}
+          className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 border border-primary-500/30 bg-[#0E0A1A]"
+          style={{ backgroundColor: '#0E0A1A' }}
+        >
+          {/* Background image with parallax on scroll */}
+          <motion.div
+            className="absolute inset-0 z-0 will-change-transform"
             style={{
               backgroundImage: 'url(/hero-bg.jpg)',
               backgroundSize: 'cover',
               backgroundPosition: 'center 35%',
               filter: 'contrast(1.08) brightness(0.92)',
+              y: prefersReduced ? 0 : heroBgY,
+              scale: prefersReduced ? 1 : heroBgScale,
             }}
           />
           {/* Rich cinematic vignette overlay */}
@@ -305,70 +320,76 @@ export default function HomePage() {
 
         {/* Featured service card */}
         <section className="mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <ScrollReveal stagger staggerInterval={0.1} className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* AC Installation feature */}
-            <div
-              onClick={() => {
-                const target = workers.find((w) => w.profession.toLowerCase().includes('ac') || w.profession.toLowerCase().includes('hvac')) || (workers.length > 0 ? workers[0] : null)
-                if (target) navigate(`/workers/${target.id}`)
-                else navigate('/map')
-              }}
-              className="md:col-span-1 glass-panel rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:border-primary-600/40 transition-all"
-            >
-              <div className="w-12 h-12 rounded-xl bg-primary-500/20 flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
-              <div>
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-white text-sm font-semibold">Verified On-Demand Repairs</span>
-                  <span className="lf-badge-purple text-[10px]">VERIFIED</span>
-                </div>
-                <div className="text-gray-400 text-xs">
-                  Vetted Artisans On Standby · Full Escrow Workmanship Protection
-                </div>
-                <div className="flex items-center gap-3 mt-1.5">
-                  <span className="text-green-400 text-xs font-semibold">● Active Network</span>
-                  <button className="text-primary-400 text-xs font-medium">Explore Map →</button>
+            <ScrollRevealItem className="md:col-span-1">
+              <div
+                onClick={() => {
+                  const target = workers.find((w) => w.profession.toLowerCase().includes('ac') || w.profession.toLowerCase().includes('hvac')) || (workers.length > 0 ? workers[0] : null)
+                  if (target) navigate(`/workers/${target.id}`)
+                  else navigate('/map')
+                }}
+                className="h-full glass-panel rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:border-primary-600/40 hover:-translate-y-0.5 transition-all duration-300"
+              >
+                <div className="w-12 h-12 rounded-xl bg-primary-500/20 flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-white text-sm font-semibold">Verified On-Demand Repairs</span>
+                    <span className="lf-badge-purple text-[10px]">VERIFIED</span>
+                  </div>
+                  <div className="text-gray-400 text-xs">
+                    Vetted Artisans On Standby · Full Escrow Workmanship Protection
+                  </div>
+                  <div className="flex items-center gap-3 mt-1.5">
+                    <span className="text-green-400 text-xs font-semibold">● Active Network</span>
+                    <button className="text-primary-400 text-xs font-medium">Explore Map →</button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </ScrollRevealItem>
 
             {/* Availability stats */}
-            <div className="glass-panel rounded-2xl p-4 flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  <span className="text-white text-sm font-semibold">Active Neighborhood Standby</span>
+            <ScrollRevealItem>
+              <div className="h-full glass-panel rounded-2xl p-4 flex items-center justify-between hover:-translate-y-0.5 transition-all duration-300">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    <span className="text-white text-sm font-semibold">Active Neighborhood Standby</span>
+                  </div>
+                  <div className="text-gray-400 text-xs">{activeWorkerCount} technicians within 5km</div>
+                  <div className="text-primary-300 text-xs mt-1">Average response time: 8-15 mins</div>
                 </div>
-                <div className="text-gray-400 text-xs">{activeWorkerCount} technicians within 5km</div>
-                <div className="text-primary-300 text-xs mt-1">Average response time: 8-15 mins</div>
+                <button
+                  onClick={() => navigate('/map')}
+                  className="px-3 py-1.5 rounded-xl text-xs text-white font-medium hover:bg-green-500/30 transition-colors"
+                  style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.3)' }}
+                >
+                  Radar Map →
+                </button>
               </div>
-              <button
-                onClick={() => navigate('/map')}
-                className="px-3 py-1.5 rounded-xl text-xs text-white font-medium hover:bg-green-500/30 transition-colors"
-                style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.3)' }}
-              >
-                Radar Map →
-              </button>
-            </div>
+            </ScrollRevealItem>
 
             {/* LocalFix Protection */}
-            <div className="glass-panel rounded-2xl p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary-700/30 flex items-center justify-center flex-shrink-0">
-                <CheckCircle className="w-5 h-5 text-primary-400" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-white text-sm font-semibold">LocalFix Escrow Shield</span>
-                  <span className="lf-badge-green text-[10px]">Secure</span>
+            <ScrollRevealItem>
+              <div className="h-full glass-panel rounded-2xl p-4 flex items-center gap-3 hover:-translate-y-0.5 transition-all duration-300">
+                <div className="w-10 h-10 rounded-xl bg-primary-700/30 flex items-center justify-center flex-shrink-0">
+                  <CheckCircle className="w-5 h-5 text-primary-400" />
                 </div>
-                <p className="text-gray-400 text-xs">Payments released to worker only after your cryptographic sign-off OTP.</p>
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-white text-sm font-semibold">LocalFix Escrow Shield</span>
+                    <span className="lf-badge-green text-[10px]">Secure</span>
+                  </div>
+                  <p className="text-gray-400 text-xs">Payments released to worker only after your cryptographic sign-off OTP.</p>
+                </div>
               </div>
-            </div>
-          </div>
+            </ScrollRevealItem>
+          </ScrollReveal>
         </section>
 
         {/* Service Categories Grid */}
         <section className="mb-10">
-          <div className="flex items-center justify-between mb-4">
+          <ScrollReveal variant="fade-up" className="flex items-center justify-between mb-4">
             <h2 className="text-white text-xl font-bold">Explore On-Demand Services</h2>
             {selectedCategory && (
               <button
@@ -378,17 +399,20 @@ export default function HomePage() {
                 Clear filter <X className="w-3 h-3" />
               </button>
             )}
-          </div>
+          </ScrollReveal>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10 gap-2.5 sm:gap-3">
             {categories.map((cat, i) => (
               <motion.button
                 key={cat.id || cat.slug}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
+                initial={prefersReduced ? false : { opacity: 0, y: 20, scale: 0.95 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.35, delay: Math.min(i * 0.035, 0.35), ease: [0.25, 0.1, 0.25, 1] }}
+                whileHover={prefersReduced ? undefined : { y: -4, scale: 1.03 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                 onClick={() => setSelectedCategory(selectedCategory === cat.slug || selectedCategory === cat.id ? null : (cat.slug || cat.id))}
                 className={cn(
-                  'glass-panel rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer transition-all duration-300 hover:scale-105',
+                  'glass-panel rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer transition-colors duration-200',
                   selectedCategory === cat.slug || selectedCategory === cat.id ? 'border-primary-500 shadow-glow-sm bg-primary-900/30' : ''
                 )}
               >
@@ -402,7 +426,7 @@ export default function HomePage() {
 
         {/* Verified Craftsmen */}
         <section className="mb-10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <ScrollReveal variant="fade-up" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <div className="text-gray-400 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
@@ -432,7 +456,7 @@ export default function HomePage() {
                 <Map className="w-3.5 h-3.5" /> Open Radar Map
               </button>
             </div>
-          </div>
+          </ScrollReveal>
 
           {isLoadingWorkers ? (
             <div className="py-12 flex flex-col items-center justify-center text-gray-400 gap-2">
@@ -457,9 +481,11 @@ export default function HomePage() {
               {displayWorkers.map((worker, i) => (
                 <motion.div
                   key={worker.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
+                  initial={prefersReduced ? false : { opacity: 0, y: 28 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-50px' }}
+                  transition={{ duration: 0.45, delay: Math.min((i % 4) * 0.07, 0.28), ease: [0.25, 0.1, 0.25, 1] }}
+                  whileHover={prefersReduced ? undefined : { y: -4 }}
                   className="lf-card group"
                 >
                   {/* Worker header */}
@@ -552,24 +578,33 @@ export default function HomePage() {
         <section className="mb-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Neighborhood Fix Feeds */}
           <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-4">
+            <ScrollReveal variant="fade-up" className="flex items-center justify-between mb-4">
               <h2 className="text-white text-lg font-bold">Neighborhood Fix Feeds</h2>
               <button onClick={() => navigate('/feed')} className="flex items-center gap-1 text-primary-400 text-sm hover:underline">
                 Watch All Feeds <ChevronRight className="w-4 h-4" />
               </button>
-            </div>
+            </ScrollReveal>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {neighborhoodVideos.length === 0 ? (
-                <div className="col-span-full p-8 glass-panel rounded-2xl text-center text-gray-400">
+                <ScrollReveal variant="scale-up" className="col-span-full p-8 glass-panel rounded-2xl text-center text-gray-400">
                   <p className="text-sm font-semibold text-white mb-1">No community videos uploaded yet</p>
                   <p className="text-xs text-gray-400 mb-4">Be the first artisan or resident to share an on-site fix or DIY clip.</p>
                   <button onClick={() => navigate('/feed')} className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
                     + Share First Video
                   </button>
-                </div>
+                </ScrollReveal>
               ) : (
-                neighborhoodVideos.map((v) => (
-                  <div key={v.id} className="lf-card cursor-pointer group" onClick={() => navigate('/feed')}>
+                neighborhoodVideos.map((v, i) => (
+                  <motion.div
+                    key={v.id}
+                    initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-50px' }}
+                    transition={{ duration: 0.45, delay: i * 0.08, ease: [0.25, 0.1, 0.25, 1] }}
+                    whileHover={prefersReduced ? undefined : { y: -4 }}
+                    className="lf-card cursor-pointer group"
+                    onClick={() => navigate('/feed')}
+                  >
                     <div className="relative rounded-xl overflow-hidden mb-3">
                       <img
                         src={v.thumbnail}
@@ -593,109 +628,120 @@ export default function HomePage() {
                       <span className="text-primary-400 text-[10px]">{v.creator}</span>
                       <span className="text-gray-500 text-[10px]">{v.views} views</span>
                     </div>
-                  </div>
+                  </motion.div>
                 ))
               )}
             </div>
           </div>
 
           {/* AI Copilot + Live Radar */}
-          <div className="flex flex-col gap-4">
+          <ScrollReveal variant="slide-left" stagger staggerInterval={0.12} className="flex flex-col gap-4">
             {/* AI Copilot */}
-            <div className="glass-panel rounded-2xl p-5 border border-primary-500/20">
-              <div className="flex items-center gap-2 mb-3">
-                <Wrench className="w-4 h-4 text-primary-400" />
-                <span className="text-white font-semibold text-sm">LocalFix AI Copilot</span>
+            <ScrollRevealItem variant="slide-left">
+              <div className="glass-panel rounded-2xl p-5 border border-primary-500/20">
+                <div className="flex items-center gap-2 mb-3">
+                  <Wrench className="w-4 h-4 text-primary-400" />
+                  <span className="text-white font-semibold text-sm">LocalFix AI Copilot</span>
+                </div>
+                <p className="text-gray-400 text-xs mb-4">
+                  Describe strange noises, leaks, or tripping breakers. Our AI assistant identifies the repair diagnosis and quotes immediate market rates.
+                </p>
+                <div className="space-y-2 mb-4">
+                  {['"Why is my prepaid meter tripping when AC turns on?"', '"Inverter alarm beeping 4 times consecutively"'].map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => navigate('/assistant')}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
+                      style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => navigate('/assistant')}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold text-white text-center transition-all hover:brightness-110 active:scale-95"
+                  style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
+                >
+                  Diagnose with AI →
+                </button>
               </div>
-              <p className="text-gray-400 text-xs mb-4">
-                Describe strange noises, leaks, or tripping breakers. Our AI assistant identifies the repair diagnosis and quotes immediate market rates.
-              </p>
-              <div className="space-y-2 mb-4">
-                {['"Why is my prepaid meter tripping when AC turns on?"', '"Inverter alarm beeping 4 times consecutively"'].map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => navigate('/assistant')}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
-                    style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => navigate('/assistant')}
-                className="w-full py-2.5 rounded-xl text-sm font-semibold text-white text-center transition-all hover:brightness-110 active:scale-95"
-                style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
-              >
-                Diagnose with AI →
-              </button>
-            </div>
+            </ScrollRevealItem>
 
             {/* Live Radar Map preview */}
-            <div className="glass-panel rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  <span className="text-white font-semibold text-sm">{locationName.split(',')[0]} Live Radar</span>
+            <ScrollRevealItem variant="slide-left">
+              <div className="glass-panel rounded-2xl p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    <span className="text-white font-semibold text-sm">{locationName.split(',')[0]} Live Radar</span>
+                  </div>
+                  <span className="text-green-400 text-xs font-semibold">● ACTIVE</span>
                 </div>
-                <span className="text-green-400 text-xs font-semibold">● ACTIVE</span>
-              </div>
-              {/* Mini map preview */}
-              <div
-                className="h-36 rounded-xl mb-3 relative overflow-hidden border border-primary-500/30 group cursor-pointer shadow-lg"
-                onClick={() => navigate('/map')}
-              >
-                <iframe
-                  src="https://maps.google.com/maps?q=world&z=2&output=embed"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="w-full h-full pointer-events-none"
-                  title="Global Map Preview"
-                />
-                <div className="absolute inset-0 bg-black/25 group-hover:bg-transparent transition-colors flex items-center justify-center">
-                  <div className="text-white text-xs font-bold bg-primary-700/95 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 border border-white/20">
-                    <Map className="w-3.5 h-3.5 text-primary-200" /> Tap to Explore Global Artisan Map
+                {/* Mini map preview */}
+                <div
+                  className="h-36 rounded-xl mb-3 relative overflow-hidden border border-primary-500/30 group cursor-pointer shadow-lg"
+                  onClick={() => navigate('/map')}
+                >
+                  <iframe
+                    src="https://maps.google.com/maps?q=world&z=2&output=embed"
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="w-full h-full pointer-events-none"
+                    title="Global Map Preview"
+                  />
+                  <div className="absolute inset-0 bg-black/25 group-hover:bg-transparent transition-colors flex items-center justify-center">
+                    <div className="text-white text-xs font-bold bg-primary-700/95 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 border border-white/20">
+                      <Map className="w-3.5 h-3.5 text-primary-200" /> Tap to Explore Global Artisan Map
+                    </div>
                   </div>
                 </div>
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  {[
+                    { label: 'Verified Artisans', value: `${workers.length}` },
+                    { label: 'Avg. Response', value: '11 min' },
+                    { label: 'Escrow Success', value: '99.4%' },
+                  ].map((s) => (
+                    <div key={s.label}>
+                      <div className="text-white font-semibold text-sm">{s.value}</div>
+                      <div className="text-gray-500 text-[10px]">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                {[
-                  { label: 'Verified Artisans', value: `${workers.length}` },
-                  { label: 'Avg. Response', value: '11 min' },
-                  { label: 'Escrow Success', value: '99.4%' },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <div className="text-white font-semibold text-sm">{s.value}</div>
-                    <div className="text-gray-500 text-[10px]">{s.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+            </ScrollRevealItem>
+          </ScrollReveal>
         </section>
 
         {/* P2P Tool Rentals */}
         <section className="mb-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-white text-lg font-bold">P2P Tool Rentals &amp; Surplus Hardware</h2>
-            <button onClick={() => navigate('/marketplace')} className="flex items-center gap-1 text-primary-400 text-sm hover:underline">
-              Explore Marketplace <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-          <p className="text-gray-400 text-xs mb-4">Rent heavy diagnostic tools or buy unused renovation materials from vetted neighbors.</p>
+          <ScrollReveal variant="fade-up">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-white text-lg font-bold">P2P Tool Rentals &amp; Surplus Hardware</h2>
+              <button onClick={() => navigate('/marketplace')} className="flex items-center gap-1 text-primary-400 text-sm hover:underline">
+                Explore Marketplace <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-gray-400 text-xs mb-4">Rent heavy diagnostic tools or buy unused renovation materials from vetted neighbors.</p>
+          </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(toolRentals.length > 0 ? toolRentals : [
               { id: 't1', name: 'Bosch 800W Hammer Drill Set', price: 4500, per: 'day', condition: 'Available', icon: '🔨' },
               { id: 't2', name: '2.8m Telescopic Ladder', price: 2200, per: 'day', condition: 'Rent', icon: '🪜' },
               { id: 't3', name: 'Kärcher HD High-Pressure Washer', price: 6800, per: 'day', condition: 'Rent Tool', icon: '💦' },
-            ]).map((tool) => (
-              <div
+            ]).map((tool, i) => (
+              <motion.div
                 key={tool.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.4, delay: i * 0.08, ease: [0.25, 0.1, 0.25, 1] }}
+                whileHover={prefersReduced ? undefined : { y: -4, scale: 1.01 }}
                 onClick={() => navigate('/marketplace')}
-                className="lf-card cursor-pointer hover:scale-[1.02] transition-transform"
+                className="lf-card cursor-pointer"
               >
                 <div className="text-3xl mb-2">{tool.icon}</div>
                 <p className="text-white text-xs font-semibold mb-1 line-clamp-2">{tool.name}</p>
@@ -711,35 +757,37 @@ export default function HomePage() {
                     {tool.condition}
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </section>
 
         {/* Trust Standard Banner */}
         <section className="mb-8">
-          <div className="glass-panel rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6 border border-primary-500/20">
-            <div className="w-12 h-12 rounded-2xl bg-primary-700/30 flex items-center justify-center flex-shrink-0">
-              <CheckCircle className="w-6 h-6 text-primary-400" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-white font-bold">LocalFix Trade Trust Standard</span>
-                <span className="lf-badge-purple text-[10px]">PRO</span>
+          <ScrollReveal variant="scale-up">
+            <div className="glass-panel rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6 border border-primary-500/20">
+              <div className="w-12 h-12 rounded-2xl bg-primary-700/30 flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="w-6 h-6 text-primary-400" />
               </div>
-              <p className="text-gray-400 text-xs">
-                Every craftsman undergoes biometric ID verification, peer trade screening, and escrow vault audit before serving residents.
-              </p>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-white font-bold">LocalFix Trade Trust Standard</span>
+                  <span className="lf-badge-purple text-[10px]">PRO</span>
+                </div>
+                <p className="text-gray-400 text-xs">
+                  Every craftsman undergoes biometric ID verification, peer trade screening, and escrow vault audit before serving residents.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => navigate('/auth')} className="clay-btn-secondary text-xs px-4 py-2">
+                  Verify Credentials
+                </button>
+                <button onClick={() => navigate('/auth')} className="clay-btn-primary text-xs px-4 py-2">
+                  Join as Vetted Artisan
+                </button>
+              </div>
             </div>
-            <div className="flex gap-3">
-              <button onClick={() => navigate('/auth')} className="clay-btn-secondary text-xs px-4 py-2">
-                Verify Credentials
-              </button>
-              <button onClick={() => navigate('/auth')} className="clay-btn-primary text-xs px-4 py-2">
-                Join as Vetted Artisan
-              </button>
-            </div>
-          </div>
+          </ScrollReveal>
         </section>
       </div>
     </div>

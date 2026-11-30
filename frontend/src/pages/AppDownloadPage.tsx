@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
 import {
   Smartphone,
   Download,
@@ -88,7 +89,7 @@ export default function AppDownloadPage() {
         {/* ======================================================== */}
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Column (7 cols): Copy & CTAs */}
-          <div className="lg:col-span-7 space-y-6">
+          <ScrollReveal variant="slide-right" className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-950/80 border border-primary-500/40 text-primary-300 text-xs font-semibold shadow-glow-sm">
               <Wrench className="w-3.5 h-3.5 text-primary-400 animate-pulse" />
               <span>Version 2.4.1 Live • iOS, Android & Desktop PWA</span>
@@ -166,10 +167,10 @@ export default function AppDownloadPage() {
                 <span className="font-bold text-emerald-400">▶ Google Play</span> (Android 9.0+)
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Right Column (5 cols): Interactive Smartphone Device Mockup */}
-          <div className="lg:col-span-5 flex justify-center">
+          <ScrollReveal variant="scale-up" delay={0.1} className="lg:col-span-5 flex justify-center">
             <div className="relative w-full max-w-[340px] sm:max-w-[360px]">
               {/* Decorative phone ambient halo */}
 
@@ -391,13 +392,13 @@ export default function AppDownloadPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
 
         {/* ======================================================== */}
         {/* QR CODE SCAN & INSTANT SYNC SECTION                      */}
         {/* ======================================================== */}
-        <div className="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 relative overflow-hidden">
+        <ScrollReveal variant="scale-up" className="p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 relative overflow-hidden">
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
@@ -463,22 +464,23 @@ export default function AppDownloadPage() {
               </div>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* ======================================================== */}
         {/* 6 CORE MOBILE CAPABILITIES                               */}
         {/* ======================================================== */}
         <div className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
+          <ScrollReveal variant="fade-up" className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-3xl font-black text-white">Engineered for Everyday Trade Security</h2>
             <p className="text-sm text-gray-400">
               Why thousands of homeowners and verified technicians choose LocalFix Mobile over traditional calling and direct transfers.
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <ScrollReveal stagger staggerInterval={0.08} className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {/* 1 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-primary-700/20 border border-primary-500/30 text-primary-300 flex items-center justify-center">
                 <Lock className="w-6 h-6 text-primary-400" />
               </div>
@@ -487,9 +489,11 @@ export default function AppDownloadPage() {
                 Approve milestone releases even when underground, in estate basements, or out of cell coverage via cryptographic offline token hashes.
               </p>
             </div>
+            </ScrollRevealItem>
 
             {/* 2 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
                 <Radio className="w-6 h-6 text-emerald-400 animate-pulse" />
               </div>
@@ -498,9 +502,11 @@ export default function AppDownloadPage() {
                 Know the exact minute your plumber or electrician arrives at your estate gate with sub-second device GPS proximity alerts.
               </p>
             </div>
+            </ScrollRevealItem>
 
             {/* 3 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center">
                 <Video className="w-6 h-6 text-blue-400" />
               </div>
@@ -509,9 +515,11 @@ export default function AppDownloadPage() {
                 Start a secure in-app video consultation to show error codes and broken fixtures before the artisan departs their workshop.
               </p>
             </div>
+            </ScrollRevealItem>
 
             {/* 4 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6 text-amber-400" />
               </div>
@@ -520,9 +528,11 @@ export default function AppDownloadPage() {
                 Protect your funds with Apple Face ID and Android Fingerprint authorization. No risk of accidental disbursement.
               </p>
             </div>
+            </ScrollRevealItem>
 
             {/* 5 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-300 flex items-center justify-center">
                 <Zap className="w-6 h-6 text-purple-400" />
               </div>
@@ -531,9 +541,11 @@ export default function AppDownloadPage() {
                 Receive instant notifications when an arbitrator renders a decision, an escrow vault is credited, or a neighbor posts urgent work.
               </p>
             </div>
+            </ScrollRevealItem>
 
             {/* 6 */}
-            <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+            <ScrollRevealItem>
+            <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
               <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center">
                 <HardDrive className="w-6 h-6 text-rose-400" />
               </div>
@@ -542,13 +554,14 @@ export default function AppDownloadPage() {
                 Only 28 MB package size. Boots up in under 0.6 seconds and caches your favorite verified technicians for instantaneous dispatch.
               </p>
             </div>
-          </div>
+            </ScrollRevealItem>
+          </ScrollReveal>
         </div>
 
         {/* ======================================================== */}
         {/* BOTTOM INSTALL BANNER                                    */}
         {/* ======================================================== */}
-        <div className="p-8 sm:p-12 rounded-3xl glass-panel border border-primary-500/30 text-center space-y-5 shadow-2xl">
+        <ScrollReveal variant="scale-up" className="p-8 sm:p-12 rounded-3xl glass-panel border border-primary-500/30 text-center space-y-5 shadow-2xl">
           <div className="w-14 h-14 rounded-2xl bg-primary-700/30 border border-primary-500/40 text-primary-300 flex items-center justify-center mx-auto shadow-glow">
             <Smartphone className="w-7 h-7" />
           </div>
@@ -577,7 +590,7 @@ export default function AppDownloadPage() {
               Create Account Free →
             </Link>
           </div>
-        </div>
+        </ScrollReveal>
       </div>
     </div>
   )

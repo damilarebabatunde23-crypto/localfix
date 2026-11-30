@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
 import {
   Mail,
   Phone,
@@ -149,7 +150,7 @@ export default function ContactPage() {
         {/* ======================================================== */}
         {/* HERO SECTION                                             */}
         {/* ======================================================== */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
+        <ScrollReveal variant="fade-up" className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-950/80 border border-primary-500/40 text-primary-300 text-xs font-semibold shadow-glow-sm">
             <Headphones className="w-3.5 h-3.5 text-primary-400" />
             <span>24/7 Customer Care & Rapid Conciliation Desk</span>
@@ -162,16 +163,17 @@ export default function ContactPage() {
           <p className="text-base sm:text-lg text-gray-300 leading-relaxed">
             Have questions about escrow custody, need emergency trade dispatch, or want to escalate an artisan milestone? Our neutral arbitration and technical support teams are ready 24/7.
           </p>
-        </div>
+        </ScrollReveal>
 
         {/* ======================================================== */}
         {/* 4 FAST CONTACT CHANNELS (INTERACTIVE CARDS)              */}
         {/* ======================================================== */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ScrollReveal stagger staggerInterval={0.08} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Live Chat */}
+          <ScrollRevealItem>
           <div
             onClick={handleOpenLiveChat}
-            className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3 cursor-pointer hover:border-primary-500/50 hover:bg-white/10 transition-all group"
+            className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 cursor-pointer hover:border-primary-500/50 hover:bg-white/10 hover:-translate-y-1 transition-all group"
           >
             <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
               <MessageSquare className="w-6 h-6" />
@@ -188,13 +190,15 @@ export default function ContactPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>
+          </ScrollRevealItem>
 
           {/* Card 2: WhatsApp Hotline */}
+          <ScrollRevealItem>
           <a
             href="https://wa.me/2348023456789?text=Hello%20LocalFix%20Support,%20I%20need%20assistance%20with%20my%20account/booking."
             target="_blank"
             rel="noopener noreferrer"
-            className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:border-emerald-500/50 hover:bg-white/10 transition-all group block"
+            className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:border-emerald-500/50 hover:bg-white/10 hover:-translate-y-1 transition-all group block"
           >
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
               <Phone className="w-6 h-6" />
@@ -211,9 +215,11 @@ export default function ContactPage() {
               <ExternalLink className="w-3.5 h-3.5" />
             </div>
           </a>
+          </ScrollRevealItem>
 
           {/* Card 3: 24/7 Phone Lines */}
-          <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+          <ScrollRevealItem>
+          <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-all">
             <div className="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center">
               <Clock className="w-6 h-6 text-purple-400" />
             </div>
@@ -229,9 +235,11 @@ export default function ContactPage() {
               Mon–Sun &bull; 24 Hours Emergency
             </div>
           </div>
+          </ScrollRevealItem>
 
           {/* Card 4: Email Department */}
-          <div className="p-6 rounded-3xl glass-panel border border-white/10 space-y-3">
+          <ScrollRevealItem>
+          <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-all">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
               <Mail className="w-6 h-6" />
             </div>
@@ -247,14 +255,15 @@ export default function ContactPage() {
               Response within 15 minutes
             </div>
           </div>
-        </div>
+          </ScrollRevealItem>
+        </ScrollReveal>
 
         {/* ======================================================== */}
         {/* MAIN FORM + OFFICE LOCATION SECTION                      */}
         {/* ======================================================== */}
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Form (7 cols) */}
-          <div className="lg:col-span-7 rounded-3xl glass-panel border border-white/10 p-6 sm:p-8 space-y-6">
+          <ScrollReveal variant="slide-right" className="lg:col-span-7 rounded-3xl glass-panel border border-white/10 p-6 sm:p-8 space-y-6">
             <div>
               <h2 className="text-2xl font-black text-white">Send Us a Direct Message</h2>
               <p className="text-xs text-gray-400 mt-1">
@@ -441,10 +450,10 @@ export default function ContactPage() {
                 </div>
               </form>
             )}
-          </div>
+          </ScrollReveal>
 
           {/* Right Column (5 cols): Physical Office Locations & Emergency Desk */}
-          <div className="lg:col-span-5 space-y-6">
+          <ScrollReveal variant="slide-left" className="lg:col-span-5 space-y-6">
             {/* Physical Campuses */}
             <div className="rounded-3xl glass-panel border border-white/10 p-6 sm:p-7 space-y-5">
               <div className="flex items-center gap-2">
@@ -509,25 +518,25 @@ export default function ContactPage() {
                 </Link>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
 
         {/* ======================================================== */}
         {/* INTERACTIVE FREQUENTLY ASKED QUESTIONS                   */}
         {/* ======================================================== */}
         <div className="space-y-6 pt-4">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
+          <ScrollReveal variant="fade-up" className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-black text-white">Frequently Asked Questions</h2>
             <p className="text-xs sm:text-sm text-gray-400">
               Quick answers about payment protection, dispute timelines, and technician dispatch.
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="max-w-3xl mx-auto space-y-3">
+          <ScrollReveal stagger staggerInterval={0.07} className="max-w-3xl mx-auto space-y-3">
             {FAQS.map((faq, index) => {
               const isOpen = expandedFaq === index
               return (
-                <div
+                <ScrollRevealItem
                   key={index}
                   className="rounded-2xl glass-panel border border-white/10 overflow-hidden transition-all"
                 >
@@ -559,10 +568,10 @@ export default function ContactPage() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
+                </ScrollRevealItem>
               )
             })}
-          </div>
+          </ScrollReveal>
         </div>
       </div>
     </div>

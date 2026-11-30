@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
 import {
   Search, Plus, Filter, MapPin, Heart, MessageSquare,
   CheckCircle, ChevronDown, AlertTriangle, Shield, Map,
@@ -116,6 +117,7 @@ function normalizeMarketplaceItem(item: any) {
 
 export default function MarketplacePage() {
   const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
   const { locationName, isAuthenticated } = useAppStore()
   const [items, setItems] = useState<any[]>(() => MOCK_MARKETPLACE.map(normalizeMarketplaceItem))
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
@@ -410,9 +412,11 @@ export default function MarketplacePage() {
               {items.map((item, i) => (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.08 }}
+                  initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.4, delay: Math.min((i % 2) * 0.08, 0.24), ease: [0.25, 0.1, 0.25, 1] }}
+                  whileHover={prefersReduced ? undefined : { y: -4 }}
                   className="lf-card cursor-pointer group"
                   onClick={() => navigate(`/marketplace/${item.id}`)}
                 >
@@ -528,8 +532,9 @@ export default function MarketplacePage() {
           </div>
 
           {/* Right sidebar */}
-          <aside className="hidden xl:flex flex-col gap-4">
+          <ScrollReveal as="aside" variant="slide-left" stagger staggerInterval={0.1} className="hidden xl:flex flex-col gap-4">
             {/* P2P Safe Trade Rules */}
+            <ScrollRevealItem variant="slide-left">
             <div className="glass-panel rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Shield className="w-4 h-4 text-primary-400" />
@@ -552,8 +557,10 @@ export default function MarketplacePage() {
                 </button>
               </div>
             </div>
+            </ScrollRevealItem>
 
             {/* My Marketplace Hub */}
+            <ScrollRevealItem variant="slide-left">
             <div className="glass-panel rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-white font-bold text-sm">Your Marketplace Hub</h3>
@@ -613,8 +620,10 @@ export default function MarketplacePage() {
                 </div>
               </div>
             </div>
+            </ScrollRevealItem>
 
             {/* Pickup Proximity mini map */}
+            <ScrollRevealItem variant="slide-left">
             <div className="glass-panel rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -649,7 +658,8 @@ export default function MarketplacePage() {
                 </button>
               </div>
             </div>
-          </aside>
+            </ScrollRevealItem>
+          </ScrollReveal>
         </div>
       </div>
 
