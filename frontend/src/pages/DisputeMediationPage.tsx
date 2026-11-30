@@ -167,8 +167,8 @@ export default function DisputeMediationPage() {
             <div
               className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               style={{
-                background: 'linear-gradient(135deg, rgba(109,40,217,0.35), rgba(76,29,149,0.2))',
-                border: '1px solid rgba(167,139,250,0.3)',
+                background: 'rgba(91,19,236,0.35)',
+                border: '1px solid rgba(139,92,246,0.3)',
               }}
             >
               <div className="flex items-start gap-4">
@@ -294,7 +294,7 @@ export default function DisputeMediationPage() {
                     <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-bold bg-primary-700 text-white">
                       ARTISAN LOG
                     </div>
-                    <div className="absolute top-2 right-2 text-[9px] text-gray-300 bg-black/50 px-1.5 py-0.5 rounded">
+                    <div className="absolute top-2 right-2 text-[9px] text-white bg-black/80 px-1.5 py-0.5 rounded font-medium">
                       11:34 AM
                     </div>
                   </div>
@@ -317,7 +317,7 @@ export default function DisputeMediationPage() {
                     <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-bold bg-red-600 text-white">
                       CUSTOMER PROOF
                     </div>
-                    <div className="absolute top-2 right-2 text-[9px] text-gray-300 bg-black/50 px-1.5 py-0.5 rounded">
+                    <div className="absolute top-2 right-2 text-[9px] text-white bg-black/80 px-1.5 py-0.5 rounded font-medium">
                       11:52 AM
                     </div>
                   </div>
@@ -384,7 +384,7 @@ export default function DisputeMediationPage() {
                     </div>
                     <p className="text-xs text-primary-300">Master Solar Tech • 4.9★ (312 jobs completed) • Ikeja Hub</p>
                     <div className="text-[11px] text-emerald-400 flex items-center gap-1 mt-0.5">
-                      <span>📱 SMS & In-App Notice delivered to artisan device at 11:59 AM</span>
+                      <span>SMS & In-App Notice delivered to artisan device at 11:59 AM</span>
                     </div>
                   </div>
                 </div>
@@ -485,7 +485,7 @@ export default function DisputeMediationPage() {
                 onClick={() => handleAction('Request Free Emergency Re-visit')}
                 className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-between transition-all shadow-glow"
                 style={{
-                  background: 'linear-gradient(135deg, #6D28D9, #7C3AED)',
+                  background: '#5B13EC',
                 }}
               >
                 <div className="flex items-center gap-2.5 text-left">
@@ -590,7 +590,7 @@ export default function DisputeMediationPage() {
             {/* Assigned Mediator Card */}
             <div className="glass-panel rounded-2xl p-6 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-700 to-primary-400 flex items-center justify-center text-white font-bold text-sm shadow-glow-sm">
+                <div className="w-10 h-10 rounded-full bg-primary-700 flex items-center justify-center text-white font-bold text-sm shadow-glow-sm">
                   AB
                 </div>
                 <div>

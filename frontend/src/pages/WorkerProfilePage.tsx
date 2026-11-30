@@ -2,10 +2,32 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  MapPin, Star, CheckCircle, Clock, MessageSquare, Calendar,
-  ChevronLeft, Share2, Heart, Briefcase, Shield, Play,
-  ZoomIn, X, ShieldCheck, Award, Check, Phone, Video, FileText,
-  BadgeCheck, Sparkles, Building, Info, Radio, Navigation, Wrench
+  MapPin,
+  Star,
+  CheckCircle,
+  Clock,
+  MessageSquare,
+  Calendar,
+  ChevronLeft,
+  Share2,
+  Heart,
+  Briefcase,
+  Shield,
+  Play,
+  ZoomIn,
+  X,
+  ShieldCheck,
+  Award,
+  Check,
+  Phone,
+  Video,
+  FileText,
+  BadgeCheck,
+  Building,
+  Info,
+  Radio,
+  Navigation,
+  Wrench,
 } from 'lucide-react'
 import { MOCK_WORKERS, formatCurrency, formatDistance, calculateDistanceKm, normalizeWorker } from '@/lib/utils'
 import { servicesApi, chatApi } from '@/lib/api'
@@ -172,7 +194,7 @@ export default function WorkerProfilePage() {
         <p className="text-sm text-gray-400 max-w-sm mb-6">This artisan has not registered yet or is pending verification.</p>
         <button
           onClick={() => navigate('/workers')}
-          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
         >
           Browse Verified Artisans
         </button>
@@ -216,7 +238,7 @@ export default function WorkerProfilePage() {
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
             {/* Clickable High-Resolution Avatar with Zoom Preview Trigger */}
             <div className="relative group flex-shrink-0 cursor-pointer" onClick={() => setIsAvatarModalOpen(true)}>
-              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-2 border-primary-500/50 shadow-glow relative bg-[#1E1533]">
+              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-2 border-primary-500/50 shadow-glow relative bg-[#1E1636]">
                 <img
                   src={worker.avatar}
                   alt={worker.displayName}
@@ -325,7 +347,7 @@ export default function WorkerProfilePage() {
 
               {/* Spoken Languages */}
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mb-3">
-                <span className="text-[11px] font-bold text-gray-400">🗣️ Languages:</span>
+                <span className="text-[11px] font-bold text-gray-400">Languages:</span>
                 {(worker.languages && worker.languages.length > 0 ? worker.languages : ['English', 'Nigerian Pidgin']).map((lang: string) => (
                   <span key={lang} className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-gray-200 font-medium">
                     {lang}
@@ -398,7 +420,7 @@ export default function WorkerProfilePage() {
           <button
             onClick={() => navigate(`/book/${worker.id}`)}
             className="col-span-2 sm:col-span-2 py-4 rounded-2xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow cursor-pointer"
-            style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+            style={{ background: '#5B13EC' }}
           >
             <Calendar className="w-4 h-4" />
             <span>Book Artisan (Escrow/Direct)</span>
@@ -451,7 +473,7 @@ export default function WorkerProfilePage() {
             onClick={handleStartMessage}
             className="col-span-2 sm:col-span-1 py-4 rounded-2xl text-xs sm:text-sm font-bold text-primary-200 flex items-center justify-center gap-1.5 transition-colors hover:bg-primary-700/20 bg-white/5 border border-primary-500/30 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-primary-400" />
+            <Wrench className="w-4 h-4 text-primary-400" />
             <span>Chat</span>
           </button>
         </div>
@@ -766,7 +788,7 @@ export default function WorkerProfilePage() {
                     navigate(`/book/${worker.id}`)
                   }}
                   className="flex-1 py-3 rounded-xl text-xs font-bold text-white shadow-glow"
-                  style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   Book {worker.displayName.split(' ')[0]} Now
                 </button>

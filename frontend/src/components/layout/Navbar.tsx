@@ -1,5 +1,19 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, MessageSquare, MapPin, Sparkles, Menu, X, Moon, Sun, ChevronDown, LogOut, User, Settings, ShieldCheck } from 'lucide-react'
+import {
+  Bell,
+  MessageSquare,
+  MapPin,
+  Wrench,
+  Menu,
+  X,
+  Moon,
+  Sun,
+  ChevronDown,
+  LogOut,
+  User,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
@@ -11,16 +25,16 @@ import toast from 'react-hot-toast'
 const PRIMARY_NAV = [
   { label: 'Services', path: '/services' },
   { label: 'Map', path: '/map' },
-  { label: '🛰️ Live Tracker', path: '/tracking' },
+  { label: 'Live Tracker', path: '/tracking' },
   { label: 'Feed', path: '/feed' },
   { label: 'Marketplace', path: '/marketplace' },
 ]
 
 // Secondary nav items shown in "More" dropdown
 const MORE_NAV = [
-  { label: '✨ AI Trade Copilot', path: '/assistant' },
-  { label: '📱 Get the App', path: '/app' },
-  { label: '📞 Contact Support', path: '/contact' },
+  { label: 'AI Trade Copilot', path: '/assistant' },
+  { label: 'Get the App', path: '/app' },
+  { label: 'Contact Support', path: '/contact' },
   { label: 'Post a Job', path: '/post-job' },
   { label: 'Mediation Room', path: '/mediation' },
   { label: 'Dispute History', path: '/profile?tab=disputes' },
@@ -71,14 +85,14 @@ export default function Navbar() {
   }, [])
 
   const navbarBg = isDark
-    ? 'rgba(23,19,38,0.92)'
+    ? 'rgba(14,10,26,0.92)'
     : 'rgba(255,255,255,0.92)'
   const navbarBorder = isDark
-    ? '1px solid rgba(167,139,250,0.12)'
-    : '1px solid rgba(109,40,217,0.12)'
+    ? '1px solid rgba(139,92,246,0.12)'
+    : '1px solid rgba(91,19,236,0.12)'
   const navbarShadow = isDark
-    ? '0 2px 20px rgba(109,40,217,0.15)'
-    : '0 2px 20px rgba(109,40,217,0.08)'
+    ? '0 2px 20px rgba(91,19,236,0.15)'
+    : '0 2px 20px rgba(91,19,236,0.08)'
 
   return (
     <>
@@ -99,7 +113,7 @@ export default function Navbar() {
             <Link to="/" className="flex items-center gap-2 flex-shrink-0 group mr-1 sm:mr-2">
               <div className={cn(
                 'w-9 h-9 rounded-xl overflow-hidden border flex-shrink-0',
-                isDark ? 'border-primary-500/30 bg-[#221f28]' : 'border-primary-400/40 bg-white'
+                isDark ? 'border-primary-500/30 bg-[#1E1636]' : 'border-primary-400/40 bg-white'
               )}>
                 <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
               </div>
@@ -151,9 +165,9 @@ export default function Navbar() {
                       transition={{ duration: 0.15 }}
                       className="absolute top-full left-0 mt-1.5 w-48 rounded-xl overflow-hidden z-50"
                       style={{
-                        background: isDark ? 'rgba(30,21,51,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(167,139,250,0.18)' : '1px solid rgba(109,40,217,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.4)' : '0 16px 40px rgba(109,40,217,0.12)',
+                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
+                        border: isDark ? '1px solid rgba(139,92,246,0.18)' : '1px solid rgba(91,19,236,0.15)',
+                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.4)' : '0 16px 40px rgba(91,19,236,0.12)',
                       }}
                     >
                       {MORE_NAV.map((link) => (
@@ -198,13 +212,13 @@ export default function Navbar() {
                 )}
                 title="Change Global Currency"
               >
-                <option value="USD" className="bg-[#1e1533] text-white">$ USD</option>
-                <option value="EUR" className="bg-[#1e1533] text-white">€ EUR</option>
-                <option value="GBP" className="bg-[#1e1533] text-white">£ GBP</option>
-                <option value="NGN" className="bg-[#1e1533] text-white">₦ NGN</option>
-                <option value="CAD" className="bg-[#1e1533] text-white">$ CAD</option>
-                <option value="AUD" className="bg-[#1e1533] text-white">$ AUD</option>
-                <option value="KES" className="bg-[#1e1533] text-white">KSh KES</option>
+                <option value="USD" className="bg-[#1E1636] text-white">$ USD</option>
+                <option value="EUR" className="bg-[#1E1636] text-white">€ EUR</option>
+                <option value="GBP" className="bg-[#1E1636] text-white">£ GBP</option>
+                <option value="NGN" className="bg-[#1E1636] text-white">₦ NGN</option>
+                <option value="CAD" className="bg-[#1E1636] text-white">$ CAD</option>
+                <option value="AUD" className="bg-[#1E1636] text-white">$ AUD</option>
+                <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
               </select>
             </div>
 
@@ -232,7 +246,7 @@ export default function Navbar() {
               )}
             >
               <MapPin className={cn('w-3.5 h-3.5 flex-shrink-0', !hasLocationSet ? 'text-amber-400 animate-bounce' : 'text-primary-400 animate-pulse')} />
-              <span className="max-w-[130px] truncate">{!hasLocationSet ? '📍 Detecting GPS...' : locationName.split(',')[0]}</span>
+              <span className="max-w-[130px] truncate">{!hasLocationSet ? 'Detecting GPS...' : locationName.split(',')[0]}</span>
             </button>
 
             {/* ── AI Copilot Button ── */}
@@ -246,7 +260,7 @@ export default function Navbar() {
               )}
               title="Open AI Technical Diagnostic Copilot"
             >
-              <Sparkles className="w-3.5 h-3.5 text-primary-400 animate-spin" style={{ animationDuration: '6s' }} aria-hidden="true" />
+              <Wrench className="w-3.5 h-3.5 text-primary-400 animate-spin" style={{ animationDuration: '6s' }} aria-hidden="true" />
               <span>AI Copilot</span>
             </Link>
 
@@ -317,7 +331,7 @@ export default function Navbar() {
                       ? 'border-primary-500/40 hover:border-primary-400'
                       : 'border-primary-300 hover:border-primary-500 bg-primary-50'
                   )}
-                  style={isDark ? { background: 'linear-gradient(135deg,rgba(109,40,217,0.6),rgba(124,58,237,0.4))' } : {}}
+                  style={isDark ? { background: 'rgba(91,19,236,0.6)' } : {}}
                 >
                   <img
                     src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.firstName}&backgroundColor=6D28D9`}
@@ -339,9 +353,9 @@ export default function Navbar() {
                       transition={{ duration: 0.15 }}
                       className="absolute top-full right-0 mt-1.5 w-56 rounded-2xl overflow-hidden z-50"
                       style={{
-                        background: isDark ? 'rgba(30,21,51,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(167,139,250,0.18)' : '1px solid rgba(109,40,217,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(109,40,217,0.12)',
+                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
+                        border: isDark ? '1px solid rgba(139,92,246,0.18)' : '1px solid rgba(91,19,236,0.15)',
+                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(91,19,236,0.12)',
                       }}
                     >
                       {/* User info header */}
@@ -410,7 +424,7 @@ export default function Navbar() {
                 <Link
                   to="/register"
                   className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all"
-                  style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   Get Started
                 </Link>
@@ -438,9 +452,9 @@ export default function Navbar() {
               exit={{ opacity: 0, height: 0 }}
               className="lg:hidden overflow-y-auto overscroll-contain max-h-[calc(100dvh-60px)]"
               style={{
-                background: isDark ? 'rgba(23,19,38,0.98)' : 'rgba(255,255,255,0.98)',
+                background: isDark ? 'rgba(14,10,26,0.98)' : 'rgba(255,255,255,0.98)',
                 backdropFilter: 'blur(20px)',
-                borderBottom: isDark ? '1px solid rgba(167,139,250,0.12)' : '1px solid rgba(109,40,217,0.1)',
+                borderBottom: isDark ? '1px solid rgba(139,92,246,0.12)' : '1px solid rgba(91,19,236,0.1)',
               }}
             >
               <nav aria-label="Mobile navigation" className="max-w-[1400px] mx-auto px-4 pt-3 pb-8 flex flex-col gap-1">
@@ -479,13 +493,13 @@ export default function Navbar() {
                     )}
                     aria-label="Change Global Currency"
                   >
-                    <option value="USD" className="bg-[#1e1533] text-white">$ USD</option>
-                    <option value="EUR" className="bg-[#1e1533] text-white">€ EUR</option>
-                    <option value="GBP" className="bg-[#1e1533] text-white">£ GBP</option>
-                    <option value="NGN" className="bg-[#1e1533] text-white">₦ NGN</option>
-                    <option value="CAD" className="bg-[#1e1533] text-white">$ CAD</option>
-                    <option value="AUD" className="bg-[#1e1533] text-white">$ AUD</option>
-                    <option value="KES" className="bg-[#1e1533] text-white">KSh KES</option>
+                    <option value="USD" className="bg-[#1E1636] text-white">$ USD</option>
+                    <option value="EUR" className="bg-[#1E1636] text-white">€ EUR</option>
+                    <option value="GBP" className="bg-[#1E1636] text-white">£ GBP</option>
+                    <option value="NGN" className="bg-[#1E1636] text-white">₦ NGN</option>
+                    <option value="CAD" className="bg-[#1E1636] text-white">$ CAD</option>
+                    <option value="AUD" className="bg-[#1E1636] text-white">$ AUD</option>
+                    <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
                   </select>
                 </div>
                 <button
@@ -504,7 +518,7 @@ export default function Navbar() {
                 >
                   <div className="flex items-center gap-2 truncate">
                     <MapPin className={cn("w-4 h-4 flex-shrink-0", !hasLocationSet ? "text-amber-400 animate-bounce" : "text-primary-400")} />
-                    <span className="truncate">{!hasLocationSet ? '📍 Turn On Location' : locationName}</span>
+                    <span className="truncate">{!hasLocationSet ? 'Turn On Location' : locationName}</span>
                   </div>
                   <span className="text-xs text-primary-400 font-normal">Change</span>
                 </button>
@@ -532,7 +546,7 @@ export default function Navbar() {
                     </Link>
                     <Link to="/register" onClick={() => setMobileOpen(false)}
                       className="px-4 py-3 rounded-xl text-sm font-bold text-white text-center"
-                      style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}>
+                      style={{ background: '#5B13EC' }}>
                       Create Free Account
                     </Link>
                   </div>

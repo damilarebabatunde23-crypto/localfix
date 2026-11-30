@@ -235,8 +235,8 @@ export default function EscrowSettlementPage() {
             <div
               className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               style={{
-                background: 'linear-gradient(135deg, rgba(109,40,217,0.35), rgba(76,29,149,0.2))',
-                border: '1px solid rgba(167,139,250,0.3)',
+                background: 'rgba(91,19,236,0.35)',
+                border: '1px solid rgba(139,92,246,0.3)',
               }}
             >
               <div>
@@ -490,7 +490,7 @@ export default function EscrowSettlementPage() {
               </p>
 
               <div className="text-[11px] text-gray-400 flex items-center gap-1.5 mb-3">
-                <span>📱 Code sent to</span>
+                <span>Code sent to</span>
                 <span className="font-mono text-white font-medium">+234 803 ••• 8192</span>
               </div>
 
@@ -557,7 +557,7 @@ export default function EscrowSettlementPage() {
                 disabled={isReleasing || isReleased}
                 className="w-full py-4 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow mt-4"
                 style={{
-                  background: 'linear-gradient(135deg, #6D28D9, #7C3AED)',
+                  background: '#5B13EC',
                 }}
               >
                 {isReleasing ? (
@@ -606,7 +606,7 @@ export default function EscrowSettlementPage() {
               {/* 14-Day Warranty */}
               <div
                 className="p-3.5 rounded-xl text-xs space-y-1.5 mt-3"
-                style={{ background: 'rgba(109,40,217,0.1)', border: '1px solid rgba(167,139,250,0.2)' }}
+                style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(139,92,246,0.2)' }}
               >
                 <div className="flex items-center gap-1.5 text-primary-300 font-bold">
                   <ShieldCheck className="w-4 h-4 text-primary-400" />
@@ -711,7 +711,7 @@ export default function EscrowSettlementPage() {
                     }
                   }}
                   className="flex-1 py-3 rounded-xl text-xs font-bold text-white shadow-glow flex items-center justify-center gap-1.5"
-                  style={{ background: 'linear-gradient(135deg, #DC2626, #B91C1C)' }}
+                  style={{ background: '#DC2626' }}
                 >
                   {isCancelling ? 'Processing Refund...' : 'Cancel & Refund 99%'}
                 </button>

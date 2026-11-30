@@ -82,13 +82,28 @@ WSGI_APPLICATION = 'localfix_backend.wsgi.application'
 ASGI_APPLICATION = 'localfix_backend.asgi.application'
 
 # Database
-# Default: SQLite for seamless standalone running out of the box
+# Production: set DATABASE_URL (Postgres, e.g. Neon) so users, profiles and chats
+# survive every redeploy. Without it, SQLite is used for local development only.
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+if os.environ.get('DATABASE_URL'):
+    try:
+        import dj_database_url
+
+        DATABASES['default'] = dj_database_url.config(
+            default=os.environ['DATABASE_URL'],
+            conn_max_age=60,
+            conn_health_checks=True,
+            ssl_require=os.environ.get('DATABASE_SSL', 'True') == 'True',
+        )
+        DATABASES['default'].setdefault('OPTIONS', {})['connect_timeout'] = 10
+    except ImportError:
+        print('DATABASE_URL is set but dj-database-url is not installed; falling back to SQLite.')
 
 # Custom User Model
 AUTH_USER_MODEL = 'authentication.User'

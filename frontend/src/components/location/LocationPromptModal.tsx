@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Compass,
   AlertCircle,
-  Sparkles,
+  Wrench,
   Radio,
   Users,
 } from 'lucide-react'
@@ -126,9 +126,9 @@ export default function LocationPromptModal() {
         exit={{ scale: 0.92, opacity: 0, y: 25 }}
         className="w-full max-w-lg rounded-3xl overflow-hidden flex flex-col shadow-2xl relative"
         style={{
-          background: 'linear-gradient(180deg, #1b1531 0%, #120e22 100%)',
-          border: '1.5px solid rgba(167, 139, 250, 0.3)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(109, 40, 217, 0.25)',
+          background: '#1b1531',
+          border: '1.5px solid rgba(139,92,246, 0.3)',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(91,19,236, 0.25)',
         }}
       >
         {/* Close button if user already has a location previously set */}
@@ -184,13 +184,13 @@ export default function LocationPromptModal() {
           <button
             onClick={handleTurnOnGPS}
             disabled={loadingGPS}
-            className="w-full py-4 px-5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xl hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-[#7C3AED] hover:bg-[#6D28D9]"
+            className="w-full py-4 px-5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xl hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-[#7C3AED] hover:bg-[#5B13EC]"
             style={{
               boxShadow: '0 8px 24px rgba(124, 58, 237, 0.4)',
             }}
           >
             <Compass className={`w-5 h-5 ${loadingGPS ? 'animate-spin' : ''}`} />
-            <span>{loadingGPS ? 'Locking Device GPS Satellite...' : '📍 Auto-Detect My Real Device Location'}</span>
+            <span>{loadingGPS ? 'Locking Device GPS Satellite...' : 'Auto-Detect My Real Device Location'}</span>
           </button>
 
           {errorMessage && (

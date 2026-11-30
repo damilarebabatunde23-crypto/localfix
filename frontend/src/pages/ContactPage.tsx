@@ -15,7 +15,7 @@ import {
   ChevronDown,
   Paperclip,
   ExternalLink,
-  Sparkles,
+  Wrench,
   ArrowRight,
   Headphones,
   FileText,
@@ -143,8 +143,6 @@ export default function ContactPage() {
     <div className="min-h-screen bg-dark-bg text-white pb-24 selection:bg-primary-500 selection:text-white">
       {/* ── AMBIENT BACKGROUND GLOW ── */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden>
-        <div className="absolute -top-40 left-1/3 w-[600px] h-[500px] bg-primary-600/12 rounded-full blur-[140px]" />
-        <div className="absolute top-[45%] right-[-100px] w-[500px] h-[400px] bg-emerald-600/10 rounded-full blur-[140px]" />
       </div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14 space-y-16">
@@ -304,7 +302,7 @@ export default function ContactPage() {
                     type="button"
                     onClick={handleOpenLiveChat}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-glow"
-                    style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                    style={{ background: '#5B13EC' }}
                   >
                     Open Live Chat Now →
                   </button>
@@ -429,7 +427,7 @@ export default function ContactPage() {
                     type="submit"
                     disabled={isSubmitting}
                     className="w-full py-3.5 rounded-xl text-xs font-bold text-white shadow-glow flex items-center justify-center gap-2 transition-all cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
-                    style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #7C3AED 100%)' }}
+                    style={{ background: '#5B13EC' }}
                   >
                     {isSubmitting ? (
                       <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
@@ -494,7 +492,7 @@ export default function ContactPage() {
             </div>
 
             {/* Escrow Guarantee Highlight */}
-            <div className="rounded-3xl p-6 bg-gradient-to-r from-emerald-950/60 to-primary-950/60 border border-emerald-500/30 space-y-3">
+            <div className="rounded-3xl p-6 glass-panel border border-emerald-500/30 space-y-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
                 <h4 className="text-sm font-bold text-white">Providus Trust Vault Guarantee</h4>

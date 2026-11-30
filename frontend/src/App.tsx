@@ -1,6 +1,8 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAppStore } from '@/stores/useAppStore'
+import { authApi } from '@/lib/api'
+import { mapApiUser } from '@/lib/session'
 
 // Layout
 import Navbar from '@/components/layout/Navbar'
@@ -51,6 +53,24 @@ export default function App() {
   // Automatically let device acquire GPS on startup (no manual selection required)
   useEffect(() => {
     useAppStore.getState().requestGPSLocation().catch(() => {})
+  }, [])
+
+  // Reload the saved profile from the database whenever the site opens, so name,
+  // phone, photo, role and location always come from the server (works on any
+  // device and after the browser cache is cleared).
+  useEffect(() => {
+    const { isAuthenticated, accessToken } = useAppStore.getState()
+    if (!isAuthenticated || !accessToken) return
+    let cancelled = false
+    authApi
+      .getProfile()
+      .then((profile) => {
+        if (!cancelled && profile?.id) useAppStore.getState().setUser(mapApiUser(profile))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const showFooter = !NO_FOOTER_ROUTES.some((r) => location.pathname.startsWith(r))

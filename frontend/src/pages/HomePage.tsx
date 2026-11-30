@@ -2,10 +2,24 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
-  Search, MapPin, AlertTriangle, ChevronRight, Star,
-  Users, Play, ShoppingBag, Sparkles, Zap, Map,
-  CheckCircle, Clock, TrendingUp, Wrench, X, RefreshCw,
-  Navigation, Radio
+  Search,
+  MapPin,
+  AlertTriangle,
+  ChevronRight,
+  Star,
+  Users,
+  Play,
+  ShoppingBag,
+  Zap,
+  Map,
+  CheckCircle,
+  Clock,
+  TrendingUp,
+  Wrench,
+  X,
+  RefreshCw,
+  Navigation,
+  Radio,
 } from 'lucide-react'
 import {
   SERVICE_CATEGORIES, formatCurrency, formatDistance, calculateDistanceKm, normalizeWorker
@@ -125,7 +139,7 @@ export default function HomePage() {
     return 'Good evening'
   })()
 
-  const userName = user ? `, ${user.firstName}` : ' 👋'
+  const userName = user ? `, ${user.firstName}` : ''
 
   const activeWorkerCount = workers.filter((w) => w.isOnline).length || workers.length
 
@@ -147,7 +161,7 @@ export default function HomePage() {
     })
 
   return (
-    <div className="min-h-dvh bg-dark-bg dark:bg-dark-bg" style={{ backgroundColor: 'var(--page-bg, #171326)' }}>
+    <div className="min-h-dvh bg-light-bg dark:bg-dark-bg">
       {/* Emergency banner */}
       <div
         className="w-full py-2 px-3 sm:px-4 flex items-center justify-between text-xs"
@@ -177,7 +191,7 @@ export default function HomePage() {
 
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6">
         {/* ── Hero Section with Background Image ── */}
-        <section className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 shadow-purple-lg border border-primary-500/30">
+        <section className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 border border-primary-500/30 bg-[#0E0A1A]" style={{ backgroundColor: '#0E0A1A' }}>
           {/* Background image */}
           <div
             className="absolute inset-0 z-0"
@@ -192,14 +206,14 @@ export default function HomePage() {
           <div
             className="absolute inset-0 z-0"
             style={{
-              background: 'linear-gradient(135deg, rgba(13,9,28,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(109,40,217,0.32) 100%)',
+              background: 'linear-gradient(135deg, rgba(14,10,26,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(91,19,236,0.32) 100%)',
             }}
           />
           {/* Ambient bottom rim lighting */}
           <div
             className="absolute inset-0 z-0"
             style={{
-              background: 'linear-gradient(to top, rgba(13,9,28,0.75) 0%, transparent 65%)',
+              background: 'linear-gradient(to top, rgba(14,10,26,0.75) 0%, transparent 65%)',
             }}
           />
 
@@ -221,7 +235,7 @@ export default function HomePage() {
                 style={{ fontSize: 'clamp(1.75rem, 1.15rem + 2.6vw, 3rem)' }}
               >
                 Vetted Repairs, <br />
-                <span className="text-[#A78BFA] font-black">
+                <span className="text-[#8B5CF6] font-black">
                   Secured by Escrow.
                 </span>
               </h1>
@@ -265,7 +279,7 @@ export default function HomePage() {
                     }
                   }}
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:brightness-110 active:scale-95 flex-shrink-0"
-                  style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)', boxShadow: '0 4px 16px rgba(109,40,217,0.4)' }}
+                  style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
                 >
                   Find Pro
                 </button>
@@ -409,7 +423,7 @@ export default function HomePage() {
                 title="Sort by proximity to your current device location"
               >
                 <Navigation className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{sortByNearby ? '📍 Closest to Device' : 'Sort: Top Rated'}</span>
+                <span>{sortByNearby ? 'Closest to Device' : 'Sort: Top Rated'}</span>
               </button>
               <button
                 onClick={() => navigate('/map')}
@@ -486,7 +500,7 @@ export default function HomePage() {
                       <div
                         key={s.label}
                         className="text-center rounded-xl py-2"
-                        style={{ background: 'rgba(109,40,217,0.12)' }}
+                        style={{ background: 'rgba(91,19,236,0.12)' }}
                       >
                         <div className="text-white text-sm font-bold">{s.value}</div>
                         <div className="text-gray-500 text-[10px]">{s.label}</div>
@@ -516,14 +530,14 @@ export default function HomePage() {
                     <button
                       onClick={() => navigate(`/workers/${worker.id}`)}
                       className="py-2 rounded-xl text-xs font-semibold text-primary-300 transition-all hover:bg-primary-700/20"
-                      style={{ border: '1px solid rgba(109,40,217,0.3)' }}
+                      style={{ border: '1px solid rgba(91,19,236,0.3)' }}
                     >
                       View Profile
                     </button>
                     <button
                       onClick={() => navigate(`/book/${worker.id}`)}
                       className="py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110 active:scale-95"
-                      style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)', boxShadow: '0 4px 12px rgba(109,40,217,0.3)' }}
+                      style={{ background: '#5B13EC', boxShadow: '0 4px 12px rgba(91,19,236,0.3)' }}
                     >
                       Book Now
                     </button>
@@ -539,7 +553,7 @@ export default function HomePage() {
           {/* Neighborhood Fix Feeds */}
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-white text-lg font-bold">📹 Neighborhood Fix Feeds</h2>
+              <h2 className="text-white text-lg font-bold">Neighborhood Fix Feeds</h2>
               <button onClick={() => navigate('/feed')} className="flex items-center gap-1 text-primary-400 text-sm hover:underline">
                 Watch All Feeds <ChevronRight className="w-4 h-4" />
               </button>
@@ -549,7 +563,7 @@ export default function HomePage() {
                 <div className="col-span-full p-8 glass-panel rounded-2xl text-center text-gray-400">
                   <p className="text-sm font-semibold text-white mb-1">No community videos uploaded yet</p>
                   <p className="text-xs text-gray-400 mb-4">Be the first artisan or resident to share an on-site fix or DIY clip.</p>
-                  <button onClick={() => navigate('/feed')} className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
+                  <button onClick={() => navigate('/feed')} className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
                     + Share First Video
                   </button>
                 </div>
@@ -590,7 +604,7 @@ export default function HomePage() {
             {/* AI Copilot */}
             <div className="glass-panel rounded-2xl p-5 border border-primary-500/20">
               <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="w-4 h-4 text-primary-400" />
+                <Wrench className="w-4 h-4 text-primary-400" />
                 <span className="text-white font-semibold text-sm">LocalFix AI Copilot</span>
               </div>
               <p className="text-gray-400 text-xs mb-4">
@@ -602,7 +616,7 @@ export default function HomePage() {
                     key={q}
                     onClick={() => navigate('/assistant')}
                     className="w-full text-left px-3 py-2 rounded-xl text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
-                    style={{ background: 'rgba(109,40,217,0.1)', border: '1px solid rgba(109,40,217,0.2)' }}
+                    style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
                   >
                     {q}
                   </button>
@@ -611,7 +625,7 @@ export default function HomePage() {
               <button
                 onClick={() => navigate('/assistant')}
                 className="w-full py-2.5 rounded-xl text-sm font-semibold text-white text-center transition-all hover:brightness-110 active:scale-95"
-                style={{ background: 'linear-gradient(135deg,#6D28D9,#A78BFA)', boxShadow: '0 4px 16px rgba(109,40,217,0.35)' }}
+                style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
               >
                 Diagnose with AI →
               </button>
@@ -666,7 +680,7 @@ export default function HomePage() {
         {/* P2P Tool Rentals */}
         <section className="mb-10">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-white text-lg font-bold">🔧 P2P Tool Rentals &amp; Surplus Hardware</h2>
+            <h2 className="text-white text-lg font-bold">P2P Tool Rentals &amp; Surplus Hardware</h2>
             <button onClick={() => navigate('/marketplace')} className="flex items-center gap-1 text-primary-400 text-sm hover:underline">
               Explore Marketplace <ChevronRight className="w-4 h-4" />
             </button>
@@ -692,7 +706,7 @@ export default function HomePage() {
                   </div>
                   <button
                     className="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white"
-                    style={{ background: 'rgba(109,40,217,0.4)', border: '1px solid rgba(167,139,250,0.3)' }}
+                    style={{ background: 'rgba(91,19,236,0.4)', border: '1px solid rgba(139,92,246,0.3)' }}
                   >
                     {tool.condition}
                   </button>

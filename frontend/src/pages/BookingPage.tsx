@@ -12,7 +12,6 @@ import {
   FileText,
   CreditCard,
   Lock,
-  Sparkles,
   Upload,
   Camera,
   Trash2,
@@ -430,7 +429,7 @@ export default function BookingPage() {
               <motion.div
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-5 rounded-2xl mb-6 bg-gradient-to-r from-amber-950/40 via-amber-900/30 to-purple-950/40 border border-amber-500/40"
+                className="p-5 rounded-2xl mb-6 bg-amber-900/30 border border-amber-500/40"
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2 text-amber-300 font-bold">
@@ -623,7 +622,7 @@ export default function BookingPage() {
                       }}
                       className="px-3 py-2.5 rounded-xl bg-primary-600/30 hover:bg-primary-600/50 text-primary-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-primary-500/30 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-primary-400" />
+                      <Wrench className="w-3.5 h-3.5 text-primary-400" />
                       <span>Chat</span>
                     </button>
                   </div>
@@ -657,7 +656,7 @@ export default function BookingPage() {
               {b.payment_method === 'escrow' && b.status !== 'completed' && (
                 <button
                   onClick={() => navigate(`/escrow/fund/${worker.id}?booking=${b.booking_code}`)}
-                  className="sm:col-span-2 py-3 px-4 rounded-xl font-bold text-xs bg-gradient-to-r from-primary-700 to-primary-600 hover:from-primary-600 hover:to-primary-500 text-white flex items-center justify-center gap-2 transition-all shadow-glow"
+                  className="sm:col-span-2 py-3 px-4 rounded-xl font-bold text-xs bg-primary-700 hover:bg-primary-600 text-white flex items-center justify-center gap-2 transition-all shadow-glow"
                 >
                   <Lock className="w-4 h-4" />
                   <span>Fund Platform Escrow Vault</span>
@@ -951,7 +950,7 @@ export default function BookingPage() {
         <p className="text-sm text-gray-400 max-w-sm mb-6">Please choose a verified artisan from the directory to start an escrow-protected booking.</p>
         <button
           onClick={() => navigate('/workers')}
-          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
         >
           Browse Verified Artisans
         </button>
@@ -1131,7 +1130,7 @@ export default function BookingPage() {
                   to="/assistant"
                   className="text-xs text-primary-400 hover:text-primary-300 flex items-center gap-1 transition-colors"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <Wrench className="w-3 h-3" />
                   AI help writing this?
                 </Link>
               </div>
@@ -1359,7 +1358,7 @@ export default function BookingPage() {
             {/* Note on on-site price adjustment */}
             <div
               className="flex items-start gap-3 p-3.5 rounded-2xl text-xs leading-relaxed"
-              style={{ background: 'rgba(109, 40, 217, 0.1)', border: '1px solid rgba(167, 139, 250, 0.25)' }}
+              style={{ background: 'rgba(91,19,236, 0.1)', border: '1px solid rgba(139,92,246, 0.25)' }}
             >
               <Wrench className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
               <div className="text-gray-300">
@@ -1375,7 +1374,7 @@ export default function BookingPage() {
             disabled={isSubmitting}
             className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-glow"
             style={{
-              background: 'linear-gradient(135deg, #6D28D9, #7C3AED)',
+              background: '#5B13EC',
             }}
           >
             {isSubmitting ? (

@@ -166,6 +166,21 @@ class GoogleAuthView(APIView):
         avatar_url = request.data.get('avatar_url')
         role = request.data.get('role', 'customer')
         location_name = request.data.get('location_name', 'Ikeja GRA, Lagos')
+        phone = (request.data.get('phone') or '').strip() or None
+        bio = (request.data.get('bio') or '').strip() or None
+
+        def _to_float(value):
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                return None
+
+        latitude = _to_float(request.data.get('latitude'))
+        longitude = _to_float(request.data.get('longitude'))
+        if latitude is not None and not (-90 <= latitude <= 90):
+            latitude = None
+        if longitude is not None and not (-180 <= longitude <= 180):
+            longitude = None
 
         google_data = {}
         if credential:
@@ -217,6 +232,14 @@ class GoogleAuthView(APIView):
         if not user:
             is_new = True
             # Direct 1-Click User Account Creation with Google
+            extra_fields = {}
+            if latitude is not None and longitude is not None:
+                extra_fields['latitude'] = latitude
+                extra_fields['longitude'] = longitude
+            if phone:
+                extra_fields['phone'] = phone
+            if bio:
+                extra_fields['bio'] = bio
             user = User.objects.create_user(
                 email=email,
                 first_name=first_name or 'Google',
@@ -225,7 +248,8 @@ class GoogleAuthView(APIView):
                 avatar_url=avatar_url,
                 is_email_verified=True,
                 is_verified=True,
-                location_name=location_name
+                location_name=location_name,
+                **extra_fields
             )
 
             # If user registered as an artisan / tradesman, automatically create their WorkerProfile
@@ -269,6 +293,16 @@ class GoogleAuthView(APIView):
                 user.first_name = first_name
             if last_name and (not user.last_name or user.last_name == 'User'):
                 user.last_name = last_name
+            # Fill any details that were never saved before (never overwrite what the user set)
+            if phone and not user.phone:
+                user.phone = phone
+            if bio and not user.bio:
+                user.bio = bio
+            if latitude is not None and longitude is not None:
+                user.latitude = latitude
+                user.longitude = longitude
+                if location_name:
+                    user.location_name = location_name
             user.save()
 
             # If user has worker role, make sure their WorkerProfile exists

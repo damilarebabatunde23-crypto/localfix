@@ -8,11 +8,11 @@ import {
   Globe,
   Phone,
   Video,
-  Sparkles,
+  Wrench,
   Navigation,
   CheckCircle,
   ArrowUpRight,
-  Headphones
+  Headphones,
 } from 'lucide-react'
 import { useAppStore } from '@/stores/useAppStore'
 import { WORLD_HUBS } from '@/lib/utils'
@@ -37,34 +37,34 @@ export default function Footer() {
     {
       title: 'Services & Trades',
       links: [
-        { label: '⚡ Electrical, Solar & EV', path: '/services' },
-        { label: '🔧 Plumbing & Boreholes', path: '/services' },
+        { label: 'Electrical, Solar & EV', path: '/services' },
+        { label: 'Plumbing & Boreholes', path: '/services' },
         { label: '❄️ HVAC & Air Conditioning', path: '/services' },
-        { label: '🪵 Carpentry & Joinery', path: '/services' },
+        { label: 'Carpentry & Joinery', path: '/services' },
         { label: '⚙️ Generators & Inverters', path: '/services' },
-        { label: '🗺️ Global Artisan Directory', path: '/map' },
+        { label: 'Global Artisan Directory', path: '/map' },
       ],
     },
     {
       title: 'Platform & Dispatch',
       links: [
-        { label: '🛰️ Live Worker Dispatch Tracker', path: '/tracking', highlight: true },
-        { label: '📱 Mobile & Desktop App', path: '/app' },
-        { label: '🛠️ P2P Equipment Rentals', path: '/marketplace' },
-        { label: '💬 Encrypted Voice & Video Call', path: '/messages' },
-        { label: '📍 Interactive Neighborhood Map', path: '/map' },
-        { label: '📞 24/7 Global Support Desk', path: '/contact' },
+        { label: 'Live Worker Dispatch Tracker', path: '/tracking', highlight: true },
+        { label: 'Mobile & Desktop App', path: '/app' },
+        { label: 'P2P Equipment Rentals', path: '/marketplace' },
+        { label: 'Encrypted Voice & Video Call', path: '/messages' },
+        { label: 'Interactive Neighborhood Map', path: '/map' },
+        { label: '24/7 Global Support Desk', path: '/contact' },
       ],
     },
     {
       title: 'Trust, Escrow & Mediation',
       links: [
-        { label: '🔒 Platform Escrow Vault', path: '/escrow/fund', highlight: true },
+        { label: 'Platform Escrow Vault', path: '/escrow/fund', highlight: true },
         { label: '⚖️ Neutral Mediation Room', path: '/mediation' },
-        { label: '📑 Independent Audit Chamber', path: '/mediation/audit' },
-        { label: '🛡️ Vetted Artisan Credentials', path: '/profile' },
-        { label: '💵 In-Person Direct Settlement', path: '/services' },
-        { label: '🤝 100% Inspection Guarantee', path: '/contact' },
+        { label: 'Independent Audit Chamber', path: '/mediation/audit' },
+        { label: 'Vetted Artisan Credentials', path: '/profile' },
+        { label: 'In-Person Direct Settlement', path: '/services' },
+        { label: '100% Inspection Guarantee', path: '/contact' },
       ],
     },
   ]
@@ -74,20 +74,20 @@ export default function Footer() {
       className="mt-20 border-t transition-colors duration-300 pb-24 md:pb-12"
       style={{
         background: isDark
-          ? 'linear-gradient(180deg, rgba(23,19,38,0.95) 0%, rgba(13,10,22,1) 100%)'
-          : 'linear-gradient(180deg, #F8F7FF 0%, #EDE9FE 100%)',
-        borderColor: isDark ? 'rgba(167,139,250,0.18)' : 'rgba(109,40,217,0.15)',
+          ? 'rgba(14,10,26,0.95)'
+          : '#F8F7FF',
+        borderColor: isDark ? 'rgba(139,92,246,0.18)' : 'rgba(91,19,236,0.15)',
         boxShadow: isDark
           ? '0 -10px 40px rgba(0,0,0,0.35)'
-          : '0 -10px 30px rgba(109,40,217,0.06)',
+          : '0 -10px 30px rgba(91,19,236,0.06)',
       }}
     >
       {/* ── Top Guarantee & Trust Assurance Strip ── */}
       <div
         className="border-b px-4 py-4"
         style={{
-          borderColor: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(109,40,217,0.12)',
-          background: isDark ? 'rgba(37,28,64,0.4)' : 'rgba(255,255,255,0.6)',
+          borderColor: isDark ? 'rgba(139,92,246,0.12)' : 'rgba(91,19,236,0.12)',
+          background: isDark ? 'rgba(26,19,48,0.4)' : 'rgba(255,255,255,0.6)',
         }}
       >
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 text-xs">
@@ -167,8 +167,8 @@ export default function Footer() {
               <div
                 className="w-11 h-11 rounded-2xl overflow-hidden border flex items-center justify-center shadow-lg"
                 style={{
-                  borderColor: isDark ? 'rgba(167,139,250,0.3)' : 'rgba(109,40,217,0.25)',
-                  background: isDark ? '#1F1835' : '#ffffff',
+                  borderColor: isDark ? 'rgba(139,92,246,0.3)' : 'rgba(91,19,236,0.25)',
+                  background: isDark ? '#1E1636' : '#ffffff',
                 }}
               >
                 <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover" />
@@ -197,21 +197,21 @@ export default function Footer() {
               <span
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border"
                 style={{
-                  background: isDark ? 'rgba(109,40,217,0.2)' : 'rgba(109,40,217,0.08)',
-                  borderColor: isDark ? 'rgba(167,139,250,0.3)' : 'rgba(109,40,217,0.2)',
-                  color: isDark ? '#e9d5ff' : '#6d28d9',
+                  background: isDark ? 'rgba(91,19,236,0.2)' : 'rgba(91,19,236,0.08)',
+                  borderColor: isDark ? 'rgba(139,92,246,0.3)' : 'rgba(91,19,236,0.2)',
+                  color: isDark ? '#e9d5ff' : '#5B13EC',
                 }}
               >
-                <Sparkles className="w-3.5 h-3.5 text-primary-400" />
+                <Wrench className="w-3.5 h-3.5 text-primary-400" />
                 Verified Trade Guilds & Union Registry
               </span>
 
               <span
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border"
                 style={{
-                  background: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.08)',
-                  borderColor: isDark ? 'rgba(16,185,129,0.3)' : 'rgba(16,185,129,0.25)',
-                  color: isDark ? '#6ee7b7' : '#047857',
+                  background: isDark ? 'rgba(16,185,129,0.18)' : '#DCFCE7',
+                  borderColor: isDark ? 'rgba(16,185,129,0.35)' : '#86EFAC',
+                  color: isDark ? '#6EE7B7' : '#065F46',
                 }}
               >
                 <CheckCircle className="w-3.5 h-3.5" />
@@ -257,7 +257,7 @@ export default function Footer() {
         {/* ── Worldwide Hubs Strip ── */}
         <div
           className="mt-10 sm:mt-12 pt-6 pb-4 border-t flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs"
-          style={{ borderColor: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(109,40,217,0.12)' }}
+          style={{ borderColor: isDark ? 'rgba(139,92,246,0.12)' : 'rgba(91,19,236,0.12)' }}
         >
           <div className="flex flex-wrap items-center gap-2">
             <Globe className="w-4 h-4 text-primary-400 flex-shrink-0" />
@@ -280,8 +280,8 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+          <div className={`flex items-center gap-2 text-[11px] font-semibold ${isDark ? 'text-emerald-300' : 'text-[#065F46]'}`}>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
             <span>All Global Telemetry Nodes Operational (100% Uptime)</span>
           </div>
         </div>
@@ -289,13 +289,13 @@ export default function Footer() {
         {/* ── Bottom Legal & Copyright Bar ── */}
         <div
           className="pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-center sm:text-left"
-          style={{ borderColor: isDark ? 'rgba(167,139,250,0.08)' : 'rgba(109,40,217,0.08)' }}
+          style={{ borderColor: isDark ? 'rgba(139,92,246,0.08)' : 'rgba(91,19,236,0.08)' }}
         >
-          <p style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>
-            © 2026 LocalFix Platform Technologies Inc. All rights reserved. Worldwide Multi-Currency & P2P Trade Network.
+          <p style={{ color: isDark ? '#A99BD0' : '#4A4160' }}>
+            © 2026 LocalFix Platform Technologies Inc. All rights reserved. Worldwide Multi-Currency &amp; P2P Trade Network.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5" style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5" style={{ color: isDark ? '#A99BD0' : '#4A4160' }}>
             <Link to="/contact" className="hover:underline transition-colors">
               Privacy Policy
             </Link>

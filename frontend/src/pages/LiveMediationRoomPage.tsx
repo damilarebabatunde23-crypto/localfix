@@ -21,7 +21,7 @@ import {
   Upload,
   User,
   ChevronRight,
-  Sparkles
+  Wrench,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -269,7 +269,7 @@ export default function LiveMediationRoomPage() {
                 </span>
               </div>
               <div className="text-[11px] text-gray-400">Grade-A Solar Contractor</div>
-              <div className="text-[10px] text-primary-300 font-semibold animate-pulse">
+              <div className="text-[10px] text-primary-300 font-semibold">
                 Typing response...
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function LiveMediationRoomPage() {
 
                   {/* Attachment card */}
                   {msg.attachment && (
-                    <div className="p-3 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between gap-3 text-xs">
+                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-primary-700/40 text-primary-300 flex items-center justify-center flex-shrink-0">
                           <Play className="w-4 h-4" />
@@ -408,7 +408,7 @@ export default function LiveMediationRoomPage() {
               </div>
 
               {/* Waveform curve visual representation */}
-              <div className="min-h-10 bg-black/40 rounded-xl py-2 px-3 sm:px-4 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-gray-400">
+              <div className="min-h-10 bg-white/5 border border-white/10 rounded-xl py-2 px-3 sm:px-4 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-gray-300">
                 <span>Steady 230V</span>
                 <span className="text-red-400 font-bold">&darr; Sudden 184V Sag (Inrush Surge)</span>
                 <span className="text-amber-400 font-bold">&times; Inverter Trip</span>
@@ -485,7 +485,7 @@ export default function LiveMediationRoomPage() {
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow"
-                  style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   <span>Send Statement</span>
                   <Send className="w-3.5 h-3.5" />

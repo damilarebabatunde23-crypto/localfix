@@ -2,14 +2,40 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Mail, Lock, Eye, EyeOff, ShieldCheck, CheckCircle,
-  Building, ArrowRight, MessageSquare, User, Phone,
-  Briefcase, ChevronLeft, Sparkles, X, MapPin, Wrench,
-  Clock, DollarSign, Award, Check, Play, Pause,
-  Volume2, VolumeX, Film, Video, RefreshCw, Key, ExternalLink, Settings
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  CheckCircle,
+  Building,
+  ArrowRight,
+  MessageSquare,
+  User,
+  Phone,
+  Briefcase,
+  ChevronLeft,
+  X,
+  MapPin,
+  Wrench,
+  Clock,
+  DollarSign,
+  Award,
+  Check,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Film,
+  Video,
+  RefreshCw,
+  Key,
+  ExternalLink,
+  Settings,
 } from 'lucide-react'
 import { useAppStore } from '@/stores/useAppStore'
 import { authApi, servicesApi } from '@/lib/api'
+import { mapApiUser } from '@/lib/session'
 import {
   getGoogleClientId,
   setGoogleClientId,
@@ -243,9 +269,9 @@ export default function AuthPage() {
     videoRef.current.muted = !videoRef.current.muted
     setIsVideoMuted(videoRef.current.muted)
     if (!videoRef.current.muted) {
-      toast.success('🔊 Ambient fixer workshop audio enabled', { icon: '🔨' })
+      toast.success('Ambient fixer workshop audio enabled', { icon: '🔨' })
     } else {
-      toast('🔇 Background video muted', { icon: '🤫' })
+      toast('Background video muted', { icon: '🤫' })
     }
   }
 
@@ -335,20 +361,8 @@ export default function AuthPage() {
       setAccessToken(tokenData.access)
       localStorage.setItem('localfix-refresh', tokenData.refresh)
       const profile = await authApi.getProfile()
-      setUser({
-        id: profile.id,
-        email: profile.email,
-        firstName: profile.first_name,
-        lastName: profile.last_name,
-        role: profile.role,
-        isVerified: profile.is_verified,
-        isEmailVerified: true,
-        locationName: profile.location_name,
-        avatar: profile.avatar || profile.avatar_url,
-        createdAt: profile.created_at,
-        updatedAt: profile.updated_at,
-      })
-      toast.success(`Welcome back, ${profile.first_name}! 👋`)
+      setUser(mapApiUser(profile))
+      toast.success(`Welcome back, ${profile.first_name}!`)
       navigate('/')
     } catch (err: any) {
       toast.error('Unable to sign in. Please check backend connection.')
@@ -372,20 +386,8 @@ export default function AuthPage() {
       setAccessToken(tokenData.access)
       localStorage.setItem('localfix-refresh', tokenData.refresh)
       const profile = await authApi.getProfile()
-      setUser({
-        id: profile.id,
-        email: profile.email,
-        firstName: profile.first_name,
-        lastName: profile.last_name,
-        role: profile.role,
-        isVerified: profile.is_verified,
-        isEmailVerified: true,
-        locationName: profile.location_name,
-        avatar: profile.avatar || profile.avatar_url,
-        createdAt: profile.created_at,
-        updatedAt: profile.updated_at,
-      })
-      toast.success(`Welcome back, ${profile.first_name}! 👋`)
+      setUser(mapApiUser(profile))
+      toast.success(`Welcome back, ${profile.first_name}!`)
       navigate('/')
     } catch (err: any) {
       const errorMsg = err.response?.data?.detail || 'Invalid email or password. Please try again.'
@@ -446,40 +448,16 @@ export default function AuthPage() {
 
       try {
         const fullProfile = await authApi.getProfile()
-        setUser({
-          id: fullProfile.id,
-          email: fullProfile.email,
-          firstName: fullProfile.first_name,
-          lastName: fullProfile.last_name,
-          role: fullProfile.role,
-          isVerified: fullProfile.is_verified,
-          isEmailVerified: true,
-          locationName: fullProfile.location_name,
-          avatar: fullProfile.avatar || fullProfile.avatar_url,
-          createdAt: fullProfile.created_at,
-          updatedAt: fullProfile.updated_at,
-        })
+        setUser(mapApiUser(fullProfile))
       } catch {
-        setUser({
-          id: regData.user.id,
-          email: regData.user.email,
-          firstName: regData.user.first_name,
-          lastName: regData.user.last_name,
-          role: regData.user.role,
-          isVerified: regData.user.is_verified,
-          isEmailVerified: true,
-          locationName: regData.user.location_name,
-          avatar: regData.user.avatar,
-          createdAt: regData.user.created_at,
-          updatedAt: regData.user.updated_at,
-        })
+        setUser(mapApiUser(regData.user))
       }
 
       if (accountType === 'worker') {
-        toast.success(`🎉 Welcome Artisan ${firstName}! Your profile is live and ready for hire.`, { duration: 5000 })
+        toast.success(`Welcome Artisan ${firstName}! Your profile is live and ready for hire.`, { duration: 5000 })
         navigate('/profile')
       } else {
-        toast.success(`🎉 Welcome Employer ${firstName}! You can now hire vetted artisans with escrow protection.`, { duration: 5000 })
+        toast.success(`Welcome Employer ${firstName}! You can now hire vetted artisans with escrow protection.`, { duration: 5000 })
         navigate('/services')
       }
     } catch (err: any) {
@@ -536,14 +514,19 @@ export default function AuthPage() {
     setGoogleLoading(true)
     const t = toast.loading('Connecting directly with Google account...')
     try {
+      const gps = useAppStore.getState()
       const res = await authApi.googleAuth({
         ...data,
         role: data.role || googleRole || accountType || 'customer',
-        location_name: locationName || 'Ikeja, Lagos',
+        location_name: gps.locationName || locationName || 'Ikeja, Lagos',
+        latitude: gps.userLocation?.lat,
+        longitude: gps.userLocation?.lng,
+        phone: phone || undefined,
       })
       toast.dismiss(t)
       if (res?.tokens?.access) {
-        useAppStore.getState().setUser(res.user)
+        // Store the user in the same shape as every other sign-in path
+        useAppStore.getState().setUser(mapApiUser(res.user))
         useAppStore.getState().setAccessToken(res.tokens.access)
         localStorage.setItem('localfix-refresh', res.tokens.refresh)
 
@@ -557,7 +540,7 @@ export default function AuthPage() {
         })
 
         if (res.is_new_user) {
-          toast.success(`🎉 Welcome ${res.user.first_name}! Account created directly with Google.`, { duration: 4500 })
+          toast.success(`Welcome ${res.user.first_name}! Account created directly with Google.`, { duration: 4500 })
         } else {
           toast.success(`Welcome back, ${res.user.first_name}! Signed in with Google.`, { duration: 3500 })
         }
@@ -680,9 +663,9 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="relative min-h-screen text-white overflow-hidden bg-transparent">
+    <div className="hero-banner relative min-h-screen text-white overflow-hidden" style={{ backgroundColor: '#0E0A1A' }}>
       {/* ── CINEMATIC FIXER BACKGROUND VIDEO (MAXIMUM VISIBILITY) ── */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#0B0A10]" aria-hidden>
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#0E0A1A]" aria-hidden>
         <video
           ref={videoRef}
           key={currentScene.id}
@@ -706,14 +689,6 @@ export default function AuthPage() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/40 pointer-events-none" />
 
         {/* Ambient atmospheric brand light glows */}
-        <div
-          className="absolute -top-40 -right-40 w-96 h-96 rounded-full opacity-15 blur-3xl pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full opacity-15 blur-3xl pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #6D28D9 0%, transparent 70%)' }}
-        />
       </div>
 
       <div className="relative z-10 max-w-[1360px] mx-auto px-4 py-6">
@@ -948,7 +923,7 @@ export default function AuthPage() {
 
           {/* ── RIGHT: Auth Card ── */}
           <div className="order-1 lg:order-2 lg:col-span-6 min-w-0 w-full">
-            <div className={`bg-[#0E0C17]/90 backdrop-blur-2xl rounded-3xl p-4 min-[400px]:p-6 sm:p-8 w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} mx-auto border border-white/20 shadow-2xl transition-all duration-300`}>
+            <div className={`bg-[#0E0A1A]/90 backdrop-blur-2xl rounded-3xl p-4 min-[400px]:p-6 sm:p-8 w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} mx-auto border border-white/20 shadow-2xl transition-all duration-300`}>
 
               {/* Mode Tabs (Login / Register) */}
               {mode !== 'forgot' && (
@@ -1056,7 +1031,7 @@ export default function AuthPage() {
 
                       <button type="submit" disabled={isLoading}
                         className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}>
+                        style={{ background: '#5B13EC' }}>
                         {isLoading ? (
                           <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Signing In...</>
                         ) : (
@@ -1086,10 +1061,10 @@ export default function AuthPage() {
                   <motion.div key="register" {...fadeVariants} transition={{ duration: 0.2 }} className="space-y-4">
 
                     {/* Direct Google Sign-Up Highlight Banner */}
-                    <div className="p-4 rounded-2xl bg-[#1E1538] border border-primary-500/30 space-y-3 shadow-glow-sm">
+                    <div className="p-4 rounded-2xl bg-[#1E1636] border border-primary-500/30 space-y-3 shadow-glow-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold text-primary-300 uppercase tracking-wider flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-primary-400" />
+                          <Wrench className="w-3.5 h-3.5 text-primary-400" />
                           Direct Google Onboarding
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-500/20 text-primary-200 border border-primary-500/30 font-bold">
@@ -1135,7 +1110,7 @@ export default function AuthPage() {
                       <div className="flex items-center justify-between mb-2">
                         <label className="text-[11px] font-bold text-gray-300">Choose Account Role *</label>
                         <span className="text-[10px] text-primary-400 font-semibold">
-                          {accountType === 'worker' ? '🔨 Artisan / Trade Pro' : '💼 Client / Employer'}
+                          {accountType === 'worker' ? 'Artisan / Trade Pro' : 'Client / Employer'}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -1395,7 +1370,7 @@ export default function AuthPage() {
                                     : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
                                 }`}
                               >
-                                <div className="text-[11px] font-bold">🏠 Homeowner / Resident</div>
+                                <div className="text-[11px] font-bold">Homeowner / Resident</div>
                                 <div className="text-[9px] text-gray-400">Personal & family residence</div>
                               </button>
 
@@ -1408,7 +1383,7 @@ export default function AuthPage() {
                                     : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
                                 }`}
                               >
-                                <div className="text-[11px] font-bold">🏢 Business / Contractor</div>
+                                <div className="text-[11px] font-bold">Business / Contractor</div>
                                 <div className="text-[9px] text-gray-400">Estate, facility, commercial</div>
                               </button>
                             </div>
@@ -1505,7 +1480,7 @@ export default function AuthPage() {
                         type="submit"
                         disabled={isLoading}
                         className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                        style={{ background: '#5B13EC' }}
                       >
                         {isLoading ? (
                           <>
@@ -1519,7 +1494,7 @@ export default function AuthPage() {
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-4 h-4" />
+                            <Wrench className="w-4 h-4" />
                             <span>Register as Protected Employer & Hire Safely</span>
                           </>
                         )}
@@ -1563,7 +1538,7 @@ export default function AuthPage() {
 
                       <button type="submit" disabled={isLoading}
                         className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}>
+                        style={{ background: '#5B13EC' }}>
                         {isLoading ? (
                           <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending Reset Link...</>
                         ) : (
@@ -1618,7 +1593,7 @@ export default function AuthPage() {
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               className="relative w-full max-w-md rounded-3xl p-6 sm:p-7 border border-white/20 shadow-2xl text-white space-y-5"
               style={{
-                background: 'linear-gradient(180deg, rgba(23, 18, 38, 0.98), rgba(16, 12, 30, 0.98))',
+                background: 'rgba(23, 18, 38, 0.98)',
                 boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(66, 133, 244, 0.25)',
               }}
             >
@@ -1659,14 +1634,14 @@ export default function AuthPage() {
                       onClick={() => setGoogleRole('customer')}
                       className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${googleRole === 'customer' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
                     >
-                      💼 Client
+                      Client
                     </button>
                     <button
                       type="button"
                       onClick={() => setGoogleRole('worker')}
                       className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${googleRole === 'worker' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
                     >
-                      🔨 Artisan
+                      Artisan
                     </button>
                   </div>
                 </div>
@@ -1740,7 +1715,7 @@ export default function AuthPage() {
                   <button
                     type="submit"
                     disabled={googleLoading}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#7C3AED] hover:bg-[#6D28D9] transition-colors shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#7C3AED] hover:bg-[#5B13EC] transition-colors shadow-glow flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {googleLoading ? (
                       'Authenticating with Google...'

@@ -143,6 +143,9 @@ export const authApi = {
     avatar_url?: string
     role?: string
     location_name?: string
+    latitude?: number
+    longitude?: number
+    phone?: string
   }) => {
     const res = await api.post('/auth/google/', data)
     return res.data // { user, tokens: { access, refresh }, is_new_user, message }

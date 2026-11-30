@@ -522,7 +522,7 @@ export default function IndependentAuditPage() {
                   onClick={handleAcceptRestitution}
                   disabled={isAccepting}
                   className="w-full py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
-                  style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   <CheckCircle className="w-3.5 h-3.5" />
                   <span>{isAccepting ? 'Disbursing to Wallet...' : 'Accept Restitution & Terminate Contract'}</span>

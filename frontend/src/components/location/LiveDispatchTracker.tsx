@@ -15,7 +15,7 @@ import {
   MapPin,
   Car,
   Bike,
-  Sparkles,
+  Wrench,
   Layers,
   Locate,
   Radio,
@@ -23,7 +23,7 @@ import {
   Maximize2,
   Volume2,
   VolumeX,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
 import { useChatStore } from '@/stores/useChatStore'
 import { formatDistance, calculateDistanceKm } from '@/lib/utils'
@@ -327,8 +327,8 @@ export default function LiveDispatchTracker({
     className: '',
     html: `
       <div style="position:relative; width:52px; height:52px; display:flex; align-items:center; justify-content:center;">
-        <div style="position:absolute; inset:0; border-radius:50%; background:rgba(109,40,217,0.35); animation:ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-        <div style="width:40px; height:40px; border-radius:50%; background:#6D28D9; border:3px solid white; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(109,40,217,0.8); color:white; font-size:18px;">
+        <div style="position:absolute; inset:0; border-radius:50%; background:rgba(91,19,236,0.35); animation:ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+        <div style="width:40px; height:40px; border-radius:50%; background:#5B13EC; border:3px solid white; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(91,19,236,0.8); color:white; font-size:18px;">
           🏠
         </div>
       </div>
@@ -369,7 +369,7 @@ export default function LiveDispatchTracker({
       }`}
     >
       {/* ── Top Uber/InDrive Telemetry HUD ── */}
-      <div className="p-4 sm:p-5 bg-gradient-to-r from-purple-950/90 via-[#130d24] to-primary-950/90 border-b border-white/10">
+      <div className="p-4 sm:p-5 bg-dark-surface border-b border-white/10">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
           {/* Worker Info */}
           <div className="flex items-center gap-3">
@@ -406,12 +406,12 @@ export default function LiveDispatchTracker({
           </div>
 
           {/* Real-time ETA & Speed Dial */}
-          <div className="flex items-center gap-3 bg-black/50 px-4 py-2.5 rounded-2xl border border-white/15 backdrop-blur-md">
+          <div className="flex items-center gap-3 bg-[#1E1636] text-white px-4 py-2.5 rounded-2xl border border-white/15">
             <div className="text-right">
-              <div className="text-[10px] uppercase font-bold text-gray-400">Estimated Arrival</div>
+              <div className="text-[10px] uppercase font-bold text-gray-300">Estimated Arrival</div>
               <div className="text-base font-black text-white">
                 {transitStatus === 'arrived' ? (
-                  <span className="text-emerald-400">At Doorstep!</span>
+                  <span className="text-emerald-300">At Doorstep!</span>
                 ) : (
                   <span>~{etaMins} mins ({distanceRemainingKm.toFixed(1)} km)</span>
                 )}
@@ -419,19 +419,19 @@ export default function LiveDispatchTracker({
             </div>
             <div className="w-px h-8 bg-white/15" />
             <div className="text-center min-w-[50px]">
-              <div className="text-[10px] uppercase font-bold text-gray-400">Speed</div>
-              <div className="text-sm font-black text-emerald-400">{speedKmh} km/h</div>
+              <div className="text-[10px] uppercase font-bold text-gray-300">Speed</div>
+              <div className="text-sm font-black text-emerald-300">{speedKmh} km/h</div>
             </div>
           </div>
         </div>
 
         {/* Turn-by-Turn Street Status Banner */}
-        <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-xs">
+        <div className="p-2.5 rounded-xl bg-[#1E1636] text-white border border-white/10 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-gray-200 truncate">
-            <Compass className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-spin" />
+            <Compass className="w-4 h-4 text-emerald-300 flex-shrink-0" />
             <span className="font-medium text-white truncate">{currentStepText}</span>
           </div>
-          <div className="text-[11px] text-primary-300 flex-shrink-0 font-semibold">
+          <div className="text-[11px] text-primary-200 flex-shrink-0 font-semibold">
             Heading: {headingDeg}°
           </div>
         </div>
@@ -521,7 +521,7 @@ export default function LiveDispatchTracker({
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
-            <span>🛰️ Real Satellite</span>
+            <span>Real Satellite</span>
           </button>
           <button
             type="button"
@@ -532,7 +532,7 @@ export default function LiveDispatchTracker({
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
-            <span>🗺️ Streets</span>
+            <span>Streets</span>
           </button>
           <button
             type="button"
@@ -543,7 +543,7 @@ export default function LiveDispatchTracker({
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
-            <span>🌙 Dark Radar</span>
+            <span>Dark Radar</span>
           </button>
         </div>
 
@@ -627,7 +627,7 @@ export default function LiveDispatchTracker({
               })
               toast.success(`Starting live video inspection with ${safeName.split(' ')[0]}!`, { icon: '📹' })
             }}
-            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-glow cursor-pointer"
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#5B13EC] hover:bg-[#4C1D95] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             title="Live Video Inspection"
           >
             <Video className="w-3.5 h-3.5" />

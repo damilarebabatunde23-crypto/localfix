@@ -2,11 +2,34 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Heart, MessageSquare, Share2, Bookmark, Play, Pause,
-  VolumeX, Volume2, ChevronUp, ChevronDown, Plus,
-  Wrench, Send, MoreHorizontal, CheckCircle, TrendingUp,
-  Users, Radio, Video, X, Sparkles, Upload, Film, Image as ImageIcon, Trash2,
-  MapPin, Map, Navigation, Music2
+  Heart,
+  MessageSquare,
+  Share2,
+  Bookmark,
+  Play,
+  Pause,
+  VolumeX,
+  Volume2,
+  ChevronUp,
+  ChevronDown,
+  Plus,
+  Wrench,
+  Send,
+  MoreHorizontal,
+  CheckCircle,
+  TrendingUp,
+  Users,
+  Radio,
+  Video,
+  X,
+  Upload,
+  Film,
+  Image as ImageIcon,
+  Trash2,
+  MapPin,
+  Map,
+  Navigation,
+  Music2,
 } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
@@ -264,7 +287,7 @@ export default function VideoFeedPage() {
             title: v.title,
             description: v.description || '',
             hashtags: Array.isArray(v.hashtags) && v.hashtags.length ? v.hashtags : ['#LocalFix', '#DIYRepair', '#ProHandyman'],
-            category: v.category || '🔧 Repair Tutorial',
+            category: v.category || 'Repair Tutorial',
             location: v.location_name || 'Worldwide Hub',
             audio: 'Original Audio - LocalFix Craftsman Studio',
             likes: (v.likes_count ?? 1420) + (localLiked.has(idStr) && !v.is_liked ? 1 : 0),
@@ -419,7 +442,7 @@ export default function VideoFeedPage() {
     )
 
     if (nextState) {
-      toast.success('Liked! ❤️', { id: 'feed-like-toast', duration: 1500 })
+      toast.success('Liked!', { id: 'feed-like-toast', duration: 1500 })
     } else {
       toast.success('Unliked', { id: 'feed-like-toast', duration: 1500 })
     }
@@ -478,7 +501,7 @@ export default function VideoFeedPage() {
     )
 
     if (nextState) {
-      toast.success('Liked comment! ❤️', { id: `comment-like-${commentId}`, duration: 1200 })
+      toast.success('Liked comment!', { id: `comment-like-${commentId}`, duration: 1200 })
     } else {
       toast.success('Unliked comment', { id: `comment-like-${commentId}`, duration: 1200 })
     }
@@ -522,7 +545,7 @@ export default function VideoFeedPage() {
         i === currentIndex ? { ...v, comments: (v.comments || 0) + 1 } : v
       )
     )
-    toast.success('💬 Tip posted to community feed!')
+    toast.success('Tip posted to community feed!')
 
     try {
       const res = await feedApi.addComment(video.id, text)
@@ -634,7 +657,7 @@ export default function VideoFeedPage() {
         location_name: locationName,
       })
 
-      toast.success('🎉 Your repair video has been published from your device!')
+      toast.success('Your repair video has been published from your device!')
       setIsUploadModalOpen(false)
       setSelectedVideoFile(null)
       setVideoPreviewUrl(null)
@@ -662,7 +685,7 @@ export default function VideoFeedPage() {
       {/* Feed tab bar */}
       <div
         className="sticky top-[60px] z-40 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
-        style={{ background: 'rgba(23,19,38,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(167,139,250,0.1)' }}
+        style={{ background: 'rgba(14,10,26,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(139,92,246,0.1)' }}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0 py-0.5">
           {FEED_TABS.map((tab) => (
@@ -675,11 +698,11 @@ export default function VideoFeedPage() {
                   ? 'bg-primary-700 text-white shadow-purple-sm'
                   : 'text-gray-400 hover:text-white'
               )}
-              style={activeTab !== tab ? { background: 'rgba(167,139,250,0.08)' } : {}}
+              style={activeTab !== tab ? { background: 'rgba(139,92,246,0.08)' } : {}}
             >
-              {tab === 'Nearby Repairs' && '🔧 '}
-              {tab === 'Trending DIY' && '📈 '}
-              {tab === 'Official LocalFix' && '🏢 '}
+              {tab === 'Nearby Repairs' && ''}
+              {tab === 'Trending DIY' && ''}
+              {tab === 'Official LocalFix' && ''}
               {tab}
             </button>
           ))}
@@ -695,7 +718,7 @@ export default function VideoFeedPage() {
           <button
             onClick={() => setIsUploadModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition-all hover:brightness-110 active:scale-98 shadow-purple-sm"
-            style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+            style={{ background: '#5B13EC' }}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Share Video</span>
@@ -715,7 +738,7 @@ export default function VideoFeedPage() {
             <button
               onClick={() => setIsUploadModalOpen(true)}
               className="w-full py-2 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98"
-              style={{ background: 'linear-gradient(135deg,#6D28D9,#A78BFA)', boxShadow: '0 4px 16px rgba(109,40,217,0.35)' }}
+              style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
             >
               <Plus className="w-4 h-4" /> + Share Video
             </button>
@@ -751,7 +774,7 @@ export default function VideoFeedPage() {
                   key={topic}
                   onClick={() => toast.success(`Showing results for ${topic}`)}
                   className="px-2.5 py-1 rounded-lg text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
-                  style={{ background: 'rgba(109,40,217,0.1)', border: '1px solid rgba(109,40,217,0.2)' }}
+                  style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
                 >
                   {topic}
                 </button>
@@ -765,7 +788,7 @@ export default function VideoFeedPage() {
               <h3 className="text-white font-bold text-xs flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-primary-400" /> Global Repair Radar
               </h3>
-              <span className="text-[10px] text-emerald-400 font-semibold animate-pulse">● LIVE WORLDWIDE</span>
+              <span className="text-[10px] text-emerald-400 font-semibold">● LIVE WORLDWIDE</span>
             </div>
             <div className="h-32 rounded-xl overflow-hidden border border-white/10 mb-2 relative">
               <iframe
@@ -800,7 +823,7 @@ export default function VideoFeedPage() {
               ) : (
                 TOP_CRAFTSMEN.map((c) => (
                 <div key={c.handle} className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-700 to-primary-400 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-primary-700 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                     {c.handle[1]?.toUpperCase() || 'C'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -814,7 +837,7 @@ export default function VideoFeedPage() {
                   <button
                     onClick={() => toast.success(`Followed ${c.handle}`)}
                     className="px-2 py-0.5 rounded-full text-[10px] font-medium text-primary-300 hover:bg-primary-700/20 transition-all"
-                    style={{ border: '1px solid rgba(109,40,217,0.3)' }}
+                    style={{ border: '1px solid rgba(91,19,236,0.3)' }}
                   >
                     Follow
                   </button>
@@ -836,7 +859,7 @@ export default function VideoFeedPage() {
               <button
                 type="button"
                 onClick={() => setIsUploadModalOpen(true)}
-                className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-md"
+                className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md"
               >
                 + Upload Repair Video
               </button>
@@ -1115,7 +1138,7 @@ export default function VideoFeedPage() {
                   }}
                   title={video.audio}
                 >
-                  <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-tr from-purple-900 to-indigo-600 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-primary-700 flex items-center justify-center">
                     <img src={video.creator.avatar} alt="sound" className="w-full h-full object-cover rounded-full" />
                   </div>
                 </div>
@@ -1182,7 +1205,7 @@ export default function VideoFeedPage() {
               {/* Video Progress Bar at the very bottom edge */}
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-primary-500 to-primary-300 transition-all duration-200"
+                  className="h-full bg-primary-700 transition-all duration-200"
                   style={{ width: `${videoProgress}%` }}
                 />
               </div>
@@ -1249,9 +1272,9 @@ export default function VideoFeedPage() {
               <button
                 onClick={() => navigate(`/book/${video.nearbyWorker.id}`)}
                 className="w-full py-3 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98"
-                style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)', boxShadow: '0 4px 16px rgba(109,40,217,0.4)' }}
+                style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
               >
-                📋 Request Direct Quote from {video.nearbyWorker.name}
+                Request Direct Quote from {video.nearbyWorker.name}
               </button>
             </div>
           )}
@@ -1280,17 +1303,17 @@ export default function VideoFeedPage() {
                 <div
                   key={comment.id}
                   className={cn('p-3 rounded-xl', comment.isPinned ? 'border border-primary-700/40' : '')}
-                  style={{ background: comment.isPinned ? 'rgba(109,40,217,0.15)' : 'rgba(37,28,64,0.4)' }}
+                  style={{ background: comment.isPinned ? 'rgba(91,19,236,0.15)' : 'rgba(26,19,48,0.4)' }}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-primary-700 to-primary-400 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
+                    <div className="w-6 h-6 rounded-full bg-primary-700 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
                       {comment.user ? (comment.user.startsWith('@') ? (comment.user[1] || 'U').toUpperCase() : comment.user[0].toUpperCase()) : 'U'}
                     </div>
                     <span className="text-white text-xs font-semibold">{comment.user}</span>
                     {comment.role === 'CREATOR' && (
                       <span
                         className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white"
-                        style={{ background: '#6D28D9' }}
+                        style={{ background: '#5B13EC' }}
                       >
                         CREATOR
                       </span>
@@ -1335,7 +1358,7 @@ export default function VideoFeedPage() {
                   {comment.reply && (
                     <div
                       className="mt-2 ml-3 p-2 rounded-lg"
-                      style={{ background: 'rgba(109,40,217,0.08)', borderLeft: '2px solid rgba(109,40,217,0.4)' }}
+                      style={{ background: 'rgba(91,19,236,0.08)', borderLeft: '2px solid rgba(91,19,236,0.4)' }}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="text-primary-300 text-xs font-semibold">{comment.reply.user}</span>
@@ -1357,13 +1380,13 @@ export default function VideoFeedPage() {
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Add community tip or ask worker..."
                 className="flex-1 px-3 py-2 rounded-xl text-xs outline-none"
-                style={{ background: 'rgba(37,28,64,0.6)', border: '1px solid rgba(167,139,250,0.2)', color: '#e2e0ff' }}
+                style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(139,92,246,0.2)', color: '#e2e0ff' }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendComment()}
               />
               <button
                 onClick={handleSendComment}
                 className="w-8 h-8 rounded-xl flex items-center justify-center text-white transition-all hover:scale-105 active:scale-95"
-                style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+                style={{ background: '#5B13EC' }}
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -1381,7 +1404,7 @@ export default function VideoFeedPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               className="glass-panel w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-2xl sm:rounded-3xl border border-primary-500/30 shadow-purple-lg overflow-hidden my-auto"
-              style={{ background: '#18122B' }}
+              style={{ background: '#1A1330' }}
             >
               {/* Sticky Header */}
               <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-primary-700/25 bg-[#140e24]/90 backdrop-blur-sm">
@@ -1486,7 +1509,7 @@ export default function VideoFeedPage() {
                     )}
                     {selectedVideoFile && (
                       <div className="p-3 rounded-xl bg-primary-950/50 border border-primary-500/30 flex items-center gap-2.5 text-xs text-primary-200">
-                        <Sparkles className="w-4 h-4 text-primary-400 flex-shrink-0" />
+                        <Wrench className="w-4 h-4 text-primary-400 flex-shrink-0" />
                         <span>
                           <strong>Instant Auto-Cover:</strong> LocalFix automatically extracts the video cover from your video just like Facebook and TikTok. No manual picture needed!
                         </span>
@@ -1526,7 +1549,7 @@ export default function VideoFeedPage() {
                     type="submit"
                     disabled={isSubmitting}
                     className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98 disabled:opacity-50"
-                    style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)', boxShadow: '0 4px 16px rgba(109,40,217,0.4)' }}
+                    style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
                   >
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">
@@ -1587,7 +1610,7 @@ export default function VideoFeedPage() {
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-600 to-primary-400 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-primary-700 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                             {comment.user ? (comment.user.startsWith('@') ? (comment.user[1] || 'U').toUpperCase() : comment.user[0].toUpperCase()) : 'U'}
                           </div>
                           <span className="text-white text-xs font-bold">{comment.user}</span>

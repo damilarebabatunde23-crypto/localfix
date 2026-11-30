@@ -16,7 +16,7 @@ import {
   Check,
   ShieldCheck,
   ChevronDown,
-  Sparkles,
+  Wrench,
   ExternalLink,
   MessageCircle,
 } from 'lucide-react'
@@ -133,9 +133,9 @@ export default function FacebookChatDock() {
             onClick={toggleMinimize}
             className="mb-1 sm:mb-4 flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-full cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-2xl"
             style={{
-              background: '#1A1230',
-              border: '1.5px solid rgba(167, 139, 250, 0.4)',
-              boxShadow: '0 10px 28px rgba(109, 40, 217, 0.45)',
+              background: '#1A1330',
+              border: '1.5px solid rgba(139,92,246, 0.4)',
+              boxShadow: '0 10px 28px rgba(91,19,236, 0.45)',
             }}
           >
             <div className="relative">
@@ -145,11 +145,11 @@ export default function FacebookChatDock() {
                   '/logo.jpg'
                 }
                 alt={activeContact?.name || 'LocalFix Concierge'}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-primary-400 bg-[#1e1538]"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-primary-400 bg-[#1E1636]"
               />
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1c1630]" />
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
               {unreadTotal > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-[#1c1630] animate-pulse">
+                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-[#1A1330] animate-pulse">
                   {unreadTotal}
                 </span>
               )}
@@ -177,17 +177,17 @@ export default function FacebookChatDock() {
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             className="w-[calc(100vw-1.5rem)] max-w-[380px] sm:w-[380px] h-[480px] max-h-[75dvh] sm:max-h-[85dvh] rounded-2xl sm:rounded-t-2xl sm:rounded-b-none flex flex-col overflow-hidden shadow-2xl"
             style={{
-              background: '#160F29',
-              border: '1.5px solid rgba(167, 139, 250, 0.25)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(109, 40, 217, 0.25)',
+              background: '#1A1330',
+              border: '1.5px solid rgba(139,92,246, 0.25)',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(91,19,236, 0.25)',
             }}
           >
             {/* ── Top Header ── */}
             <div
               className="px-3.5 py-2.5 flex items-center justify-between flex-shrink-0 cursor-default"
               style={{
-                background: '#1E1538',
-                borderBottom: '1px solid rgba(167, 139, 250, 0.18)',
+                background: '#1E1636',
+                borderBottom: '1px solid rgba(139,92,246, 0.18)',
               }}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -198,9 +198,9 @@ export default function FacebookChatDock() {
                       '/logo.jpg'
                     }
                     alt={activeContact?.name || 'LocalFix Concierge'}
-                    className="w-9 h-9 rounded-full object-cover border border-primary-400/40 bg-[#1e1538]"
+                    className="w-9 h-9 rounded-full object-cover border border-primary-400/40 bg-[#1E1636]"
                   />
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1c1630]" />
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -327,7 +327,7 @@ export default function FacebookChatDock() {
                             '/logo.jpg'
                           }
                           alt=""
-                          className="w-6 h-6 rounded-full object-cover flex-shrink-0 mb-0.5 bg-[#1e1538]"
+                          className="w-6 h-6 rounded-full object-cover flex-shrink-0 mb-0.5 bg-[#1E1636]"
                         />
                       )}
 
@@ -494,9 +494,9 @@ export default function FacebookChatDock() {
             {activeContact?.id === 'localfix-concierge' && (
               <div className="px-2.5 py-1.5 bg-[#171129] border-t border-primary-500/15 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
-                  '🛠️ How do I book an artisan?',
-                  '🛡️ How does Escrow protection work?',
-                  '⚡ Find urgent repairs near me',
+                  'How do I book an artisan?',
+                  'How does Escrow protection work?',
+                  'Find urgent repairs near me',
                   '❓ What is the LocalFix guarantee?',
                 ].map((chip) => (
                   <button
@@ -515,7 +515,7 @@ export default function FacebookChatDock() {
               className="p-2.5 flex items-center gap-1.5 flex-shrink-0"
               style={{
                 background: 'rgba(23, 18, 38, 0.98)',
-                borderTop: '1px solid rgba(167, 139, 250, 0.15)',
+                borderTop: '1px solid rgba(139,92,246, 0.15)',
               }}
             >
               {/* Hidden file input */}
@@ -563,7 +563,7 @@ export default function FacebookChatDock() {
                   className="w-full px-3.5 py-2 rounded-full text-xs text-white placeholder-gray-500 outline-none transition-all"
                   style={{
                     background: 'rgba(255, 255, 255, 0.07)',
-                    border: '1px solid rgba(167, 139, 250, 0.15)',
+                    border: '1px solid rgba(139,92,246, 0.15)',
                   }}
                 />
               </div>
@@ -572,15 +572,15 @@ export default function FacebookChatDock() {
               {input.trim().length === 0 ? (
                 <button
                   onClick={sendThumbsUp}
-                  className="p-1.5 rounded-full text-[#7C3AED] hover:text-[#A78BFA] hover:bg-primary-500/10 hover:scale-110 active:scale-90 transition-all cursor-pointer"
-                  title="Send Thumbs Up 👍"
+                  className="p-1.5 rounded-full text-[#7C3AED] hover:text-[#8B5CF6] hover:bg-primary-500/10 hover:scale-110 active:scale-90 transition-all cursor-pointer"
+                  title="Send Thumbs Up"
                 >
                   <ThumbsUp className="w-5 h-5 fill-[#7C3AED]" />
                 </button>
               ) : (
                 <button
                   onClick={handleSend}
-                  className="p-1.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer"
+                  className="p-1.5 rounded-full bg-[#7C3AED] hover:bg-[#5B13EC] text-white hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer"
                   title="Send message"
                 >
                   <Send className="w-4 h-4 text-white" />

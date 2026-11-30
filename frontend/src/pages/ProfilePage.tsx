@@ -20,7 +20,6 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Search,
-  Sparkles,
   Sliders,
   Bookmark,
   Briefcase,
@@ -42,7 +41,7 @@ import {
   Trash2,
   CheckCheck,
   Radio,
-  Navigation
+  Navigation,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
@@ -223,7 +222,7 @@ export default function ProfilePage() {
       })
 
       setIsEditModalOpen(false)
-      toast.success('Profile and picture updated successfully! 🎉', { id: 'save-profile' })
+      toast.success('Profile and picture updated successfully!', { id: 'save-profile' })
     } catch (err: any) {
       console.error('Profile update error:', err)
       const errorMsg =
@@ -268,7 +267,7 @@ export default function ProfilePage() {
           setNotifications([
             {
               id: 'notif-1',
-              title: '🎉 Welcome to LocalFix Escrow Protocol',
+              title: 'Welcome to LocalFix Escrow Protocol',
               body: `Welcome, ${user?.firstName || 'Neighbor'}! Your account is verified and ready for secure trade engagements.`,
               notification_type: 'system',
               is_read: false,
@@ -276,7 +275,7 @@ export default function ProfilePage() {
             },
             {
               id: 'notif-2',
-              title: '🛡️ Multi-Sig Escrow Custody Active',
+              title: 'Multi-Sig Escrow Custody Active',
               body: 'Funds for all jobs remain safely locked until on-site inspection and milestone signoff.',
               notification_type: 'escrow',
               is_read: false,
@@ -284,7 +283,7 @@ export default function ProfilePage() {
             },
             {
               id: 'notif-3',
-              title: '🗣️ Spoken Languages Configured',
+              title: 'Spoken Languages Configured',
               body: `Your profile displays your spoken languages: ${(user?.languages || ['English', 'Nigerian Pidgin']).join(', ')}.`,
               notification_type: 'system',
               is_read: true,
@@ -292,7 +291,7 @@ export default function ProfilePage() {
             },
             {
               id: 'notif-4',
-              title: user?.role === 'worker' ? '🔨 Artisan Profile Live' : '📍 Local Discovery Ready',
+              title: user?.role === 'worker' ? 'Artisan Profile Live' : 'Local Discovery Ready',
               body: user?.role === 'worker'
                 ? 'Your artisan profile is published. Real job histories and client reviews will appear once you receive and complete your first booking.'
                 : 'Browse verified electricians, plumbers, HVAC technicians, and mechanics in your neighborhood.',
@@ -432,7 +431,7 @@ export default function ProfilePage() {
                   alt={`${profileData.firstName} ${profileData.lastName}`}
                   className="w-20 h-20 rounded-2xl object-cover border-2 border-primary-500/40 shadow-glow-sm transition-transform group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-black/50 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-white text-[10px] font-bold gap-0.5">
+                <div className="absolute inset-0 bg-black/80 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-white text-[10px] font-bold gap-0.5">
                   <Camera className="w-4 h-4 text-primary-300" />
                   <span>Change</span>
                 </div>
@@ -476,7 +475,7 @@ export default function ProfilePage() {
                     className="px-2 py-1 rounded-lg bg-primary-700/30 hover:bg-primary-700/50 border border-primary-500/30 text-[10px] font-bold text-primary-300 transition-colors cursor-pointer"
                     title="Grab fresh device GPS fix"
                   >
-                    🔄 Re-sync GPS
+                    Re-sync GPS
                   </button>
                   <span className="text-gray-500">•</span>
                   <span>📱 {profileData.phone}</span>
@@ -501,7 +500,7 @@ export default function ProfilePage() {
                     ✓ NIN & Proof of Address Verified
                   </span>
                   <span className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 flex items-center gap-1">
-                    🛡️ Escrow Guarantee Enrolled
+                    Escrow Guarantee Enrolled
                   </span>
                   <span className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-yellow-300 font-semibold">
                     {statsDisplay.patronBadge}
@@ -563,7 +562,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => setIsEditModalOpen(true)}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow"
-                style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                style={{ background: '#5B13EC' }}
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -996,7 +995,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => setTab('wallet')}
                       className="w-full py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
-                      style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                      style={{ background: '#5B13EC' }}
                     >
                       Withdraw to Commercial Bank (GTB)
                     </button>
@@ -1133,7 +1132,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => navigate('/services')}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-glow-sm"
-                      style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                      style={{ background: '#5B13EC' }}
                     >
                       Find Artisans Nearby →
                     </button>
@@ -1180,7 +1179,7 @@ export default function ProfilePage() {
                       <button
                         onClick={handleInstantTransfer}
                         className="px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow cursor-pointer"
-                        style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                        style={{ background: '#5B13EC' }}
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" />
                         Withdraw to Bank
@@ -1578,7 +1577,7 @@ export default function ProfilePage() {
                     onClick={handleInstantTransfer}
                     disabled={isTransferring}
                     className="w-full py-3.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
-                    style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                    style={{ background: '#5B13EC' }}
                   >
                     {isTransferring ? 'Processing 2FA Transfer...' : 'Initiate Instant Transfer (2FA)'}
                   </button>
@@ -1747,7 +1746,7 @@ export default function ProfilePage() {
                         }
                       }}
                       className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                      style={{ background: '#5B13EC' }}
                     >
                       <User className="w-4 h-4" />
                       <span>View Public Artisan Profile</span>
@@ -1756,7 +1755,7 @@ export default function ProfilePage() {
                     <Link
                       to="/services"
                       className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                      style={{ background: '#5B13EC' }}
                     >
                       <Briefcase className="w-4 h-4" />
                       <span>Explore Verified Artisans & Post a Job</span>
@@ -1805,7 +1804,7 @@ export default function ProfilePage() {
                 <button
                   onClick={() => navigate('/services')}
                   className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2 cursor-pointer"
-                  style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   <Wrench className="w-4 h-4" />
                   <span>Book Equipment Inspection</span>
@@ -2382,8 +2381,8 @@ export default function ProfilePage() {
               <div className="flex flex-wrap gap-2 text-xs">
                 {[
                   { id: 'all', label: `All Alerts (${notifications.length})` },
-                  { id: 'escrow', label: '🛡️ Escrow & Wallet' },
-                  { id: 'job', label: '🔨 Jobs & Bookings' },
+                  { id: 'escrow', label: 'Escrow & Wallet' },
+                  { id: 'job', label: 'Jobs & Bookings' },
                   { id: 'system', label: '⚙️ System & Security' },
                 ].map((f) => (
                   <button
@@ -2736,7 +2735,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     className="flex-1 py-3 rounded-xl text-xs font-bold text-white shadow-glow flex items-center justify-center gap-1.5 transition-all"
-                    style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+                    style={{ background: '#5B13EC' }}
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>

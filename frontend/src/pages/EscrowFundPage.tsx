@@ -11,14 +11,14 @@ import {
   CreditCard,
   Wallet,
   PhoneCall,
-  Sparkles,
+  Wrench,
   Lock,
   ChevronRight,
   HelpCircle,
   FileText,
   AlertCircle,
   Copy,
-  Check
+  Check,
 } from 'lucide-react'
 import { MOCK_WORKERS, formatCurrency } from '@/lib/utils'
 import { escrowApi } from '@/lib/api'
@@ -462,7 +462,7 @@ export default function EscrowFundPage() {
               {paymentChannel === 'bank' && (
                 <div
                   className="p-4 rounded-2xl space-y-3"
-                  style={{ background: 'rgba(23,19,38,0.9)', border: '1px solid rgba(167,139,250,0.25)' }}
+                  style={{ background: 'rgba(14,10,26,0.9)', border: '1px solid rgba(139,92,246,0.25)' }}
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
@@ -570,7 +570,7 @@ export default function EscrowFundPage() {
                 </div>
                 <div className="flex justify-between text-emerald-400 font-semibold">
                   <span className="flex items-center gap-1">
-                    🏷 Promo (-LOCALFIXIKEJA)
+                    Promo (-LOCALFIXIKEJA)
                   </span>
                   <span>-₦5,000.00</span>
                 </div>
@@ -606,7 +606,7 @@ export default function EscrowFundPage() {
                 disabled={isAuthorizing}
                 className="w-full py-4 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
                 style={{
-                  background: 'linear-gradient(135deg, #6D28D9, #7C3AED)',
+                  background: '#5B13EC',
                 }}
               >
                 {isAuthorizing ? (
@@ -630,7 +630,7 @@ export default function EscrowFundPage() {
               {/* 100% Protection box */}
               <div
                 className="p-3.5 rounded-xl text-xs space-y-1.5 mt-4"
-                style={{ background: 'rgba(109,40,217,0.1)', border: '1px solid rgba(167,139,250,0.2)' }}
+                style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(139,92,246,0.2)' }}
               >
                 <div className="flex items-center gap-1.5 text-primary-300 font-bold">
                   <ShieldCheck className="w-4 h-4 text-primary-400" />
@@ -648,7 +648,7 @@ export default function EscrowFundPage() {
               <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 text-xs mt-3">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-primary-700/40 text-primary-300 flex items-center justify-center">
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Wrench className="w-3.5 h-3.5" />
                   </div>
                   <div>
                     <div className="font-semibold text-white text-[11px]">Need payment assistance?</div>

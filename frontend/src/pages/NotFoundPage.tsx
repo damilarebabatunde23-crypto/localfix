@@ -1,6 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Wrench, Home, Compass, ShoppingBag, Sparkles, ArrowLeft } from 'lucide-react'
+import {
+  Wrench,
+  Home,
+  Compass,
+  ShoppingBag,
+  ArrowLeft,
+} from 'lucide-react'
 
 export default function NotFoundPage() {
   const navigate = useNavigate()
@@ -13,16 +19,12 @@ export default function NotFoundPage() {
         className="glass-panel max-w-lg w-full rounded-3xl p-8 sm:p-10 text-center relative overflow-hidden"
       >
         {/* Glow backdrop */}
-        <div
-          className="absolute -top-20 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full pointer-events-none opacity-30 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #7C3AED, transparent)' }}
-        />
 
         <div className="w-20 h-20 rounded-3xl bg-primary-700/20 border border-primary-500/30 flex items-center justify-center mx-auto mb-6 text-primary-400 shadow-glow-sm">
           <Wrench className="w-10 h-10 -rotate-45" />
         </div>
 
-        <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-primary-200 mb-2">
+        <div className="text-6xl font-black text-transparent bg-clip-text bg-primary-700 mb-2">
           404
         </div>
         <h1 className="text-2xl font-bold mb-3">Page Not Found</h1>
@@ -56,7 +58,7 @@ export default function NotFoundPage() {
             to="/assistant"
             className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-primary-300"
           >
-            <Sparkles className="w-4 h-4" />
+            <Wrench className="w-4 h-4" />
             <span>AI Assistant</span>
           </Link>
         </div>

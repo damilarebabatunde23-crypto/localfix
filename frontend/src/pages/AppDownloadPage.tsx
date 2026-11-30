@@ -12,7 +12,7 @@ import {
   Video,
   Lock,
   CheckCircle,
-  Sparkles,
+  Wrench,
   ArrowRight,
   ExternalLink,
   ChevronRight,
@@ -50,7 +50,7 @@ export default function AppDownloadPage() {
       deferredPrompt.prompt()
       const { outcome } = await deferredPrompt.userChoice
       if (outcome === 'accepted') {
-        toast.success('LocalFix installed to your home screen! 🎉')
+        toast.success('LocalFix installed to your home screen!')
       }
       setDeferredPrompt(null)
     } else {
@@ -80,9 +80,6 @@ export default function AppDownloadPage() {
     <div className="min-h-screen bg-dark-bg text-white pb-24 selection:bg-primary-500 selection:text-white">
       {/* ── AMBIENT BACKGROUND GLOW ── */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden>
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-primary-600/15 rounded-full blur-[140px]" />
-        <div className="absolute top-[40%] right-[-100px] w-[500px] h-[400px] bg-blue-600/10 rounded-full blur-[130px]" />
-        <div className="absolute bottom-10 left-[-100px] w-[500px] h-[400px] bg-emerald-600/10 rounded-full blur-[140px]" />
       </div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14 space-y-20">
@@ -93,7 +90,7 @@ export default function AppDownloadPage() {
           {/* Left Column (7 cols): Copy & CTAs */}
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-950/80 border border-primary-500/40 text-primary-300 text-xs font-semibold shadow-glow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-primary-400 animate-pulse" />
+              <Wrench className="w-3.5 h-3.5 text-primary-400 animate-pulse" />
               <span>Version 2.4.1 Live • iOS, Android & Desktop PWA</span>
             </div>
 
@@ -131,7 +128,7 @@ export default function AppDownloadPage() {
                 type="button"
                 onClick={handleInstallPWA}
                 className="px-6 py-4 rounded-2xl font-bold text-sm text-white shadow-glow transition-all flex items-center gap-2.5 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #7C3AED 50%, #4F46E5 100%)' }}
+                style={{ background: 'linear-gradient(135deg, #5B13EC 0%, #7C3AED 50%, #4F46E5 100%)' }}
               >
                 <Smartphone className="w-5 h-5" />
                 <span>Install App on Device</span>
@@ -175,10 +172,9 @@ export default function AppDownloadPage() {
           <div className="lg:col-span-5 flex justify-center">
             <div className="relative w-full max-w-[340px] sm:max-w-[360px]">
               {/* Decorative phone ambient halo */}
-              <div className="absolute inset-0 bg-primary-600/30 rounded-[50px] blur-3xl -z-10 scale-95" />
 
-              {/* Realistic Hardware Phone Shell */}
-              <div className="relative rounded-[50px] p-3.5 bg-gradient-to-b from-[#2E2845] to-[#120E1F] border-[3px] border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
+              {/* Hardware Phone Shell (always dark like a phone screen) */}
+              <div className="on-brand relative rounded-[50px] p-3.5 bg-[#1A1330] border-[3px] border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
                 {/* Dynamic Island / Speaker Notch */}
                 <div className="absolute top-6 left-1/2 -translate-x-1/2 w-28 h-5 rounded-full bg-black z-30 flex items-center justify-between px-2.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#1A1A1A] border border-white/10" />
@@ -186,7 +182,7 @@ export default function AppDownloadPage() {
                 </div>
 
                 {/* Inner Screen Canvas */}
-                <div className="rounded-[40px] overflow-hidden bg-[#0B0A10] border border-white/10 relative h-[640px] flex flex-col justify-between select-none">
+                <div className="rounded-[40px] overflow-hidden bg-[#0E0A1A] border border-white/10 relative h-[640px] flex flex-col justify-between select-none" style={{ backgroundColor: '#0E0A1A' }}>
                   {/* Top Screen Status Bar */}
                   <div className="pt-8 px-5 pb-2 flex justify-between items-center text-[11px] font-semibold text-gray-300 z-20">
                     <span>9:41</span>
@@ -223,8 +219,8 @@ export default function AppDownloadPage() {
                             </span>
                           </div>
 
-                          {/* Radar Radar Circle Mockup */}
-                          <div className="relative w-full h-44 rounded-3xl bg-gradient-to-b from-primary-950/40 to-[#120E1F] border border-white/10 flex items-center justify-center overflow-hidden">
+                          {/* Radar Circle Mockup */}
+                          <div className="relative w-full h-44 rounded-3xl bg-[#1A1330] border border-white/10 flex items-center justify-center overflow-hidden">
                             <div className="absolute inset-0 flex items-center justify-center">
                               <div className="w-36 h-36 rounded-full border border-primary-500/20 animate-ping opacity-30" />
                               <div className="w-24 h-24 rounded-full border border-primary-500/40" />
@@ -281,7 +277,7 @@ export default function AppDownloadPage() {
                           <button
                             type="button"
                             onClick={() => toast.success('Biometric Face ID authorization simulated!')}
-                            className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-primary-600 text-white font-bold text-xs shadow-glow-sm"
+                            className="w-full py-3 rounded-xl bg-primary-700 text-white font-bold text-xs shadow-glow-sm"
                           >
                             Authenticate Milestone Payout
                           </button>
@@ -336,7 +332,7 @@ export default function AppDownloadPage() {
                             </div>
                             <div className="text-xl font-black text-white">4.8 kW Generation</div>
                             <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
-                              <div className="bg-gradient-to-r from-emerald-500 to-primary-500 h-full w-[82%]" />
+                              <div className="bg-primary-700 h-full w-[82%]" />
                             </div>
                           </div>
 
@@ -432,33 +428,33 @@ export default function AppDownloadPage() {
                 >
                   <rect width="200" height="200" fill="#ffffff" />
                   {/* Top-Left Corner Box */}
-                  <rect x="20" y="20" width="50" height="50" fill="#0E0C17" rx="6" />
+                  <rect x="20" y="20" width="50" height="50" fill="#0E0A1A" rx="6" />
                   <rect x="30" y="30" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="38" y="38" width="14" height="14" fill="#6D28D9" rx="2" />
+                  <rect x="38" y="38" width="14" height="14" fill="#5B13EC" rx="2" />
 
                   {/* Top-Right Corner Box */}
-                  <rect x="130" y="20" width="50" height="50" fill="#0E0C17" rx="6" />
+                  <rect x="130" y="20" width="50" height="50" fill="#0E0A1A" rx="6" />
                   <rect x="140" y="30" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="148" y="38" width="14" height="14" fill="#6D28D9" rx="2" />
+                  <rect x="148" y="38" width="14" height="14" fill="#5B13EC" rx="2" />
 
                   {/* Bottom-Left Corner Box */}
-                  <rect x="20" y="130" width="50" height="50" fill="#0E0C17" rx="6" />
+                  <rect x="20" y="130" width="50" height="50" fill="#0E0A1A" rx="6" />
                   <rect x="30" y="140" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="38" y="148" width="14" height="14" fill="#6D28D9" rx="2" />
+                  <rect x="38" y="148" width="14" height="14" fill="#5B13EC" rx="2" />
 
                   {/* Dynamic Pattern Pixels representing LocalFix app URL */}
-                  <rect x="85" y="25" width="12" height="12" fill="#0E0C17" rx="2" />
-                  <rect x="105" y="25" width="12" height="24" fill="#0E0C17" rx="2" />
-                  <rect x="85" y="55" width="24" height="12" fill="#6D28D9" rx="2" />
-                  <rect x="25" y="85" width="24" height="12" fill="#0E0C17" rx="2" />
-                  <rect x="55" y="85" width="12" height="24" fill="#0E0C17" rx="2" />
+                  <rect x="85" y="25" width="12" height="12" fill="#0E0A1A" rx="2" />
+                  <rect x="105" y="25" width="12" height="24" fill="#0E0A1A" rx="2" />
+                  <rect x="85" y="55" width="24" height="12" fill="#5B13EC" rx="2" />
+                  <rect x="25" y="85" width="24" height="12" fill="#0E0A1A" rx="2" />
+                  <rect x="55" y="85" width="12" height="24" fill="#0E0A1A" rx="2" />
                   <rect x="85" y="85" width="30" height="30" fill="#10B981" rx="4" />
-                  <rect x="125" y="85" width="15" height="15" fill="#0E0C17" rx="2" />
-                  <rect x="150" y="85" width="25" height="12" fill="#6D28D9" rx="2" />
-                  <rect x="85" y="125" width="15" height="25" fill="#0E0C17" rx="2" />
-                  <rect x="110" y="125" width="25" height="12" fill="#0E0C17" rx="2" />
-                  <rect x="145" y="125" width="15" height="15" fill="#0E0C17" rx="2" />
-                  <rect x="125" y="150" width="35" height="25" fill="#6D28D9" rx="3" />
+                  <rect x="125" y="85" width="15" height="15" fill="#0E0A1A" rx="2" />
+                  <rect x="150" y="85" width="25" height="12" fill="#5B13EC" rx="2" />
+                  <rect x="85" y="125" width="15" height="25" fill="#0E0A1A" rx="2" />
+                  <rect x="110" y="125" width="25" height="12" fill="#0E0A1A" rx="2" />
+                  <rect x="145" y="125" width="15" height="15" fill="#0E0A1A" rx="2" />
+                  <rect x="125" y="150" width="35" height="25" fill="#5B13EC" rx="3" />
                   <rect x="85" y="160" width="25" height="15" fill="#10B981" rx="2" />
                 </svg>
                 <span className="text-[10px] font-bold text-gray-800 uppercase tracking-wider">
@@ -552,7 +548,7 @@ export default function AppDownloadPage() {
         {/* ======================================================== */}
         {/* BOTTOM INSTALL BANNER                                    */}
         {/* ======================================================== */}
-        <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-primary-950 via-[#181229] to-primary-950 border border-primary-500/30 text-center space-y-5 shadow-2xl">
+        <div className="p-8 sm:p-12 rounded-3xl glass-panel border border-primary-500/30 text-center space-y-5 shadow-2xl">
           <div className="w-14 h-14 rounded-2xl bg-primary-700/30 border border-primary-500/40 text-primary-300 flex items-center justify-center mx-auto shadow-glow">
             <Smartphone className="w-7 h-7" />
           </div>
@@ -569,7 +565,7 @@ export default function AppDownloadPage() {
               type="button"
               onClick={handleInstallPWA}
               className="px-6 py-3.5 rounded-xl text-xs font-bold text-white shadow-glow flex items-center gap-2 cursor-pointer"
-              style={{ background: 'linear-gradient(135deg, #6D28D9, #7C3AED)' }}
+              style={{ background: '#5B13EC' }}
             >
               <Smartphone className="w-4 h-4" />
               <span>Install to Home Screen</span>

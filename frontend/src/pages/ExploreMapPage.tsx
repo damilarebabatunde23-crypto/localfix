@@ -30,7 +30,7 @@ const createWorkerIcon = (worker: WorkerProfile, isActive = false) =>
     html: `<div style="
       width:44px; height:44px; border-radius:50%;
       background:${isActive ? '#7C3AED' : '#4C1D95'};
-      border:3px solid ${isActive ? '#F59E0B' : '#A78BFA'};
+      border:3px solid ${isActive ? '#F59E0B' : '#8B5CF6'};
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 6px 20px rgba(0,0,0,0.45);
       position:relative;
@@ -50,8 +50,8 @@ const userLocationIcon = L.divIcon({
   className: '',
   html: `<div style="
     width:22px; height:22px; border-radius:50%;
-    background:#6D28D9; border:3px solid white;
-    box-shadow:0 0 25px rgba(109,40,217,1);
+    background:#5B13EC; border:3px solid white;
+    box-shadow:0 0 25px rgba(91,19,236,1);
     animation:pulse 2s ease-in-out infinite;
   "></div>`,
   iconSize: [22, 22],
@@ -61,21 +61,21 @@ const userLocationIcon = L.divIcon({
 // Real map tile providers - 100% reliable, free, unblocked high-speed CDN tiles
 const TILE_PROVIDERS = {
   streets: {
-    name: '🗺️ Real Streets',
+    name: 'Real Streets',
     url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
     attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
     subdomains: ['a', 'b', 'c', 'd'],
     maxZoom: 20,
   },
   dark: {
-    name: '🌙 Night Map',
+    name: 'Night Map',
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
     attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
     subdomains: ['a', 'b', 'c', 'd'],
     maxZoom: 20,
   },
   satellite: {
-    name: '🛰️ Real Satellite',
+    name: 'Real Satellite',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri &mdash; High-Resolution Satellite Imagery',
     subdomains: ['a', 'b', 'c', 'd'],
@@ -122,10 +122,10 @@ function MapController({ center, zoom, tileStyle }: { center: [number, number]; 
 }
 
 const TRADE_CATEGORIES = [
-  { id: 'electric', label: '⚡ Electrician & Solar' },
-  { id: 'plumb', label: '🔧 Plumber & Pipe' },
+  { id: 'electric', label: 'Electrician & Solar' },
+  { id: 'plumb', label: 'Plumber & Pipe' },
   { id: 'hvac', label: '❄️ HVAC & AC Tech' },
-  { id: 'carp', label: '🪵 Carpentry & Joinery' },
+  { id: 'carp', label: 'Carpentry & Joinery' },
   { id: 'gen', label: '⚙️ Generator & EV Tech' },
 ]
 
@@ -213,10 +213,10 @@ export default function ExploreMapPage() {
     <div className="min-h-dvh bg-dark-bg pb-20 md:pb-0">
       {/* Sub-header */}
       <div className="px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
-        style={{ borderBottom: '1px solid rgba(167,139,250,0.1)' }}>
+        style={{ borderBottom: '1px solid rgba(139,92,246,0.1)' }}>
         <div className="flex items-center gap-2 min-w-0 max-w-full">
           <button className="flex items-center gap-1.5 text-xs sm:text-sm text-primary-300 min-w-0 max-w-full"
-            style={{ background: 'rgba(109,40,217,0.1)', border: '1px solid rgba(109,40,217,0.2)', borderRadius: '12px', padding: '6px 10px' }}>
+            style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)', borderRadius: '12px', padding: '6px 10px' }}>
             <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="truncate max-w-[140px] sm:max-w-[220px]">{locationName}</span>
             <span className="lf-badge-green text-[10px] ml-1 flex-shrink-0 hidden xs:inline-flex">42 Pros Nearby</span>
@@ -232,12 +232,12 @@ export default function ExploreMapPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search technician, trade, or issue (e.g. inverter, AC leak)..."
             className="w-full pl-9 pr-4 py-2 rounded-xl text-sm outline-none"
-            style={{ background: 'rgba(37,28,64,0.6)', border: '1px solid rgba(167,139,250,0.2)', color: '#e2e0ff' }}
+            style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(139,92,246,0.2)', color: '#e2e0ff' }}
           />
         </div>
 
         {/* View mode toggle */}
-        <div className="order-2 md:order-3 flex items-center gap-1 rounded-xl p-1 flex-wrap" style={{ background: 'rgba(37,28,64,0.6)', border: '1px solid rgba(167,139,250,0.15)' }}>
+        <div className="order-2 md:order-3 flex items-center gap-1 rounded-xl p-1 flex-wrap" style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(139,92,246,0.15)' }}>
           {VIEW_MODES.map((mode) => {
             const Icon = mode.icon
             return (
@@ -269,7 +269,7 @@ export default function ExploreMapPage() {
             initial={{ x: -20, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             className="w-full md:w-[340px] lg:w-[360px] flex-shrink-0 md:overflow-y-auto no-scrollbar order-2 md:order-1"
-            style={{ borderRight: '1px solid rgba(167,139,250,0.1)' }}
+            style={{ borderRight: '1px solid rgba(139,92,246,0.1)' }}
           >
             <div className="p-4">
               {/* Distance slider */}
@@ -310,9 +310,9 @@ export default function ExploreMapPage() {
                         )}
                         style={{
                           background: activeCategories.includes(cat.id)
-                            ? 'rgba(109,40,217,0.8)'
-                            : 'rgba(37,28,64,0.5)',
-                          border: `1px solid ${activeCategories.includes(cat.id) ? 'rgba(167,139,250,0.5)' : 'rgba(167,139,250,0.15)'}`,
+                            ? 'rgba(91,19,236,0.8)'
+                            : 'rgba(26,19,48,0.5)',
+                          border: `1px solid ${activeCategories.includes(cat.id) ? 'rgba(139,92,246,0.5)' : 'rgba(139,92,246,0.15)'}`,
                         }}
                       >
                         {cat.label}
@@ -326,7 +326,7 @@ export default function ExploreMapPage() {
                   <button
                     onClick={() => setShowVerifiedOnly(!showVerifiedOnly)}
                     className={cn('flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-all', showVerifiedOnly ? 'text-primary-300' : 'text-gray-400')}
-                    style={{ background: showVerifiedOnly ? 'rgba(109,40,217,0.25)' : 'rgba(37,28,64,0.5)', border: '1px solid rgba(167,139,250,0.2)' }}
+                    style={{ background: showVerifiedOnly ? 'rgba(91,19,236,0.25)' : 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.2)' }}
                   >
                     <div className={cn('w-3 h-3 rounded border', showVerifiedOnly ? 'bg-primary-600 border-primary-500' : 'border-gray-600')} />
                     Verified Trade License
@@ -334,15 +334,15 @@ export default function ExploreMapPage() {
                   <button
                     onClick={() => setShow4Plus(!show4Plus)}
                     className={cn('flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-all', show4Plus ? 'text-yellow-300' : 'text-gray-400')}
-                    style={{ background: show4Plus ? 'rgba(234,179,8,0.15)' : 'rgba(37,28,64,0.5)', border: '1px solid rgba(167,139,250,0.2)' }}
+                    style={{ background: show4Plus ? 'rgba(234,179,8,0.15)' : 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.2)' }}
                   >
                     <div className={cn('w-3 h-3 rounded border', show4Plus ? 'bg-yellow-500 border-yellow-400' : 'border-gray-600')} />
-                    ⭐ 4.8+ Top Rated
+                    4.8+ Top Rated
                   </button>
                   <button className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-gray-400"
-                    style={{ background: 'rgba(37,28,64,0.5)', border: '1px solid rgba(167,139,250,0.2)' }}>
+                    style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.2)' }}>
                     <div className="w-3 h-3 rounded border border-gray-600" />
-                    🚨 Emergency Express (Under 30m)
+                    Emergency Express (Under 30m)
                   </button>
                 </div>
               </div>
@@ -356,7 +356,7 @@ export default function ExploreMapPage() {
                     <p className="text-xs text-gray-400 mt-1">Be the first verified artisan in this location to join the platform.</p>
                     <button
                       onClick={() => navigate('/auth?tab=register')}
-                      className="mt-4 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                      className="mt-4 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
                     >
                       Register as Artisan
                     </button>
@@ -419,14 +419,14 @@ export default function ExploreMapPage() {
                       <div className="flex gap-2">
                         <button
                           className="px-3 py-1 rounded-lg text-xs font-medium text-primary-300 hover:bg-primary-700/20 transition-colors"
-                          style={{ border: '1px solid rgba(109,40,217,0.3)' }}
+                          style={{ border: '1px solid rgba(91,19,236,0.3)' }}
                           onClick={(e) => { e.stopPropagation(); navigate(`/workers/${worker.id}`) }}
                         >
                           Profile
                         </button>
                         <button
                           className="px-3 py-1 rounded-lg text-xs font-semibold text-white"
-                          style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+                          style={{ background: '#5B13EC' }}
                           onClick={(e) => { e.stopPropagation(); navigate(`/book/${worker.id}`) }}
                         >
                           Instant Book
@@ -525,14 +525,14 @@ export default function ExploreMapPage() {
               <Circle
                 center={currentCenter}
                 radius={searchRadius * 1000}
-                pathOptions={{ color: '#7C3AED', fillColor: '#6D28D9', fillOpacity: 0.08, weight: 2 }}
+                pathOptions={{ color: '#7C3AED', fillColor: '#5B13EC', fillOpacity: 0.08, weight: 2 }}
               />
 
               {/* User location */}
               <Marker position={currentCenter} icon={userLocationIcon}>
                 <Popup>
                   <div className="text-xs p-1 text-gray-900">
-                    <strong className="block text-primary-700 font-bold">📍 Your Live Position</strong>
+                    <strong className="block text-primary-700 font-bold">Your Live Position</strong>
                     <span>{locationName}</span>
                   </div>
                 </Popup>
@@ -615,11 +615,11 @@ export default function ExploreMapPage() {
                     </div>
                     <div className="flex gap-3 mt-3">
                       <button className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-primary-300 flex items-center justify-center gap-1.5"
-                        style={{ border: '1px solid rgba(109,40,217,0.4)' }}>
+                        style={{ border: '1px solid rgba(91,19,236,0.4)' }}>
                         <MessageSquare className="w-4 h-4" />Chat Pro
                       </button>
                       <button className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-1.5"
-                        style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)', boxShadow: '0 4px 16px rgba(109,40,217,0.4)' }}
+                        style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
                         onClick={() => navigate(`/book/${selectedWorker.id}`)}>
                         <Zap className="w-4 h-4" />
                         Book Immediate ({formatCurrency(selectedWorker.calloutRate ?? 0)})
@@ -633,7 +633,7 @@ export default function ExploreMapPage() {
             {/* Zone notification */}
             <div className="hidden md:block absolute top-4 left-4 z-[1000]">
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white font-medium"
-                style={{ background: 'rgba(23,19,38,0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(167,139,250,0.2)' }}>
+                style={{ background: 'rgba(14,10,26,0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(139,92,246,0.2)' }}>
                 <div className="flex -space-x-1">
                   {['TH', 'NG', 'IM'].map((s) => (
                     <div key={s} className="w-5 h-5 rounded-full bg-primary-700 border border-dark-bg flex items-center justify-center text-[8px] font-bold">
@@ -650,7 +650,7 @@ export default function ExploreMapPage() {
 
       {/* Bottom Escrow guarantee bar */}
       <div className="px-4 py-3"
-        style={{ borderTop: '1px solid rgba(167,139,250,0.1)', background: 'rgba(23,19,38,0.6)' }}>
+        style={{ borderTop: '1px solid rgba(139,92,246,0.1)', background: 'rgba(14,10,26,0.6)' }}>
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="w-8 h-8 rounded-full bg-primary-700/30 flex items-center justify-center flex-shrink-0">
             <Shield className="w-4 h-4 text-primary-400" />

@@ -21,15 +21,15 @@ export default function MobileBottomNav() {
       aria-label="Mobile bottom navigation"
       className="fixed bottom-0 left-0 right-0 z-50 md:hidden safe-bottom"
       style={{
-        background: isDark ? 'rgba(23,19,38,0.95)' : 'rgba(255,255,255,0.95)',
+        background: isDark ? 'rgba(14,10,26,0.95)' : 'rgba(255,255,255,0.95)',
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
         borderTop: isDark
-          ? '1px solid rgba(167,139,250,0.14)'
-          : '1px solid rgba(109,40,217,0.14)',
+          ? '1px solid rgba(139,92,246,0.14)'
+          : '1px solid rgba(91,19,236,0.14)',
         boxShadow: isDark
           ? '0 -6px 24px rgba(0,0,0,0.35)'
-          : '0 -6px 24px rgba(109,40,217,0.08)',
+          : '0 -6px 24px rgba(91,19,236,0.08)',
       }}
     >
       <div className="flex items-center justify-around px-1 pt-1.5 pb-1">
@@ -50,7 +50,7 @@ export default function MobileBottomNav() {
               >
                 <div
                   className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-glow"
-                  style={{ background: 'linear-gradient(135deg, #6D28D9, #A78BFA)' }}
+                  style={{ background: '#5B13EC' }}
                 >
                   <Icon className="w-5 h-5 text-white" aria-hidden="true" />
                 </div>

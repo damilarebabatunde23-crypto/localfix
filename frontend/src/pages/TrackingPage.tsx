@@ -13,13 +13,12 @@ import {
   Search,
   CheckCircle,
   Clock,
-  Sparkles,
   ChevronLeft,
   ArrowRight,
   Layers,
   HandCoins,
   Lock,
-  Wrench
+  Wrench,
 } from 'lucide-react'
 import LiveDispatchTracker from '@/components/location/LiveDispatchTracker'
 import { useAppStore } from '@/stores/useAppStore'
@@ -110,7 +109,7 @@ export default function TrackingPage() {
                 !isWorkerMode ? 'bg-primary-700 text-white shadow-glow-sm' : 'text-gray-400 hover:text-white'
               }`}
             >
-              👁️ Employer View
+              Employer View
             </button>
             <button
               onClick={() => {
@@ -121,7 +120,7 @@ export default function TrackingPage() {
                 isWorkerMode ? 'bg-emerald-600 text-white shadow-glow-sm' : 'text-gray-400 hover:text-white'
               }`}
             >
-              📱 Worker Mode (GPS)
+              Worker Mode (GPS)
             </button>
           </div>
         </div>
@@ -231,7 +230,7 @@ export default function TrackingPage() {
             </div>
             <h4 className="font-bold text-white text-sm">3 Real-Life Map Modes</h4>
             <p className="text-xs text-gray-400 leading-relaxed">
-              Toggle anytime between <strong>🗺️ Real Streets</strong> with street names, <strong>🌙 Cyber Night Radar</strong>, or <strong>🛰️ High-Resolution Satellite Photography</strong>.
+              Toggle anytime between <strong>Real Streets</strong> with street names, <strong>Cyber Night Radar</strong>, or <strong>High-Resolution Satellite Photography</strong>.
             </p>
           </div>
 

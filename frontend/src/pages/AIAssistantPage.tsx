@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Sparkles,
   Send,
   Bot,
   User,
@@ -17,7 +16,7 @@ import {
   MapPin,
   Radio,
   ImageIcon,
-  ArrowUpRight
+  ArrowUpRight,
 } from 'lucide-react'
 import { assistantApi, uploadApi } from '@/lib/api'
 import { useAppStore } from '@/stores/useAppStore'
@@ -189,14 +188,14 @@ export default function AIAssistantPage() {
       {/* Top Header Bar */}
       <div
         className="px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10"
-        style={{ background: 'rgba(23,19,38,0.85)', backdropFilter: 'blur(16px)' }}
+        style={{ background: 'rgba(14,10,26,0.85)', backdropFilter: 'blur(16px)' }}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center shadow-glow-sm flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg,#6D28D9,#7C3AED)' }}
+            style={{ background: '#5B13EC' }}
           >
-            <Sparkles className="w-5 h-5 text-white" />
+            <Wrench className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0">
             <h1 className="text-white font-bold text-sm sm:text-base flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -259,12 +258,12 @@ export default function AIAssistantPage() {
             <div
               className={`w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md ${
                 msg.role === 'assistant'
-                  ? 'bg-[#6D28D9]'
+                  ? 'bg-[#5B13EC]'
                   : 'bg-[#7C3AED]'
               }`}
             >
               {msg.role === 'assistant' ? (
-                <Sparkles className="w-4 h-4 text-white" />
+                <Wrench className="w-4 h-4 text-white" />
               ) : (
                 <User className="w-4 h-4 text-white" />
               )}
@@ -275,7 +274,7 @@ export default function AIAssistantPage() {
               className={`max-w-[85%] rounded-3xl px-5 py-4 text-sm leading-relaxed shadow-lg ${
                 msg.role === 'user'
                   ? 'text-white rounded-tr-none bg-[#7C3AED]'
-                  : 'text-white rounded-tl-none bg-[#160F29] border border-primary-500/25'
+                  : 'text-white rounded-tl-none bg-[#1A1330] border border-primary-500/25'
               }`}
             >
               {msg.role === 'assistant' && (
@@ -301,7 +300,7 @@ export default function AIAssistantPage() {
                     className="w-full max-h-60 object-cover"
                   />
                   <div className="p-1.5 bg-black/60 text-[10px] text-gray-300 text-center">
-                    📸 Attached Fault Photo Analyzed
+                    Attached Fault Photo Analyzed
                   </div>
                 </div>
               )}
@@ -387,11 +386,11 @@ export default function AIAssistantPage() {
         {/* Loading bounce indicator */}
         {loading && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#6D28D9] flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-2xl bg-[#5B13EC] flex items-center justify-center">
+              <Wrench className="w-4 h-4 text-white" />
             </div>
             <div
-              className="rounded-3xl rounded-tl-none px-5 py-4 bg-[#160F29] border border-primary-500/25"
+              className="rounded-3xl rounded-tl-none px-5 py-4 bg-[#1A1330] border border-primary-500/25"
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-400">Analyzing diagnosis & finding matching artisans...</span>
@@ -414,7 +413,7 @@ export default function AIAssistantPage() {
       {/* Input & Photo Attachment Dock */}
       <div
         className="px-4 py-4 max-w-3xl mx-auto w-full border-t border-white/10"
-        style={{ background: 'rgba(23,19,38,0.95)' }}
+        style={{ background: 'rgba(14,10,26,0.95)' }}
       >
         {/* Photo preview pill if attached */}
         {photoPreview && (
@@ -475,8 +474,8 @@ export default function AIAssistantPage() {
             disabled={(!input.trim() && !selectedPhoto) || loading || isUploadingPhoto}
             className="w-12 h-12 rounded-2xl flex items-center justify-center text-white transition-all disabled:opacity-40 cursor-pointer flex-shrink-0"
             style={{
-              background: 'linear-gradient(135deg,#6D28D9,#7C3AED)',
-              boxShadow: '0 4px 16px rgba(109,40,217,0.4)',
+              background: '#5B13EC',
+              boxShadow: '0 4px 16px rgba(91,19,236,0.4)',
             }}
           >
             <Send className="w-5 h-5" />
