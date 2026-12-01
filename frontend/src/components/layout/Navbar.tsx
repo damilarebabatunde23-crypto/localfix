@@ -9,17 +9,21 @@ import {
   Moon,
   Sun,
   ChevronDown,
+  ChevronRight,
   LogOut,
   User,
   Settings,
   ShieldCheck,
   CheckCheck,
+  Briefcase,
+  AlertTriangle,
 } from 'lucide-react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
 import { authApi, chatApi } from '@/lib/api'
+import { resolveNotificationTarget } from '@/lib/notifications'
 import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -123,7 +127,7 @@ export default function Navbar() {
       authApi.markNotificationRead(n.id).catch(() => {})
     }
     setNotifOpen(false)
-    navigate(n.action_url || '/profile?tab=notifications')
+    navigate(resolveNotificationTarget(n))
   }
 
   const handleMarkAllRead = async () => {
@@ -374,88 +378,143 @@ export default function Navbar() {
                 <AnimatePresence>
                   {notifOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute top-full right-0 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl overflow-hidden z-50"
+                      exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                      transition={{ duration: 0.16 }}
+                      className="fixed left-3 right-3 top-[66px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[70]"
                       style={{
-                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(139,92,246,0.2)' : '1px solid rgba(91,19,236,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.55)' : '0 16px 40px rgba(91,19,236,0.12)',
+                        background: isDark ? '#1A1330' : '#FFFFFF',
+                        border: isDark ? '1px solid #312654' : '1px solid #E5E7EB',
+                        boxShadow: isDark ? '0 20px 50px rgba(0,0,0,0.65)' : '0 20px 50px rgba(15,23,42,0.14)',
                       }}
                     >
-                      <div className={cn('px-4 py-3 flex items-center justify-between border-b', isDark ? 'border-white/10' : 'border-gray-100')}>
+                      {/* Header */}
+                      <div
+                        className={cn(
+                          'px-4 py-3.5 flex items-center justify-between border-b',
+                          isDark ? 'border-[#312654] bg-[#140E26]' : 'border-gray-100 bg-gray-50/80'
+                        )}
+                      >
                         <div className="flex items-center gap-2">
-                          <span className={cn('text-xs font-bold', isDark ? 'text-white' : 'text-gray-900')}>Notifications</span>
+                          <Bell className="w-4 h-4 text-primary-500" />
+                          <span className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-gray-900')}>
+                            Notifications
+                          </span>
                           {unreadNotifications > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-700 text-white">
-                              {unreadNotifications} new
+                            <span
+                              className="on-brand px-2 py-0.5 rounded-full text-[10px] font-bold"
+                              style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                            >
+                              {unreadNotifications} unread
                             </span>
                           )}
                         </div>
                         {unreadNotifications > 0 && (
                           <button
                             onClick={handleMarkAllRead}
-                            className="text-[11px] font-semibold text-primary-400 hover:text-primary-300 flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-semibold text-primary-400 hover:text-primary-300 flex items-center gap-1 cursor-pointer"
                           >
                             <CheckCheck className="w-3.5 h-3.5" />
-                            Mark all read
+                            <span>Mark all read</span>
                           </button>
                         )}
                       </div>
 
-                      <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+                      {/* Notification items */}
+                      <div className={cn('max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y', isDark ? 'divide-[#312654]/60' : 'divide-gray-100')}>
                         {notifications.length === 0 ? (
-                          <div className="px-4 py-8 text-center">
-                            <Bell className="w-6 h-6 text-gray-500 mx-auto mb-2" />
-                            <p className={cn('text-xs font-medium', isDark ? 'text-gray-400' : 'text-gray-500')}>
-                              No notifications yet
+                          <div className="px-6 py-10 text-center">
+                            <div
+                              className={cn(
+                                'w-11 h-11 rounded-2xl mx-auto mb-3 flex items-center justify-center',
+                                isDark ? 'bg-[#261B44] text-gray-400' : 'bg-gray-100 text-gray-400'
+                              )}
+                            >
+                              <Bell className="w-5 h-5" />
+                            </div>
+                            <p className={cn('text-sm font-semibold', isDark ? 'text-white' : 'text-gray-900')}>
+                              All caught up
+                            </p>
+                            <p className={cn('text-xs mt-1', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                              Real updates for bookings, messages, and escrow will appear here.
                             </p>
                           </div>
                         ) : (
-                          notifications.slice(0, 8).map((n) => (
-                            <button
-                              key={n.id}
-                              onClick={() => handleMarkNotificationRead(n)}
-                              className={cn(
-                                'w-full text-left px-4 py-3 transition-colors flex items-start gap-2.5 cursor-pointer',
-                                !n.is_read
-                                  ? isDark ? 'bg-primary-700/15 hover:bg-primary-700/25' : 'bg-primary-50/70 hover:bg-primary-50'
-                                  : isDark ? 'hover:bg-white/5' : 'hover:bg-gray-50'
-                              )}
-                            >
-                              <span
+                          notifications.slice(0, 10).map((n) => {
+                            const nType = String(n.notification_type || '').toLowerCase()
+                            const lowerTitle = String(n.title || '').toLowerCase()
+                            const isMsg = lowerTitle.includes('message') || lowerTitle.includes('call')
+                            const IconComp = isMsg
+                              ? MessageSquare
+                              : nType === 'escrow'
+                              ? ShieldCheck
+                              : nType === 'job'
+                              ? Briefcase
+                              : nType === 'security'
+                              ? AlertTriangle
+                              : Bell
+                            const iconTone = isMsg
+                              ? 'bg-blue-500/15 text-blue-400'
+                              : nType === 'escrow'
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : nType === 'job'
+                              ? 'bg-primary-500/15 text-primary-400'
+                              : nType === 'security'
+                              ? 'bg-red-500/15 text-red-400'
+                              : 'bg-primary-500/15 text-primary-400'
+
+                            return (
+                              <button
+                                key={n.id}
+                                onClick={() => handleMarkNotificationRead(n)}
                                 className={cn(
-                                  'w-2 h-2 rounded-full mt-1.5 flex-shrink-0',
-                                  !n.is_read ? 'bg-primary-500' : 'bg-transparent'
+                                  'w-full text-left px-4 py-3.5 transition-colors flex items-start gap-3 cursor-pointer group',
+                                  !n.is_read
+                                    ? isDark
+                                      ? 'bg-primary-700/15 hover:bg-primary-700/25'
+                                      : 'bg-primary-50/70 hover:bg-primary-50'
+                                    : isDark
+                                    ? 'hover:bg-white/5'
+                                    : 'hover:bg-gray-50'
                                 )}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div className={cn('text-xs font-bold line-clamp-1', isDark ? 'text-white' : 'text-gray-900')}>
-                                  {n.title}
+                              >
+                                <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5', iconTone)}>
+                                  <IconComp className="w-4 h-4" />
                                 </div>
-                                <p className={cn('text-[11px] line-clamp-2 mt-0.5', isDark ? 'text-gray-400' : 'text-gray-600')}>
-                                  {n.body}
-                                </p>
-                                {n.created_at && (
-                                  <span className="text-[10px] text-gray-500 mt-1 block">
-                                    {formatTimeAgo(n.created_at)}
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          ))
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <span className={cn('text-xs font-bold leading-snug line-clamp-1', isDark ? 'text-white' : 'text-gray-900')}>
+                                      {n.title}
+                                    </span>
+                                    {!n.is_read && (
+                                      <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0 mt-1" />
+                                    )}
+                                  </div>
+                                  <p className={cn('text-xs leading-relaxed line-clamp-2 mt-0.5', isDark ? 'text-gray-300' : 'text-gray-600')}>
+                                    {n.body}
+                                  </p>
+                                  {n.created_at && (
+                                    <span className={cn('text-[10px] mt-1.5 block font-medium', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                                      {formatTimeAgo(n.created_at)}
+                                    </span>
+                                  )}
+                                </div>
+                                <ChevronRight className={cn('w-4 h-4 flex-shrink-0 mt-2 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all', isDark ? 'text-gray-300' : 'text-gray-500')} />
+                              </button>
+                            )
+                          })
                         )}
                       </div>
 
-                      <div className={cn('px-4 py-2.5 border-t text-center', isDark ? 'border-white/10' : 'border-gray-100')}>
+                      {/* Footer */}
+                      <div className={cn('px-4 py-3 border-t text-center', isDark ? 'border-[#312654] bg-[#140E26]' : 'border-gray-100 bg-gray-50/80')}>
                         <button
                           onClick={() => {
                             setNotifOpen(false)
                             navigate('/profile?tab=notifications')
                           }}
-                          className="text-xs font-bold text-primary-400 hover:text-primary-300 cursor-pointer"
+                          className="text-xs font-bold text-primary-500 hover:text-primary-400 cursor-pointer"
                         >
                           View All Notifications →
                         </button>

@@ -191,29 +191,33 @@ class RegisterSerializer(serializers.ModelSerializer):
         try:
             Notification.objects.create(
                 user=user,
-                title='🎉 Welcome to LocalFix!',
+                title='Welcome to LocalFix!',
                 body=f'Welcome, {user.first_name}! Your account is active and protected under the LocalFix Escrow Protocol.',
                 notification_type='system',
+                action_url='/',
             )
             Notification.objects.create(
                 user=user,
-                title='🛡️ Smart Escrow Protection Active',
+                title='Smart Escrow Protection Active',
                 body='Your payments and milestone funds are held in cryptographic custody until work is inspected and approved.',
                 notification_type='escrow',
+                action_url='/profile?tab=wallet',
             )
             if user.role == 'worker':
                 Notification.objects.create(
                     user=user,
-                    title='🔨 Artisan Profile Live',
+                    title='Artisan Profile Live',
                     body='Your trade profile is ready. As you receive and complete client jobs, your verified reviews, ratings, and portfolio items will appear here.',
                     notification_type='job',
+                    action_url='/profile?tab=services',
                 )
             else:
                 Notification.objects.create(
                     user=user,
-                    title='📍 Ready to Hire Artisans',
+                    title='Ready to Hire Artisans',
                     body='Explore vetted craftsmen in your neighborhood with guaranteed escrow protection on every project.',
                     notification_type='job',
+                    action_url='/map',
                 )
         except Exception as e:
             print(f"Initial notification creation note: {e}")

@@ -45,6 +45,7 @@ import {
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
+import { resolveNotificationTarget } from '@/lib/notifications'
 import { escrowApi, bookingsApi, disputesApi, authApi, uploadApi } from '@/lib/api'
 import toast from 'react-hot-toast'
 
@@ -337,16 +338,7 @@ export default function ProfilePage() {
     if (!notif.is_read && !notif.isRead) {
       handleMarkNotificationRead(notif.id)
     }
-    const targetUrl = notif.action_url || notif.actionUrl
-    if (targetUrl) {
-      navigate(targetUrl)
-    } else if (notif.title?.toLowerCase().includes('message')) {
-      navigate('/messages')
-    } else if (notif.notification_type === 'job' || notif.type === 'job') {
-      navigate('/profile?tab=services')
-    } else if (notif.notification_type === 'escrow' || notif.type === 'escrow') {
-      navigate('/profile?tab=wallet')
-    }
+    navigate(resolveNotificationTarget(notif))
   }
 
   const handleMarkAllNotificationsRead = async () => {
