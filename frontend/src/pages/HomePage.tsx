@@ -17,6 +17,7 @@ import {
   Clock,
   TrendingUp,
   Wrench,
+  Bot,
   X,
   RefreshCw,
   Navigation,
@@ -673,7 +674,7 @@ export default function HomePage() {
             <ScrollRevealItem variant="slide-left">
               <div className="glass-panel rounded-2xl p-5 border border-primary-500/20">
                 <div className="flex items-center gap-2 mb-3">
-                  <Wrench className="w-4 h-4 text-primary-400" />
+                  <Bot className="w-4 h-4 text-primary-400" />
                   <span className="text-white font-semibold text-sm">LocalFix AI Copilot</span>
                 </div>
                 <p className="text-gray-400 text-xs mb-4">

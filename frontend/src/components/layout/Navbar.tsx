@@ -3,7 +3,7 @@ import {
   Bell,
   MessageSquare,
   MapPin,
-  Wrench,
+  Bot,
   Menu,
   X,
   Moon,
@@ -13,12 +13,14 @@ import {
   User,
   Settings,
   ShieldCheck,
+  CheckCheck,
 } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
-import { cn } from '@/lib/utils'
+import { authApi } from '@/lib/api'
+import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 // Primary nav items always visible on desktop
@@ -53,6 +55,7 @@ export default function Navbar() {
     setTheme,
     unreadMessages,
     unreadNotifications,
+    setUnreadCounts,
     isAuthenticated,
     user,
     logout,
@@ -63,14 +66,63 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifications, setNotifications] = useState<any[]>([])
   const moreRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLDivElement>(null)
+  const notifRef = useRef<HTMLDivElement>(null)
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const isDark = theme === 'dark'
   const currentPath = location.pathname
 
-  // Close "More" dropdown when clicking outside
+  // Load real notifications from backend and keep unread badge synced
+  const fetchNotifications = useCallback(async () => {
+    if (!isAuthenticated) {
+      setNotifications([])
+      setUnreadCounts(useAppStore.getState().unreadMessages, 0)
+      return
+    }
+    try {
+      const data = await authApi.getNotifications()
+      const list = Array.isArray(data) ? data : (data?.results || [])
+      setNotifications(list)
+      const unreadCount = list.filter((n: any) => !n.is_read).length
+      setUnreadCounts(useAppStore.getState().unreadMessages, unreadCount)
+    } catch {
+      // ignore transient network errors
+    }
+  }, [isAuthenticated, setUnreadCounts])
+
+  useEffect(() => {
+    fetchNotifications()
+    if (!isAuthenticated) return
+    const timer = setInterval(fetchNotifications, 30000)
+    return () => clearInterval(timer)
+  }, [fetchNotifications, isAuthenticated, location.pathname])
+
+  const handleMarkNotificationRead = async (n: any) => {
+    if (!n.is_read) {
+      setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, is_read: true } : item)))
+      const nextUnread = Math.max(0, unreadNotifications - 1)
+      setUnreadCounts(useAppStore.getState().unreadMessages, nextUnread)
+      authApi.markNotificationRead(n.id).catch(() => {})
+    }
+    setNotifOpen(false)
+    navigate(n.action_url || '/profile?tab=notifications')
+  }
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })))
+    setUnreadCounts(useAppStore.getState().unreadMessages, 0)
+    try {
+      await authApi.markAllNotificationsRead()
+    } catch {
+      // ignore
+    }
+  }
+
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
@@ -78,6 +130,9 @@ export default function Navbar() {
       }
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false)
       }
     }
     document.addEventListener('mousedown', handler)
@@ -260,37 +315,141 @@ export default function Navbar() {
               )}
               title="Open AI Technical Diagnostic Copilot"
             >
-              <Wrench className="w-3.5 h-3.5 text-primary-400 animate-spin" style={{ animationDuration: '6s' }} aria-hidden="true" />
+              <Bot className="w-4 h-4 text-primary-400" aria-hidden="true" />
               <span>AI Copilot</span>
             </Link>
 
             {/* ── Compact icon group ── */}
             <div className={cn(
-              'flex items-center rounded-xl divide-x overflow-hidden flex-shrink-0',
+              'flex items-center rounded-xl divide-x flex-shrink-0',
               isDark ? 'divide-white/8 bg-white/5 border border-white/8' : 'divide-gray-200 bg-gray-50 border border-gray-200'
             )}>
               {/* Theme toggle */}
               <button
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={cn('p-2 transition-colors flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
+                className={cn('p-2 rounded-l-xl transition-colors flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
                 title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
                 {isDark ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
               </button>
 
-              {/* Notifications */}
-              <button
-                onClick={() => navigate('/profile?tab=notifications')}
-                aria-label="View Notifications"
-                title="View Notifications"
-                className={cn('relative p-2 transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
-              >
-                <Bell className="w-4 h-4" aria-hidden="true" />
-                {unreadNotifications > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                )}
-              </button>
+              {/* Notifications Dropdown */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      navigate('/login')
+                      return
+                    }
+                    setNotifOpen((prev) => !prev)
+                    fetchNotifications()
+                  }}
+                  aria-label="View Notifications"
+                  title="View Notifications"
+                  className={cn('relative p-2 transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
+                >
+                  <Bell className="w-4 h-4" aria-hidden="true" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                      {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {notifOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute top-full right-0 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl overflow-hidden z-50"
+                      style={{
+                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
+                        border: isDark ? '1px solid rgba(139,92,246,0.2)' : '1px solid rgba(91,19,236,0.15)',
+                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.55)' : '0 16px 40px rgba(91,19,236,0.12)',
+                      }}
+                    >
+                      <div className={cn('px-4 py-3 flex items-center justify-between border-b', isDark ? 'border-white/10' : 'border-gray-100')}>
+                        <div className="flex items-center gap-2">
+                          <span className={cn('text-xs font-bold', isDark ? 'text-white' : 'text-gray-900')}>Notifications</span>
+                          {unreadNotifications > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-700 text-white">
+                              {unreadNotifications} new
+                            </span>
+                          )}
+                        </div>
+                        {unreadNotifications > 0 && (
+                          <button
+                            onClick={handleMarkAllRead}
+                            className="text-[11px] font-semibold text-primary-400 hover:text-primary-300 flex items-center gap-1 cursor-pointer"
+                          >
+                            <CheckCheck className="w-3.5 h-3.5" />
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+                        {notifications.length === 0 ? (
+                          <div className="px-4 py-8 text-center">
+                            <Bell className="w-6 h-6 text-gray-500 mx-auto mb-2" />
+                            <p className={cn('text-xs font-medium', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                              No notifications yet
+                            </p>
+                          </div>
+                        ) : (
+                          notifications.slice(0, 8).map((n) => (
+                            <button
+                              key={n.id}
+                              onClick={() => handleMarkNotificationRead(n)}
+                              className={cn(
+                                'w-full text-left px-4 py-3 transition-colors flex items-start gap-2.5 cursor-pointer',
+                                !n.is_read
+                                  ? isDark ? 'bg-primary-700/15 hover:bg-primary-700/25' : 'bg-primary-50/70 hover:bg-primary-50'
+                                  : isDark ? 'hover:bg-white/5' : 'hover:bg-gray-50'
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'w-2 h-2 rounded-full mt-1.5 flex-shrink-0',
+                                  !n.is_read ? 'bg-primary-500' : 'bg-transparent'
+                                )}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className={cn('text-xs font-bold line-clamp-1', isDark ? 'text-white' : 'text-gray-900')}>
+                                  {n.title}
+                                </div>
+                                <p className={cn('text-[11px] line-clamp-2 mt-0.5', isDark ? 'text-gray-400' : 'text-gray-600')}>
+                                  {n.body}
+                                </p>
+                                {n.created_at && (
+                                  <span className="text-[10px] text-gray-500 mt-1 block">
+                                    {formatTimeAgo(n.created_at)}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+
+                      <div className={cn('px-4 py-2.5 border-t text-center', isDark ? 'border-white/10' : 'border-gray-100')}>
+                        <button
+                          onClick={() => {
+                            setNotifOpen(false)
+                            navigate('/profile?tab=notifications')
+                          }}
+                          className="text-xs font-bold text-primary-400 hover:text-primary-300 cursor-pointer"
+                        >
+                          View All Notifications →
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
               {/* Messages - Facebook Style Quick Dock Toggle */}
               <button
@@ -308,7 +467,7 @@ export default function Navbar() {
                 }}
                 aria-label="Open Messenger Chat Box"
                 title="Open Messenger Chat Box"
-                className={cn('relative p-2 transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
+                className={cn('relative p-2 rounded-r-xl transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
               >
                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
                 {unreadMessages > 0 && (

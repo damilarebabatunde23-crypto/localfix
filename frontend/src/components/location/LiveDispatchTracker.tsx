@@ -467,26 +467,33 @@ export default function LiveDispatchTracker({
             </>
           )}
 
-          {/* Layer 2: DETAILED REAL STREETS VIEW (Carto Voyager) */}
+          {/* Layer 2: DETAILED REAL STREETS VIEW (Esri World Street Map) */}
           {mapLayer === 'streets' && (
             <TileLayer
               key="streets"
-              attribution='&copy; CARTO &copy; OpenStreetMap'
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"
-              subdomains={['a', 'b', 'c', 'd']}
-              maxZoom={20}
+              attribution='Tiles &copy; Esri &mdash; World Street Map'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={19}
             />
           )}
 
-          {/* Layer 3: CYBER DARK RADAR / NIGHT MAP VIEW (Carto Dark Matter) */}
+          {/* Layer 3: CYBER DARK RADAR / NIGHT MAP VIEW (Esri Dark Gray Canvas + Labels) */}
           {mapLayer === 'dark' && (
-            <TileLayer
-              key="dark"
-              attribution='&copy; CARTO &copy; OpenStreetMap'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
-              subdomains={['a', 'b', 'c', 'd']}
-              maxZoom={20}
-            />
+            <>
+              <TileLayer
+                key="dark"
+                attribution='Tiles &copy; Esri &mdash; Dark Gray Canvas'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={16}
+              />
+              <TileLayer
+                key="dark-labels"
+                attribution='&copy; Esri Reference Labels'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={16}
+                opacity={0.9}
+              />
+            </>
           )}
 
           <FitRouteBounds coords={roadCoordinates} />

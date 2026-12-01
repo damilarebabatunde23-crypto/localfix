@@ -237,8 +237,8 @@ export const useAppStore = create<AppState>()(
       // UI
       isMobileNavOpen: false,
       setMobileNavOpen: (open) => set({ isMobileNavOpen: open }),
-      unreadMessages: 3,
-      unreadNotifications: 7,
+      unreadMessages: 0,
+      unreadNotifications: 0,
       setUnreadCounts: (messages, notifications) =>
         set({ unreadMessages: messages, unreadNotifications: notifications }),
 

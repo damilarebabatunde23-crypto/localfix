@@ -195,7 +195,7 @@ export default function AIAssistantPage() {
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center shadow-glow-sm flex-shrink-0"
             style={{ background: '#5B13EC' }}
           >
-            <Wrench className="w-5 h-5 text-white" />
+            <Bot className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0">
             <h1 className="text-white font-bold text-sm sm:text-base flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -263,7 +263,7 @@ export default function AIAssistantPage() {
               }`}
             >
               {msg.role === 'assistant' ? (
-                <Wrench className="w-4 h-4 text-white" />
+                <Bot className="w-4 h-4 text-white" />
               ) : (
                 <User className="w-4 h-4 text-white" />
               )}
@@ -387,7 +387,7 @@ export default function AIAssistantPage() {
         {loading && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-2xl bg-[#5B13EC] flex items-center justify-center">
-              <Wrench className="w-4 h-4 text-white" />
+              <Bot className="w-4 h-4 text-white" />
             </div>
             <div
               className="rounded-3xl rounded-tl-none px-5 py-4 bg-[#1A1330] border border-primary-500/25"

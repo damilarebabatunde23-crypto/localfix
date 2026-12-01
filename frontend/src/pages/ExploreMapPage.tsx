@@ -58,35 +58,35 @@ const userLocationIcon = L.divIcon({
   iconAnchor: [11, 11],
 })
 
-// Real map tile providers - 100% reliable, free, unblocked high-speed CDN tiles
+// Real map tile providers - all served from Esri ArcGIS CDN (same reliable host as Satellite)
 const TILE_PROVIDERS = {
   streets: {
     name: 'Real Streets',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
-    subdomains: ['a', 'b', 'c', 'd'],
-    maxZoom: 20,
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    labelUrl: undefined as string | undefined,
+    attribution: 'Tiles &copy; Esri &mdash; World Street Map',
+    maxZoom: 19,
   },
   dark: {
     name: 'Night Map',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
-    subdomains: ['a', 'b', 'c', 'd'],
-    maxZoom: 20,
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labelUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; Dark Gray Canvas',
+    maxZoom: 16,
   },
   satellite: {
     name: 'Real Satellite',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    labelUrl: 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri &mdash; High-Resolution Satellite Imagery',
-    subdomains: ['a', 'b', 'c', 'd'],
     maxZoom: 19,
   },
   light: {
-    name: '☀️ Clean Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
-    subdomains: ['a', 'b', 'c', 'd'],
-    maxZoom: 20,
+    name: 'Clean Light',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labelUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; Light Gray Canvas',
+    maxZoom: 16,
   },
 }
 
@@ -507,18 +507,17 @@ export default function ExploreMapPage() {
                 key={tileStyle}
                 url={TILE_PROVIDERS[tileStyle].url}
                 attribution={TILE_PROVIDERS[tileStyle].attribution}
-                subdomains={TILE_PROVIDERS[tileStyle].subdomains}
                 maxZoom={TILE_PROVIDERS[tileStyle].maxZoom}
               />
 
-              {/* For satellite view, add street and boundary names overlay */}
-              {tileStyle === 'satellite' && (
+              {/* Reference street/place labels overlay for satellite, dark, and light layers */}
+              {TILE_PROVIDERS[tileStyle].labelUrl && (
                 <TileLayer
-                  key="satellite-roads-labels"
-                  url="https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-                  attribution="&copy; Esri Boundaries & Places"
-                  opacity={0.85}
-                  maxZoom={19}
+                  key={`${tileStyle}-labels`}
+                  url={TILE_PROVIDERS[tileStyle].labelUrl!}
+                  attribution="&copy; Esri Reference Labels"
+                  opacity={0.9}
+                  maxZoom={TILE_PROVIDERS[tileStyle].maxZoom}
                 />
               )}
 
