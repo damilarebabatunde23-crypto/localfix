@@ -173,11 +173,11 @@ export const playChatSound = (type: 'pop' | 'ring' | 'end' | 'connect') => {
 export const useChatStore = create<ChatStoreState>()(
   persist(
     (set, get) => ({
-      isOpen: true,
+      isOpen: false,
       isMinimized: true,
       activeContact: LOCALFIX_CONCIERGE_CONTACT,
       activeConversationId: 'conv-localfix-concierge',
-      messages: LOCALFIX_WELCOME_MESSAGES,
+      messages: [],
       isTyping: false,
       conversations: [],
       unreadTotal: 0,
@@ -251,7 +251,7 @@ export const useChatStore = create<ChatStoreState>()(
 
       // When closed, permanently remain visible as the minimized floating chat bubble!
       closeChat: () => {
-        set({ isMinimized: true, isOpen: true })
+        set({ isMinimized: true, isOpen: false })
       },
 
       toggleMinimize: () => {
@@ -648,7 +648,7 @@ export const useChatStore = create<ChatStoreState>()(
       },
     }),
     {
-      name: 'localfix-chat-v5',
+      name: 'localfix-chat-v6',
       partialize: (state) => ({
         isOpen: state.isOpen,
         isMinimized: state.isMinimized,
@@ -657,6 +657,7 @@ export const useChatStore = create<ChatStoreState>()(
       }),
       onRehydrateStorage: () => (state) => {
         try {
+          localStorage.removeItem('localfix-chat-v5')
           localStorage.removeItem('localfix-chat-v4')
           localStorage.removeItem('localfix-chat-v3')
           localStorage.removeItem('localfix-chat-v2')
@@ -664,6 +665,7 @@ export const useChatStore = create<ChatStoreState>()(
         } catch {}
 
         if (state) {
+          state.messages = []
           const contact = state.activeContact
           if (
             !contact ||
@@ -675,15 +677,12 @@ export const useChatStore = create<ChatStoreState>()(
           ) {
             state.activeContact = LOCALFIX_CONCIERGE_CONTACT
             state.activeConversationId = 'conv-localfix-concierge'
-            state.messages = LOCALFIX_WELCOME_MESSAGES
             state.isOpen = true
             state.isMinimized = true
           } else if (contact.id === 'localfix-concierge' || contact.id === 'localfix-support') {
-            state.messages = LOCALFIX_WELCOME_MESSAGES
-          } else {
             state.messages = []
+          } else {
             if (state.activeConversationId && !state.activeConversationId.startsWith('worker-')) {
-              // Load fresh messages from database for active human conversation
               useChatStore.getState().loadMessagesForConversation(state.activeConversationId)
             }
           }

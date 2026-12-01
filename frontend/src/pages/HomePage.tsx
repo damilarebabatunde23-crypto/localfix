@@ -824,6 +824,31 @@ export default function HomePage() {
           </ScrollReveal>
         </section>
       </div>
+
+      {/* Floating LocalFix AI Icon Button (bottom-right on Services page) */}
+      <motion.button
+        type="button"
+        onClick={() => navigate('/assistant')}
+        aria-label="Open LocalFix AI Copilot"
+        title="Ask LocalFix AI"
+        initial={prefersReduced ? false : { opacity: 0, scale: 0.8, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 0.35, duration: 0.35 }}
+        whileHover={prefersReduced ? undefined : { scale: 1.06 }}
+        whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+        className="on-brand fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full text-white font-bold text-xs shadow-2xl cursor-pointer border border-primary-300/40"
+        style={{
+          background: '#5B13EC',
+          color: '#FFFFFF',
+          boxShadow: '0 10px 28px rgba(91, 19, 236, 0.5)',
+        }}
+      >
+        <span className="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0">
+          <Bot className="w-5 h-5 text-white" aria-hidden="true" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#5B13EC]" />
+        </span>
+        <span className="hidden sm:inline text-white font-bold">LocalFix AI</span>
+      </motion.button>
     </div>
   )
 }

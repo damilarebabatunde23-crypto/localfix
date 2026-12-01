@@ -84,6 +84,7 @@ export default function App() {
   const isFullHeight = FULL_HEIGHT_ROUTES.some((r) => location.pathname.startsWith(r))
   const isDedicatedChatPage = location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')
   const isAuthRoute = location.pathname.startsWith('/login') || location.pathname.startsWith('/register')
+  const isServicePage = location.pathname === '/' || location.pathname === '/services'
 
   return (
     <div className={`min-h-screen min-h-[100dvh] ${isFullHeight ? 'h-screen h-[100dvh] flex flex-col overflow-hidden' : ''}`}>
@@ -135,8 +136,8 @@ export default function App() {
         </PageTransition>
       </main>
 
-      {/* Global Facebook-style Messenger Dock (hidden when on dedicated full-screen /chat or /messages) */}
-      {!isDedicatedChatPage && !isAuthRoute && <FacebookChatDock />}
+      {/* Global Facebook-style Messenger Dock (hidden on dedicated /chat, /messages, auth, and Services page) */}
+      {!isDedicatedChatPage && !isAuthRoute && !isServicePage && <FacebookChatDock />}
 
       {/* Global Interactive Audio & Video Call Modal */}
       <ActiveCallModal />
