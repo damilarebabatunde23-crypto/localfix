@@ -16,6 +16,7 @@ import {
   Radio,
   Columns,
   RefreshCw,
+  X,
 } from 'lucide-react'
 import { useChatStore, playChatSound } from '@/stores/useChatStore'
 import { chatApi, api } from '@/lib/api'
@@ -55,7 +56,7 @@ export default function ActiveCallModal() {
 
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null)
-  const [layoutMode, setLayoutMode] = useState<'grid' | 'pip'>('grid')
+  const [layoutMode, setLayoutMode] = useState<'grid' | 'pip'>('pip')
   const [isSwapped, setIsSwapped] = useState<boolean>(false)
   const [micLevel, setMicLevel] = useState<number>(0)
   const [hasMediaAccess, setHasMediaAccess] = useState<boolean | null>(null)
@@ -306,11 +307,14 @@ export default function ActiveCallModal() {
           currentCallIdRef.current = call.callId
           setCallStatusText('Connecting to caller...')
 
-          await pc.setRemoteDescription(new RTCSessionDescription(call.offer))
+          const rawOffer = call.offer
+          const offerDesc = typeof rawOffer === 'string' ? JSON.parse(rawOffer) : rawOffer
+          await pc.setRemoteDescription(new RTCSessionDescription({ type: offerDesc.type, sdp: offerDesc.sdp }))
           const answer = await pc.createAnswer()
           await pc.setLocalDescription(answer)
 
-          await chatApi.answerCallSession(call.callId, answer)
+          const answerPayload = { type: answer.type, sdp: answer.sdp }
+          await chatApi.answerCallSession(call.callId, answerPayload)
           await flushPendingCandidates(call.callId)
 
           // Poll for caller ICE candidates or call state changes
@@ -342,6 +346,7 @@ export default function ActiveCallModal() {
           setCallStatusText('Calling artisan...')
           const offer = await pc.createOffer()
           await pc.setLocalDescription(offer)
+          const offerPayload = { type: offer.type, sdp: offer.sdp }
 
           let backendCallId = call.callId || null
           if (!backendCallId && call.contact?.id) {
@@ -349,7 +354,7 @@ export default function ActiveCallModal() {
               const res = await chatApi.startCallSession({
                 recipient_id: call.contact.id,
                 call_type: call.type,
-                offer: offer,
+                offer: offerPayload,
                 conversation_id: call.contact.conversationId,
               })
               if (res && res.id) {
@@ -378,7 +383,9 @@ export default function ActiveCallModal() {
               const detail = await chatApi.getCallDetail(activeId)
               if (detail.status === 'accepted' && detail.answer) {
                 if (!pc.currentRemoteDescription) {
-                  await pc.setRemoteDescription(new RTCSessionDescription(detail.answer))
+                  const rawAnswer = detail.answer
+                  const answerDesc = typeof rawAnswer === 'string' ? JSON.parse(rawAnswer) : rawAnswer
+                  await pc.setRemoteDescription(new RTCSessionDescription({ type: answerDesc.type, sdp: answerDesc.sdp }))
                   setCallStatusText('Connected · Live Streaming')
                   playChatSound('connect')
                   useChatStore.setState((s) => ({
@@ -466,6 +473,25 @@ export default function ActiveCallModal() {
   const isRinging = activeCall.status === 'ringing'
   const isEnded = activeCall.status === 'ended'
 
+  const handleCancelCall = () => {
+    try {
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop())
+      }
+      if (pcRef.current) {
+        pcRef.current.close()
+        pcRef.current = null
+      }
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current)
+        pollIntervalRef.current = null
+      }
+    } catch {
+      // ignore cleanup errors
+    }
+    endCall(currentCallIdRef.current || undefined)
+  }
+
   const rawPhone = activeCall.contact.phone || '+234 802 345 6789'
   const cleanPhone = rawPhone.replace(/[^0-9]/g, '')
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
@@ -483,8 +509,8 @@ export default function ActiveCallModal() {
         exit={{ scale: 0.8, opacity: 0, y: 50 }}
         className="fixed top-16 sm:top-20 right-3 sm:right-6 z-50 rounded-2xl p-2.5 sm:p-3 shadow-2xl flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none"
         style={{
-          background: 'linear-gradient(135deg, rgba(30, 21, 51, 0.98), rgba(46, 27, 85, 0.98))',
-          border: '1.5px solid rgba(167, 139, 250, 0.4)',
+          background: 'rgba(30,22,54, 0.98)',
+          border: '1.5px solid rgba(139,92,246, 0.4)',
           boxShadow: '0 12px 35px rgba(0,0,0,0.6)',
         }}
         onClick={toggleCallMinimize}
@@ -498,7 +524,7 @@ export default function ActiveCallModal() {
             alt={activeCall.contact.name}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-primary-400"
           />
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1c1630]" />
+          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
         </div>
         <div>
           <div className="text-xs font-bold text-white flex items-center gap-1">
@@ -532,13 +558,13 @@ export default function ActiveCallModal() {
         initial={{ scale: 0.92, opacity: 0, y: 30 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.92, opacity: 0, y: 30 }}
-        className={`relative w-full h-[100dvh] sm:h-auto ${
+        className={`relative w-full h-[100dvh] sm:max-h-[92dvh] ${
           isVideo ? 'sm:max-w-4xl sm:h-[640px]' : 'sm:max-w-md sm:h-[520px]'
         } rounded-none sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl`}
         style={{
-          background: 'linear-gradient(180deg, #18132b 0%, #0d0a18 100%)',
-          border: '1.5px solid rgba(167, 139, 250, 0.3)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(109, 40, 217, 0.35)',
+          background: '#18132b',
+          border: '1.5px solid rgba(139,92,246, 0.3)',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(91,19,236, 0.35)',
         }}
       >
         {/* Top Header */}
@@ -593,11 +619,23 @@ export default function ActiveCallModal() {
               <span className="hidden sm:inline">WhatsApp</span>
             </a>
             <button
+              type="button"
               onClick={toggleCallMinimize}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white transition-colors cursor-pointer"
               title="Minimize to Picture-in-Picture"
             >
               <Minimize2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelCall}
+              aria-label="Cancel Call"
+              title="Cancel / End Call"
+              className="on-brand px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-lg"
+              style={{ background: '#DC2626', color: '#FFFFFF' }}
+            >
+              <X className="w-4 h-4" />
+              <span>Cancel</span>
             </button>
           </div>
         </div>
@@ -613,13 +651,13 @@ export default function ActiveCallModal() {
         {/* ======================================================== */}
         {/* CENTER STAGE: BILATERAL TWO-WAY VIDEO CANVAS             */}
         {/* ======================================================== */}
-        <div className="flex-1 relative flex items-center justify-center overflow-hidden bg-black">
+        <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden bg-black">
           {isVideo ? (
             layoutMode === 'grid' ? (
               /* --- SPLIT / GRID VIEW (50% Client / 50% Worker) --- */
-              <div className="w-full h-full grid grid-cols-1 md:grid-cols-2 gap-2 p-2 bg-[#0c0915]">
+              <div className="w-full h-full grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1 gap-2 p-2 bg-[#0c0915]">
                 {/* 1. Remote Feed (Worker or Client) */}
-                <div className="relative w-full h-full rounded-2xl overflow-hidden bg-gray-950 border border-white/10 flex items-center justify-center">
+                <div className="relative w-full h-full min-h-0 rounded-2xl overflow-hidden bg-gray-950 border border-white/10 flex items-center justify-center">
                   <video
                     ref={remoteVideoRef}
                     autoPlay
@@ -654,7 +692,7 @@ export default function ActiveCallModal() {
                 </div>
 
                 {/* 2. Self Feed (Local Camera) */}
-                <div className="relative w-full h-full rounded-2xl overflow-hidden bg-gray-950 border border-primary-500/30 flex items-center justify-center">
+                <div className="relative w-full h-full min-h-0 rounded-2xl overflow-hidden bg-gray-950 border border-primary-500/30 flex items-center justify-center">
                   {!activeCall.isCameraOff && hasMediaAccess !== false ? (
                     <video
                       ref={selfVideoRef}
@@ -764,7 +802,7 @@ export default function ActiveCallModal() {
                   className="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-4 border-primary-400 shadow-2xl transition-transform duration-300"
                   style={{
                     transform: `scale(${1 + (micLevel / 100) * 0.15})`,
-                    boxShadow: `0 0 ${20 + micLevel}px rgba(167, 139, 250, ${0.4 + micLevel / 200})`,
+                    boxShadow: `0 0 ${20 + micLevel}px rgba(139,92,246, ${0.4 + micLevel / 200})`,
                   }}
                 >
                   <img
@@ -801,7 +839,7 @@ export default function ActiveCallModal() {
                   return (
                     <span
                       key={i}
-                      className="w-1.5 rounded-full bg-gradient-to-t from-primary-600 to-emerald-400 transition-all duration-100"
+                      className="w-1.5 rounded-full bg-primary-700 transition-all duration-100"
                       style={{ height: `${activeCall.isMuted ? 6 : animatedH}px` }}
                     />
                   )
@@ -864,14 +902,16 @@ export default function ActiveCallModal() {
             )}
           </button>
 
-          {/* Red End Call Button */}
+          {/* Red Cancel / End Call Button */}
           <button
-            onClick={() => endCall(currentCallIdRef.current || undefined)}
-            className="p-3.5 sm:p-4 px-6 sm:px-8 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold flex items-center gap-2 shadow-2xl shadow-red-900/50 active:scale-95 transition-all cursor-pointer"
-            title="End Call"
+            type="button"
+            onClick={handleCancelCall}
+            className="on-brand p-3.5 sm:p-4 px-6 sm:px-8 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold flex items-center gap-2 shadow-2xl shadow-red-900/50 active:scale-95 transition-all cursor-pointer"
+            style={{ background: '#DC2626', color: '#FFFFFF' }}
+            title={isRinging ? 'Cancel Call' : 'End Call'}
           >
             <PhoneOff className="w-5 h-5 sm:w-6 sm:h-6" />
-            <span className="text-xs sm:text-sm">End</span>
+            <span className="text-xs sm:text-sm">{isRinging ? 'Cancel Call' : 'End Call'}</span>
           </button>
         </div>
       </motion.div>
