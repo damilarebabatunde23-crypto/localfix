@@ -22,6 +22,12 @@ export interface User {
   languages?: string[]
   worker_profile_id?: string
   profession?: string
+  country?: string
+  idType?: string
+  idNumber?: string
+  idDocumentUrl?: string
+  selfieUrl?: string
+  verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected'
   isPostingBlocked?: boolean
   postingBlockDaysLeft?: number
   postingBlockReason?: string

@@ -42,11 +42,27 @@ class User(AbstractUser):
     latitude = models.FloatField(default=6.5916)
     longitude = models.FloatField(default=3.3575)
     
-    # Verification & Security Badges
+    # Verification & Security Badges (must submit Country ID + documents before verified)
+    VERIFICATION_STATUS_CHOICES = (
+        ('unverified', 'Unverified'),
+        ('pending', 'Pending Review'),
+        ('verified', 'Verified'),
+        ('rejected', 'Rejected'),
+    )
     is_verified = models.BooleanField(default=False)
     is_email_verified = models.BooleanField(default=False)
     nin_verified = models.BooleanField(default=False)
     nin_number = models.CharField(max_length=15, blank=True, null=True)
+    country = models.CharField(max_length=100, blank=True, default='')
+    id_type = models.CharField(max_length=50, blank=True, default='')
+    id_number = models.CharField(max_length=100, blank=True, default='')
+    id_document_url = models.TextField(blank=True, default='')
+    selfie_url = models.TextField(blank=True, default='')
+    verification_status = models.CharField(
+        max_length=20,
+        choices=VERIFICATION_STATUS_CHOICES,
+        default='unverified',
+    )
     
     # Tier / Resident Profile
     tier = models.CharField(max_length=50, default='Tier 3 Gold Resident')

@@ -257,7 +257,8 @@ class GoogleAuthView(APIView):
                 role=role if role in ['customer', 'worker'] else 'customer',
                 avatar_url=avatar_url,
                 is_email_verified=True,
-                is_verified=True,
+                is_verified=False,
+                verification_status='unverified',
                 location_name=location_name,
                 **extra_fields
             )
@@ -271,12 +272,13 @@ class GoogleAuthView(APIView):
                         user=user,
                         profession=custom_profession or 'Independent Artisan',
                         category=None,
-                        bio=bio or f"Verified {custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
+                        bio=bio or f"{custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
                         service_area=location_name or 'Global',
                         callout_rate=15000.00,
                         years_experience=3,
                         is_available=True,
-                        is_verified=True,
+                        is_verified=False,
+                        verification_badge='Unverified',
                         is_online=True
                     )
                 except Exception as e:
@@ -434,4 +436,86 @@ class ContactInquiryView(APIView):
             'ticket_number': ticket_number,
             'created_at': inquiry.created_at
         }, status=status.HTTP_201_CREATED)
+
+
+class SubmitVerificationView(APIView):
+    """
+    Requires users (artisans & clients) to submit their Country, Government ID Type,
+    ID Number, Phone, Address, and ID Document Photo before their account can be verified.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        country = (request.data.get('country') or '').strip()
+        id_type = (request.data.get('id_type') or '').strip()
+        id_number = (request.data.get('id_number') or '').strip()
+        phone = (request.data.get('phone') or user.phone or '').strip()
+        address = (request.data.get('location_name') or request.data.get('address') or user.location_name or '').strip()
+        id_document_url = (request.data.get('id_document_url') or '').strip()
+        selfie_url = (request.data.get('selfie_url') or '').strip()
+
+        if not country:
+            return Response({'error': 'Please select or enter your country.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not id_type:
+            return Response({'error': 'Please select your government ID type.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(id_number) < 5:
+            return Response({'error': 'Please enter a valid government ID number (at least 5 characters).'}, status=status.HTTP_400_BAD_REQUEST)
+        if not phone or len(phone) < 7:
+            return Response({'error': 'A valid phone number is required for verification.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not address or len(address) < 4:
+            return Response({'error': 'Please enter your current residential or workshop address.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not id_document_url:
+            return Response({'error': 'Please upload a clear photo of your government-issued ID.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.country = country
+        user.id_type = id_type
+        user.id_number = id_number
+        user.phone = phone
+        user.location_name = address
+        user.id_document_url = id_document_url
+        if selfie_url:
+            user.selfie_url = selfie_url
+        if id_type.lower() == 'nin':
+            user.nin_number = id_number[:15]
+        user.verification_status = 'pending'
+        user.is_verified = False
+        user.save()
+
+        if hasattr(user, 'worker_profile') and user.worker_profile:
+            wp = user.worker_profile
+            wp.country = country
+            wp.phone_number = phone
+            wp.service_area = address
+            wp.verification_badge = 'Pending Verification'
+            wp.is_verified = False
+            wp.save()
+
+        # Notify user & admins
+        try:
+            Notification.objects.create(
+                user=user,
+                title='Identity Verification Submitted',
+                body=f'Your {id_type.upper()} ({country}) has been received and is under admin review.',
+                notification_type='security',
+                action_url='/profile',
+            )
+            for admin_u in User.objects.filter(is_staff=True):
+                Notification.objects.create(
+                    user=admin_u,
+                    title=f'ID Verification Pending: {user.full_name}',
+                    body=f'{user.email} submitted {id_type.upper()} from {country}. Review in Admin.',
+                    notification_type='security',
+                    action_url='/profile',
+                )
+        except Exception:
+            pass
+
+        return Response(
+            {
+                'message': 'Verification details submitted! Your account is now under review and will be verified once approved.',
+                'user': UserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 

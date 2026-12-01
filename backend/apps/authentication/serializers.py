@@ -16,13 +16,14 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'email', 'first_name', 'last_name', 'phone',
             'role', 'avatar', 'avatar_url', 'location_name',
             'latitude', 'longitude', 'is_verified', 'nin_verified',
+            'country', 'id_type', 'id_number', 'id_document_url', 'selfie_url', 'verification_status',
             'tier', 'bio', 'languages', 'worker_profile_id', 'profession',
             'posting_blocked_until', 'posting_block_reason',
             'is_posting_blocked', 'posting_block_days_left',
             'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'id', 'is_verified', 'nin_verified',
+            'id', 'is_verified', 'nin_verified', 'verification_status',
             'posting_blocked_until', 'posting_block_reason',
             'created_at', 'updated_at'
         ]
@@ -126,11 +127,12 @@ class RegisterSerializer(serializers.ModelSerializer):
                 validated_data['bio'] = 'Active employer on LocalFix hiring vetted artisans for home and corporate projects.'
             validated_data['is_verified'] = True
         elif role == 'worker':
-            validated_data['tier'] = 'Vetted Pro Artisan'
+            validated_data['tier'] = 'Artisan (Pending ID Verification)'
             if not validated_data.get('bio'):
                 prof_label = profession or 'Artisan Craftsman'
-                validated_data['bio'] = f"Certified {prof_label} delivering dependable, high-quality work across {location_name}."
-            validated_data['is_verified'] = True
+                validated_data['bio'] = f"{prof_label} delivering dependable, high-quality work across {location_name}."
+            validated_data['is_verified'] = False
+            validated_data['verification_status'] = 'unverified'
 
         email = validated_data.get('email', '')
         if 'username' not in validated_data or not validated_data['username']:

@@ -167,6 +167,18 @@ export const authApi = {
     const res = await api.post('/auth/contact/', data)
     return res.data // { message, ticket_number, created_at }
   },
+  submitVerification: async (data: {
+    country: string
+    id_type: string
+    id_number: string
+    phone: string
+    location_name: string
+    id_document_url: string
+    selfie_url?: string
+  }) => {
+    const res = await api.post('/auth/verify/', data)
+    return res.data
+  },
 }
 
 // ==========================================

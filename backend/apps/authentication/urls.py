@@ -3,7 +3,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .views import (
     RegisterView, ProfileView, PublicUserProfileView,
     NotificationListView, MarkNotificationReadView, MarkAllNotificationsReadView,
-    GoogleAuthView, ContactInquiryView
+    GoogleAuthView, ContactInquiryView, SubmitVerificationView
 )
 
 urlpatterns = [
@@ -11,6 +11,7 @@ urlpatterns = [
     path('login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('google/', GoogleAuthView.as_view(), name='auth_google'),
     path('contact/', ContactInquiryView.as_view(), name='auth_contact'),
+    path('verify/', SubmitVerificationView.as_view(), name='auth_verify_identity'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('profile/', ProfileView.as_view(), name='auth_profile'),
     path('users/<uuid:id>/', PublicUserProfileView.as_view(), name='public_user_profile'),

@@ -45,6 +45,7 @@ import {
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
+import { mapApiUser } from '@/lib/session'
 import { resolveNotificationTarget } from '@/lib/notifications'
 import { escrowApi, bookingsApi, disputesApi, authApi, uploadApi } from '@/lib/api'
 import toast from 'react-hot-toast'
@@ -67,12 +68,80 @@ const POPULAR_LANGUAGES = [
 export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user, setUser, userLocation, locationName, requestGPSLocation } = useAppStore()
+  const { user, isAuthenticated, setUser, userLocation, locationName, requestGPSLocation } = useAppStore()
 
   const tabParam = searchParams.get('tab') as ProfileTab | null
   const [activeTab, setActiveTab] = useState<ProfileTab>(
     tabParam === 'wallet' ? 'wallet' : tabParam === 'notifications' ? 'notifications' : 'disputes'
   )
+
+  // Country ID Verification Modal State
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false)
+  const [isSubmittingVerify, setIsSubmittingVerify] = useState(false)
+  const [isUploadingIdDoc, setIsUploadingIdDoc] = useState(false)
+  const [verifyForm, setVerifyForm] = useState({
+    country: user?.country || 'Nigeria',
+    idType: user?.idType || 'national_id',
+    idNumber: user?.idNumber || '',
+    phone: user?.phone || '',
+    address: user?.locationName || locationName || '',
+    idDocumentUrl: user?.idDocumentUrl || '',
+    selfieUrl: user?.selfieUrl || '',
+  })
+
+  const handleUploadIdDocument = async (e: React.ChangeEvent<HTMLInputElement>, field: 'idDocumentUrl' | 'selfieUrl') => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setIsUploadingIdDoc(true)
+    toast.loading('Uploading verification photo...', { id: 'verify-upload' })
+    try {
+      const res = await uploadApi.uploadFile(file)
+      const url = res.full_url || res.url
+      setVerifyForm((prev) => ({ ...prev, [field]: url }))
+      toast.success('Document uploaded!', { id: 'verify-upload' })
+    } catch {
+      toast.error('Upload failed. Please try a smaller image.', { id: 'verify-upload' })
+    } finally {
+      setIsUploadingIdDoc(false)
+    }
+  }
+
+  const handleSubmitVerification = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!verifyForm.country.trim() || !verifyForm.idType || verifyForm.idNumber.trim().length < 5) {
+      toast.error('Please enter your country, ID type, and valid ID number.')
+      return
+    }
+    if (!verifyForm.phone.trim() || !verifyForm.address.trim()) {
+      toast.error('Please provide your phone number and current address.')
+      return
+    }
+    if (!verifyForm.idDocumentUrl) {
+      toast.error('Please upload a clear photo of your government-issued ID.')
+      return
+    }
+    setIsSubmittingVerify(true)
+    try {
+      const res = await authApi.submitVerification({
+        country: verifyForm.country.trim(),
+        id_type: verifyForm.idType,
+        id_number: verifyForm.idNumber.trim(),
+        phone: verifyForm.phone.trim(),
+        location_name: verifyForm.address.trim(),
+        id_document_url: verifyForm.idDocumentUrl,
+        selfie_url: verifyForm.selfieUrl || undefined,
+      })
+      if (res?.user) {
+        setUser(mapApiUser(res.user))
+      }
+      setIsVerifyModalOpen(false)
+      toast.success(res?.message || 'Verification submitted for review!')
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Could not submit verification. Please check all fields.')
+    } finally {
+      setIsSubmittingVerify(false)
+    }
+  }
 
   // Profile Edit State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
@@ -216,26 +285,10 @@ export default function ProfilePage() {
           : {}),
       })
 
-      setUser({
-        id: updatedUser.id || user?.id || 'usr-1',
-        email: updatedUser.email || profileData.email,
-        firstName: updatedUser.first_name || profileData.firstName,
-        lastName: updatedUser.last_name || profileData.lastName,
-        phone: updatedUser.phone || profileData.phone,
-        locationName: updatedUser.location_name || profileData.locationName,
-        avatar: updatedUser.avatar || updatedUser.avatar_url || profileData.avatar,
-        role: updatedUser.role || user?.role || 'customer',
-        tier: updatedUser.tier || profileData.tier,
-        profession: updatedUser.profession || profileData.profession || undefined,
-        languages: updatedUser.languages || profileData.languages,
-        isVerified: true,
-        isEmailVerified: true,
-        createdAt: updatedUser.created_at || user?.createdAt || new Date().toISOString(),
-        updatedAt: updatedUser.updated_at || new Date().toISOString(),
-      })
+      setUser(mapApiUser(updatedUser))
 
       setIsEditModalOpen(false)
-      toast.success('Profile and picture updated successfully!', { id: 'save-profile' })
+      toast.success('Profile updated successfully!', { id: 'save-profile' })
     } catch (err: any) {
       console.error('Profile update error:', err)
       const errorMsg =
@@ -418,6 +471,37 @@ export default function ProfilePage() {
     toast.success('Transfer of ₦32,090.00 initiated to GTBank! Settlement in < 45 seconds.')
   }
 
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="min-h-[70dvh] bg-dark-bg text-white flex items-center justify-center px-4 py-16">
+        <div className="glass-panel rounded-3xl p-8 max-w-md w-full text-center border border-primary-500/30 space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-primary-700/30 border border-primary-500/40 flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-7 h-7 text-primary-400" />
+          </div>
+          <h1 className="text-xl font-black text-white">Sign In to View Your Profile</h1>
+          <p className="text-xs text-gray-400 leading-relaxed">
+            Access your verified account, submit your Country ID for verification, track bookings, and manage your wallet.
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => navigate('/login')}
+              className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+              style={{ background: '#5B13EC', color: '#FFFFFF' }}
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => navigate('/register')}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-200 bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
+            >
+              Create Account
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-dark-bg text-white pt-4 pb-20">
       <div className="max-w-[1380px] mx-auto px-4">
@@ -455,9 +539,11 @@ export default function ProfilePage() {
                   <Camera className="w-4 h-4 text-primary-300" />
                   <span>Change</span>
                 </div>
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary-600 text-white flex items-center justify-center text-[10px] font-bold border-2 border-dark-bg">
-                  ✓
-                </div>
+                {user.isVerified && (
+                  <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold border-2 border-dark-bg" title="Verified Account">
+                    ✓
+                  </div>
+                )}
               </div>
 
               <div>
@@ -516,9 +602,27 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px] mb-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 flex items-center gap-1">
-                    ✓ NIN & Proof of Address Verified
-                  </span>
+                  {user.isVerified || user.verificationStatus === 'verified' ? (
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold flex items-center gap-1">
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      <span>Country ID Verified{user.country ? ` (${user.country})` : ''}</span>
+                    </span>
+                  ) : user.verificationStatus === 'pending' ? (
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>ID Verification Pending Review</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsVerifyModalOpen(true)}
+                      className="on-brand px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition-all hover:brightness-110"
+                      style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{user.verificationStatus === 'rejected' ? 'Re-submit Country ID Verification' : 'Verify Your Account (Submit Country ID)'}</span>
+                    </button>
+                  )}
                   <span className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 flex items-center gap-1">
                     Escrow Guarantee Enrolled
                   </span>
@@ -2773,6 +2877,185 @@ export default function ProfilePage() {
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Country ID & Identity Verification Modal */}
+      <AnimatePresence>
+        {isVerifyModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              className="glass-panel rounded-3xl p-6 sm:p-7 max-w-lg w-full max-h-[90dvh] overflow-y-auto border border-primary-500/40 shadow-2xl"
+              style={{ background: '#1A1330' }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-primary-700/30 border border-primary-500/40 flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5 text-primary-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-black text-white">Country ID Verification</h2>
+                    <p className="text-[11px] text-gray-400">Required before your account receives a Verified badge</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsVerifyModalOpen(false)}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitVerification} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Country *</label>
+                    <select
+                      value={verifyForm.country}
+                      onChange={(e) => setVerifyForm({ ...verifyForm, country: e.target.value })}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-dark-bg border border-white/10 text-white text-xs outline-none focus:border-primary-400"
+                    >
+                      <option value="Nigeria">Nigeria</option>
+                      <option value="Ghana">Ghana</option>
+                      <option value="Kenya">Kenya</option>
+                      <option value="South Africa">South Africa</option>
+                      <option value="United Kingdom">United Kingdom</option>
+                      <option value="Germany">Germany</option>
+                      <option value="France">France</option>
+                      <option value="Ireland">Ireland</option>
+                      <option value="Netherlands">Netherlands</option>
+                      <option value="Spain">Spain</option>
+                      <option value="Italy">Italy</option>
+                      <option value="United States">United States</option>
+                      <option value="Canada">Canada</option>
+                      <option value="United Arab Emirates">United Arab Emirates</option>
+                      <option value="Australia">Australia</option>
+                      <option value="Other">Other Country</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Government ID Type *</label>
+                    <select
+                      value={verifyForm.idType}
+                      onChange={(e) => setVerifyForm({ ...verifyForm, idType: e.target.value })}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-dark-bg border border-white/10 text-white text-xs outline-none focus:border-primary-400"
+                    >
+                      <option value="national_id">National ID Card</option>
+                      <option value="nin">NIN (National Identity Number)</option>
+                      <option value="passport">International Passport</option>
+                      <option value="drivers_license">Driver&apos;s License</option>
+                      <option value="residence_permit">Residence Permit / BRP</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-300 mb-1">Government ID Number *</label>
+                  <input
+                    type="text"
+                    required
+                    minLength={5}
+                    value={verifyForm.idNumber}
+                    onChange={(e) => setVerifyForm({ ...verifyForm, idNumber: e.target.value })}
+                    placeholder="Enter your exact National ID / NIN / Passport number"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Phone Number *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={verifyForm.phone}
+                      onChange={(e) => setVerifyForm({ ...verifyForm, phone: e.target.value })}
+                      placeholder="+234 / +44 / +1..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Residential / Workshop Address *</label>
+                    <input
+                      type="text"
+                      required
+                      value={verifyForm.address}
+                      onChange={(e) => setVerifyForm({ ...verifyForm, address: e.target.value })}
+                      placeholder="Street, City, Country"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                    Upload Government ID Photo (Front) *
+                  </label>
+                  <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl border border-dashed border-primary-500/40 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-gray-200 transition-colors">
+                    <Upload className="w-4 h-4 text-primary-400" />
+                    <span>
+                      {verifyForm.idDocumentUrl
+                        ? '✓ Government ID Uploaded (click to replace)'
+                        : isUploadingIdDoc
+                        ? 'Uploading...'
+                        : 'Click to upload photo of your Country ID / Passport'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      disabled={isUploadingIdDoc}
+                      onChange={(e) => handleUploadIdDocument(e, 'idDocumentUrl')}
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                    Selfie Holding Your ID (Optional, speeds up approval)
+                  </label>
+                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-white/20 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-gray-300 transition-colors">
+                    <Camera className="w-4 h-4 text-emerald-400" />
+                    <span>
+                      {verifyForm.selfieUrl ? '✓ Selfie Uploaded (click to replace)' : 'Upload Selfie Photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={isUploadingIdDoc}
+                      onChange={(e) => handleUploadIdDocument(e, 'selfieUrl')}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setIsVerifyModalOpen(false)}
+                    className="flex-1 py-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-gray-300 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingVerify || isUploadingIdDoc}
+                    className="on-brand flex-1 py-3 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                  >
+                    {isSubmittingVerify ? 'Submitting...' : 'Submit for Verification'}
                   </button>
                 </div>
               </form>
