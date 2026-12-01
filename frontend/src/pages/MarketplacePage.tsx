@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
+import AdBanner from '@/components/ui/AdBanner'
 import {
   Search, Plus, Filter, MapPin, Heart, MessageSquare,
   CheckCircle, ChevronDown, AlertTriangle, Shield, Map,
@@ -387,6 +388,8 @@ export default function MarketplacePage() {
             </button>
           </div>
         </div>
+
+        <AdBanner slot="marketplace-top" className="mb-6" />
 
         <p className="text-gray-500 text-xs mb-6">Showing 148 neighborhood listings</p>
 

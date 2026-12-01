@@ -49,3 +49,35 @@ class WorkerProfileDetailView(generics.RetrieveAPIView):
     serializer_class = WorkerProfileSerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = 'id'
+
+
+class BoostWorkerProfileView(generics.GenericAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        from rest_framework.response import Response
+        from rest_framework import status as http_status
+
+        if not hasattr(request.user, 'worker_profile') or not request.user.worker_profile:
+            return Response(
+                {'error': 'Only registered artisans can boost their trade listing.'},
+                status=http_status.HTTP_403_FORBIDDEN,
+            )
+
+        days = int(request.data.get('days', 7) or 7)
+        days = max(1, min(days, 90))
+        wp = request.user.worker_profile
+        wp.is_sponsored = True
+        wp.sponsored_until = timezone.now() + timedelta(days=days)
+        wp.save(update_fields=['is_sponsored', 'sponsored_until'])
+
+        return Response(
+            {
+                'message': f'Your trade profile is now Sponsored and pinned at the top for {days} days!',
+                'is_sponsored': True,
+                'sponsored_until': wp.sponsored_until.isoformat(),
+            },
+            status=http_status.HTTP_200_OK,
+        )

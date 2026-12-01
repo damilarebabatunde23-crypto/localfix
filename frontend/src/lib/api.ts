@@ -185,6 +185,10 @@ export const servicesApi = {
     const res = await api.get(`/services/workers/${id}/`)
     return res.data
   },
+  boostProfile: async (days = 7) => {
+    const res = await api.post('/services/boost/', { days })
+    return res.data
+  },
 }
 
 // ==========================================
@@ -271,6 +275,21 @@ export const escrowApi = {
   },
   getVaultDetail: async (vaultReference: string) => {
     const res = await api.get(`/escrow/vaults/${vaultReference}/`)
+    return res.data
+  },
+  getPaymentGateways: async (currency = 'USD') => {
+    const res = await api.get('/escrow/gateways/', { params: { currency } })
+    return res.data
+  },
+  initWorldwideCheckout: async (data: {
+    amount: number
+    currency: string
+    description: string
+    gateway?: 'stripe' | 'paystack' | 'flutterwave'
+    success_url?: string
+    cancel_url?: string
+  }) => {
+    const res = await api.post('/escrow/checkout/init/', data)
     return res.data
   },
   fundVault: async (data: {

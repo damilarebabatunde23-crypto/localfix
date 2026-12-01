@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion'
 import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
+import AdBanner from '@/components/ui/AdBanner'
 import {
   Search,
   MapPin,
@@ -547,7 +548,14 @@ export default function HomePage() {
                         </span>
                         <CheckCircle className="w-3.5 h-3.5 text-primary-400 flex-shrink-0" />
                       </div>
-                      <div className="lf-badge-purple text-[10px] mb-1 w-fit">{worker.verificationBadge}</div>
+                      <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                        <span className="lf-badge-purple text-[10px] w-fit">{worker.verificationBadge}</span>
+                        {(worker.is_sponsored || worker.isSponsored) && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/35">
+                            Sponsored
+                          </span>
+                        )}
+                      </div>
                       <p className="text-gray-400 text-xs line-clamp-1">{worker.profession}</p>
                     </div>
                   </div>
@@ -608,6 +616,11 @@ export default function HomePage() {
               ))}
             </div>
           )}
+        </section>
+
+        {/* Sponsored Ad / Artisan Boost Banner */}
+        <section className="mb-8">
+          <AdBanner slot="home-mid" />
         </section>
 
         {/* Bottom 3-column section */}

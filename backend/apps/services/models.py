@@ -56,11 +56,15 @@ class WorkerProfile(models.Model):
     specialisms = models.JSONField(default=list, blank=True)
     is_available = models.BooleanField(default=True)
 
+    # Native Ads / Sponsored Artisan Boost
+    is_sponsored = models.BooleanField(default=False)
+    sponsored_until = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-rating', '-created_at']
+        ordering = ['-is_sponsored', '-rating', '-created_at']
 
     def __str__(self):
         return f"{self.user.full_name} — {self.profession}"

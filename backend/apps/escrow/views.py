@@ -220,3 +220,47 @@ class UserWalletView(APIView):
             'active_escrows_count': client_vaults.filter(status='funded').count() + worker_vaults.filter(status='funded').count(),
             'transactions': EscrowTransactionSerializer(transactions, many=True).data
         })
+
+
+class PaymentGatewaysStatusView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from .payments import get_gateway_status
+        currency = request.query_params.get('currency', 'USD')
+        return Response(get_gateway_status(currency), status=status.HTTP_200_OK)
+
+
+class WorldwideCheckoutInitView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        from .payments import create_worldwide_checkout
+        try:
+            amount = float(request.data.get('amount') or 0)
+        except (TypeError, ValueError):
+            amount = 0.0
+        if amount <= 0:
+            return Response({'error': 'A valid positive amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        currency = (request.data.get('currency') or 'USD').upper()
+        description = (request.data.get('description') or 'LocalFix Protected Escrow Payment').strip()
+        preferred_gateway = request.data.get('gateway')
+        origin = request.META.get('HTTP_ORIGIN') or request.build_absolute_uri('/').rstrip('/')
+        success_url = request.data.get('success_url') or f'{origin}/profile?tab=wallet&paid=1'
+        cancel_url = request.data.get('cancel_url') or f'{origin}/escrow/fund'
+
+        try:
+            session = create_worldwide_checkout(
+                amount=amount,
+                currency=currency,
+                email=request.user.email,
+                description=description,
+                success_url=success_url,
+                cancel_url=cancel_url,
+                preferred_gateway=preferred_gateway,
+                metadata={'user_id': str(request.user.id), 'description': description},
+            )
+            return Response(session, status=status.HTTP_200_OK)
+        except Exception as exc:
+            return Response({'error': f'Payment gateway error: {exc}'}, status=status.HTTP_502_BAD_GATEWAY)

@@ -45,5 +45,6 @@ class WorkerProfileSerializer(serializers.ModelSerializer):
             'rating', 'review_count', 'completed_jobs',
             'is_verified', 'verification_badge', 'is_online',
             'avg_response_mins', 'specialisms', 'is_available',
+            'is_sponsored', 'sponsored_until',
             'portfolio_items', 'reviews', 'created_at'
         ]

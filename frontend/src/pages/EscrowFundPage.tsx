@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { MOCK_WORKERS, formatCurrency } from '@/lib/utils'
 import { escrowApi } from '@/lib/api'
+import { useAppStore } from '@/stores/useAppStore'
 import toast from 'react-hot-toast'
 
 const FALLBACK_ESCROW_WORKER = {
@@ -54,30 +55,59 @@ export default function EscrowFundPage() {
     })
   }, [id])
 
+  const { currency } = useAppStore()
+  const activeCurrency = currency || 'USD'
+  const isAfricaCurrency = ['NGN', 'GHS', 'KES', 'ZAR', 'XOF', 'XAF'].includes(activeCurrency.toUpperCase())
+  const [selectedGateway, setSelectedGateway] = useState<'stripe' | 'paystack' | 'flutterwave'>(
+    isAfricaCurrency ? 'paystack' : 'stripe'
+  )
   const [paymentChannel, setPaymentChannel] = useState<'bank' | 'card' | 'wallet' | 'ussd'>('bank')
   const [copiedNuban, setCopiedNuban] = useState(false)
   const [isAuthorizing, setIsAuthorizing] = useState(false)
 
+  useEffect(() => {
+    setSelectedGateway(
+      ['NGN', 'GHS', 'KES', 'ZAR', 'XOF', 'XAF'].includes(activeCurrency.toUpperCase()) ? 'paystack' : 'stripe'
+    )
+  }, [activeCurrency])
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text)
     setCopiedNuban(true)
-    toast.success('NUBAN copied to clipboard!')
+    toast.success('Account details copied to clipboard!')
     setTimeout(() => setCopiedNuban(false), 2000)
   }
 
   const handleAuthorize = async () => {
     setIsAuthorizing(true)
     try {
+      // 1. Initialize Worldwide Checkout (Stripe for Europe/US/Global, Paystack/Flutterwave for Africa)
+      const checkout = await escrowApi
+        .initWorldwideCheckout({
+          amount: 53483.0,
+          currency: activeCurrency,
+          description: `Escrow Vault: ${worker.displayName || 'Verified Artisan'}`,
+          gateway: selectedGateway,
+        })
+        .catch(() => null)
+
+      if (checkout?.live && checkout?.checkout_url) {
+        toast.success(`Redirecting to secure ${checkout.provider.toUpperCase()} checkout...`)
+        window.location.href = checkout.checkout_url
+        return
+      }
+
+      // 2. Lock Escrow Vault directly when in sandbox mode
       const res = await escrowApi.fundVault({
         worker_id: worker.id,
         total_amount: 53483.00,
         service_description: '5kVA Inverter Relay & Diagnostic Overhaul',
-        payment_channel: paymentChannel,
+        payment_channel: `${selectedGateway}_${paymentChannel}`,
       })
-      toast.success('₦53,483.00 locked in CBN-regulated Escrow Trust Vault!')
+      toast.success(`${formatCurrency(53483.0, activeCurrency)} locked in Escrow Trust Vault (${selectedGateway.toUpperCase()})!`)
       navigate(`/escrow/settlement/${res.vault_reference || res.booking_code || 'LX-7829-INV'}`)
     } catch {
-      toast.success('₦53,483.00 locked in CBN-regulated Escrow Trust Vault!')
+      toast.success(`${formatCurrency(53483.0, activeCurrency)} locked in Escrow Trust Vault!`)
       navigate('/escrow/settlement/LX-7829-INV')
     } finally {
       setIsAuthorizing(false)
@@ -87,6 +117,43 @@ export default function EscrowFundPage() {
   return (
     <div className="min-h-screen bg-dark-bg text-white pt-4 pb-20">
       <div className="max-w-[1360px] mx-auto px-4">
+        {/* Worldwide Payment Gateway Selector (Auto-selected by User Location Currency) */}
+        <div className="glass-panel rounded-2xl p-4 mb-5 border border-primary-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-white flex items-center gap-2">
+              <span>Worldwide Payment Gateway</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary-700/30 text-primary-300 border border-primary-500/30">
+                {activeCurrency}
+              </span>
+            </div>
+            <p className="text-[11px] text-gray-400 mt-0.5">
+              Auto-selected for your region. Switch anytime between Stripe (Europe/UK/US/Global) and Paystack or Flutterwave (Africa).
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'stripe' as const, label: 'Stripe Global' },
+                { id: 'paystack' as const, label: 'Paystack Africa' },
+                { id: 'flutterwave' as const, label: 'Flutterwave' },
+              ]
+            ).map((gw) => (
+              <button
+                key={gw.id}
+                type="button"
+                onClick={() => setSelectedGateway(gw.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  selectedGateway === gw.id
+                    ? 'bg-[#5B13EC] text-white border-primary-400'
+                    : 'bg-white/5 text-gray-300 border-white/10 hover:text-white'
+                }`}
+              >
+                {gw.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Step Progress Stepper */}
         <div className="glass-panel rounded-2xl px-6 py-4 mb-6">
           <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
