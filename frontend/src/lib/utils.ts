@@ -5,15 +5,113 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatCurrency(amount: number | string, currency = 'USD'): string {
+const COUNTRY_TO_CURRENCY: Record<string, string> = {
+  // Africa
+  ng: 'NGN',
+  ke: 'KES',
+  gh: 'GHS',
+  za: 'ZAR',
+  eg: 'EGP',
+  ma: 'MAD',
+  tz: 'TZS',
+  ug: 'UGX',
+  rw: 'RWF',
+  et: 'ETB',
+  sn: 'XOF',
+  ci: 'XOF',
+  cm: 'XAF',
+  // Europe
+  gb: 'GBP',
+  uk: 'GBP',
+  de: 'EUR',
+  fr: 'EUR',
+  es: 'EUR',
+  it: 'EUR',
+  nl: 'EUR',
+  be: 'EUR',
+  pt: 'EUR',
+  ie: 'EUR',
+  at: 'EUR',
+  fi: 'EUR',
+  gr: 'EUR',
+  sk: 'EUR',
+  si: 'EUR',
+  ee: 'EUR',
+  lv: 'EUR',
+  lt: 'EUR',
+  lu: 'EUR',
+  mt: 'EUR',
+  cy: 'EUR',
+  hr: 'EUR',
+  ch: 'CHF',
+  se: 'SEK',
+  no: 'NOK',
+  dk: 'DKK',
+  pl: 'PLN',
+  // Americas, Middle East & Asia-Pacific
+  us: 'USD',
+  ca: 'CAD',
+  au: 'AUD',
+  nz: 'NZD',
+  ae: 'AED',
+  sa: 'SAR',
+  in: 'INR',
+  br: 'BRL',
+  mx: 'MXN',
+  jp: 'JPY',
+  cn: 'CNY',
+  sg: 'SGD',
+}
+
+export function countryCodeToCurrency(countryCode?: string, countryName?: string): string {
+  const code = (countryCode || '').trim().toLowerCase()
+  if (code && COUNTRY_TO_CURRENCY[code]) return COUNTRY_TO_CURRENCY[code]
+  const name = (countryName || '').trim().toLowerCase()
+  if (name.includes('nigeria')) return 'NGN'
+  if (name.includes('united kingdom') || name.includes('england') || name.includes('scotland')) return 'GBP'
+  if (name.includes('united states') || name.includes('usa')) return 'USD'
+  if (name.includes('canada')) return 'CAD'
+  if (name.includes('australia')) return 'AUD'
+  if (name.includes('kenya')) return 'KES'
+  if (name.includes('ghana')) return 'GHS'
+  if (name.includes('south africa')) return 'ZAR'
+  if (name.includes('germany') || name.includes('france') || name.includes('spain') || name.includes('italy') || name.includes('netherlands') || name.includes('ireland')) return 'EUR'
+  if (name.includes('emirates') || name.includes('dubai')) return 'AED'
+  return 'USD'
+}
+
+function getStoredCurrency(): string {
+  try {
+    const raw = localStorage.getItem('localfix-app')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed?.state?.currency) return parsed.state.currency
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'USD'
+}
+
+export function formatCurrency(amount: number | string, currency?: string): string {
+  const activeCurrency = currency || getStoredCurrency()
   const num = typeof amount === 'string' ? parseFloat(amount) || 0 : (amount || 0)
-  if (currency === 'NGN') {
+  if (activeCurrency === 'NGN') {
     return `₦${num.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
   }
+  if (activeCurrency === 'GHS') {
+    return `GH₵${num.toLocaleString('en-GH', { maximumFractionDigits: 2 })}`
+  }
+  if (activeCurrency === 'KES') {
+    return `KSh ${num.toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
+  }
+  if (activeCurrency === 'ZAR') {
+    return `R${num.toLocaleString('en-ZA', { maximumFractionDigits: 2 })}`
+  }
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(num)
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: activeCurrency }).format(num)
   } catch {
-    return `${currency} ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    return `${activeCurrency} ${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
 }
 

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import ScrollReveal, { ScrollRevealItem } from '@/components/ui/ScrollReveal'
+import { useAppStore } from '@/stores/useAppStore'
 import {
   Mail,
   Phone,
@@ -56,9 +57,10 @@ const FAQS: FaqItem[] = [
 ]
 
 export default function ContactPage() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  const { user, isAuthenticated } = useAppStore()
+  const [name, setName] = useState(user ? `${user.firstName} ${user.lastName}`.trim() : '')
+  const [email, setEmail] = useState(user?.email || '')
+  const [phone, setPhone] = useState(user?.phone || '')
   const [department, setDepartment] = useState('general')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
@@ -67,7 +69,20 @@ export default function ContactPage() {
   const [isUploading, setIsUploading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submittedTicket, setSubmittedTicket] = useState<{ number: string; created_at: string } | null>(null)
+  const [myTickets, setMyTickets] = useState<any[]>([])
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0)
+
+  // Auto-fill logged-in user details and load real submitted tickets
+  useEffect(() => {
+    if (user) {
+      setName((prev) => prev || `${user.firstName} ${user.lastName}`.trim())
+      setEmail((prev) => prev || user.email || '')
+      setPhone((prev) => prev || user.phone || '')
+    }
+    if (isAuthenticated) {
+      authApi.getContactInquiries().then((list) => setMyTickets(list)).catch(() => {})
+    }
+  }, [user, isAuthenticated])
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -117,6 +132,9 @@ export default function ContactPage() {
         number: res.ticket_number || `LF-TICK-${Math.floor(100000 + Math.random() * 900000)}`,
         created_at: new Date().toISOString(),
       })
+      if (isAuthenticated) {
+        authApi.getContactInquiries().then((list) => setMyTickets(list)).catch(() => {})
+      }
     } catch (err: any) {
       toast.dismiss(t)
       const errMsg = err.response?.data?.error || err.message || 'Submission failed. Please try again.'
@@ -247,8 +265,8 @@ export default function ContactPage() {
               <div className="text-xs font-bold text-amber-300 uppercase tracking-wider">Direct Email</div>
               <h3 className="text-base font-bold text-white mt-0.5">Official Mailboxes</h3>
               <p className="text-xs text-gray-400 mt-1">
-                Support: <span className="text-white">support@localfix.ng</span><br />
-                Escrow: <span className="text-white">escrow@localfix.ng</span>
+                Support: <a href="mailto:support@localfix.ng" className="text-white hover:underline">support@localfix.ng</a><br />
+                Escrow: <a href="mailto:escrow@localfix.ng" className="text-white hover:underline">escrow@localfix.ng</a>
               </p>
             </div>
             <div className="text-[11px] text-gray-400 pt-1">
@@ -449,6 +467,31 @@ export default function ContactPage() {
                   </button>
                 </div>
               </form>
+            )}
+
+            {/* User's Real Submitted Support Tickets */}
+            {myTickets.length > 0 && (
+              <div className="pt-4 border-t border-white/10 space-y-2.5">
+                <h3 className="text-xs font-bold text-gray-300 uppercase tracking-wider">
+                  Your Recent Support Tickets ({myTickets.length})
+                </h3>
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {myTickets.slice(0, 5).map((t) => (
+                    <div
+                      key={t.id || t.ticket_number}
+                      className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-white truncate">{t.subject}</div>
+                        <div className="text-[11px] text-gray-400 truncate">{t.ticket_number} · {t.department}</div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300 flex-shrink-0">
+                        {t.status || 'open'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </ScrollReveal>
 

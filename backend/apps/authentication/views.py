@@ -352,13 +352,37 @@ class GoogleAuthView(APIView):
 class ContactInquiryView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    def get(self, request):
+        if not request.user or not request.user.is_authenticated:
+            return Response([], status=status.HTTP_200_OK)
+        qs = (
+            ContactInquiry.objects.all()
+            if request.user.is_staff
+            else ContactInquiry.objects.filter(email__iexact=request.user.email)
+        )
+        data = [
+            {
+                'id': str(t.id),
+                'ticket_number': t.ticket_number,
+                'name': t.name,
+                'email': t.email,
+                'department': t.department,
+                'subject': t.subject,
+                'message': t.message,
+                'status': t.status,
+                'created_at': t.created_at,
+            }
+            for t in qs.order_by('-created_at')[:20]
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
     def post(self, request):
-        name = request.data.get('name', '').strip()
-        email = request.data.get('email', '').strip()
-        phone = request.data.get('phone', '').strip()
+        name = (request.data.get('name') or '').strip()
+        email = (request.data.get('email') or '').strip()
+        phone = (request.data.get('phone') or '').strip()
         department = request.data.get('department', 'general')
-        subject = request.data.get('subject', '').strip()
-        message = request.data.get('message', '').strip()
+        subject = (request.data.get('subject') or '').strip()
+        message = (request.data.get('message') or '').strip()
         attachment_url = request.data.get('attachment_url')
 
         if not name or not email or not message:
@@ -391,6 +415,19 @@ class ContactInquiryView(APIView):
                 )
             except Exception:
                 pass
+
+        # Alert admin/staff users about the new contact inquiry
+        try:
+            for admin_u in User.objects.filter(is_staff=True):
+                Notification.objects.create(
+                    user=admin_u,
+                    title=f"New Contact Ticket: {ticket_number}",
+                    body=f"{name} ({email}) — {inquiry.subject}",
+                    notification_type='system',
+                    action_url='/contact'
+                )
+        except Exception:
+            pass
 
         return Response({
             'message': 'Your inquiry has been successfully submitted! A LocalFix support specialist will respond within 15 minutes.',

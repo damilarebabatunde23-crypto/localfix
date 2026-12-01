@@ -151,6 +151,10 @@ export const authApi = {
     const res = await api.post('/auth/google/', data)
     return res.data // { user, tokens: { access, refresh }, is_new_user, message }
   },
+  getContactInquiries: async () => {
+    const res = await api.get('/auth/contact/')
+    return Array.isArray(res.data) ? res.data : (res.data?.results || [])
+  },
   submitContactInquiry: async (data: {
     name: string
     email: string

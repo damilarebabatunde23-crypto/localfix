@@ -289,9 +289,12 @@ export default function Navbar() {
                 <option value="EUR" className="bg-[#1E1636] text-white">€ EUR</option>
                 <option value="GBP" className="bg-[#1E1636] text-white">£ GBP</option>
                 <option value="NGN" className="bg-[#1E1636] text-white">₦ NGN</option>
+                <option value="GHS" className="bg-[#1E1636] text-white">GH₵ GHS</option>
+                <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
+                <option value="ZAR" className="bg-[#1E1636] text-white">R ZAR</option>
                 <option value="CAD" className="bg-[#1E1636] text-white">$ CAD</option>
                 <option value="AUD" className="bg-[#1E1636] text-white">$ AUD</option>
-                <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
+                <option value="AED" className="bg-[#1E1636] text-white">AED</option>
               </select>
             </div>
 

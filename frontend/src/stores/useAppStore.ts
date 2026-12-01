@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Theme, User } from '@/types'
+import { countryCodeToCurrency } from '@/lib/utils'
 
 interface AppState {
   // Theme
@@ -96,11 +97,14 @@ export const useAppStore = create<AppState>()(
               const city = data.city || ''
               const region = data.region || ''
               const country = data.country_name || ''
+              const countryCode = data.country_code || ''
               const detectedName = [city, region, country].filter(Boolean).join(', ')
+              const detectedCurrency = data.currency || countryCodeToCurrency(countryCode, country)
 
               set({
                 userLocation: { lat, lng },
                 locationName: detectedName || 'Lagos, Nigeria',
+                currency: detectedCurrency,
                 hasLocationSet: true,
                 isDeviceGps: false,
                 gpsAccuracy: 1000,
@@ -164,9 +168,10 @@ export const useAppStore = create<AppState>()(
               const lng = position.coords.longitude
               const accuracy = Math.round(position.coords.accuracy || 10)
               let name = `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`
+              let detectedCurrency: string | null = null
 
               try {
-                // Free OpenStreetMap reverse geocoding to exact street
+                // Free OpenStreetMap reverse geocoding to exact street & country
                 const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, {
                   headers: { 'Accept-Language': 'en' },
                 })
@@ -178,6 +183,8 @@ export const useAppStore = create<AppState>()(
                   const city = data.address?.city || data.address?.town || data.address?.county || data.address?.municipality || ''
                   const state = data.address?.state || ''
                   const country = data.address?.country || ''
+                  const countryCode = data.address?.country_code || ''
+                  detectedCurrency = countryCodeToCurrency(countryCode, country)
 
                   const streetPart = road ? (houseNumber ? `${houseNumber} ${road}` : road) : ''
                   const areaPart = suburb || city || state || ''
@@ -200,6 +207,7 @@ export const useAppStore = create<AppState>()(
               set({
                 userLocation: { lat, lng },
                 locationName: name,
+                ...(detectedCurrency ? { currency: detectedCurrency } : {}),
                 hasLocationSet: true,
                 isDeviceGps: true,
                 gpsAccuracy: accuracy,
