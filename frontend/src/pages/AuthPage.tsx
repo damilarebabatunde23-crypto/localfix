@@ -131,6 +131,15 @@ export default function AuthPage() {
   // Determine initial mode from URL
   const initialMode: AuthMode = location.pathname === '/register' ? 'register' : 'login'
   const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [hasChosenRegisterRole, setHasChosenRegisterRole] = useState(false)
+  const [showRoleChooserModal, setShowRoleChooserModal] = useState(initialMode === 'register')
+
+  // Automatically pop up Artisan vs Client chooser whenever user switches to Register mode
+  useEffect(() => {
+    if (mode === 'register' && !hasChosenRegisterRole) {
+      setShowRoleChooserModal(true)
+    }
+  }, [mode, hasChosenRegisterRole])
 
   // Shared form state
   const [identifier, setIdentifier] = useState('')
@@ -1686,6 +1695,83 @@ export default function AuthPage() {
               {/* Google Security & Privacy Notice */}
               <div className="text-[10px] text-gray-500 pt-2 border-t border-white/10 leading-relaxed text-center">
                 To continue, Google will share your name, email address, language preference, and profile picture with LocalFix. See LocalFix's Privacy Policy and Terms of Service.
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Artisan vs Client Role Chooser Popup when Registering */}
+      <AnimatePresence>
+        {showRoleChooserModal && mode === 'register' && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16 }}
+              className="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 border border-primary-500/40 shadow-2xl space-y-5"
+              style={{ background: '#1A1330' }}
+            >
+              <div className="text-center space-y-1.5">
+                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-700/30 text-primary-300 border border-primary-500/35">
+                  Create LocalFix Account
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  Choose How You Want to Register
+                </h2>
+                <p className="text-xs text-gray-400">
+                  Select whether you are registering as a Client hiring services or as an Artisan offering your trade.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType('customer')
+                    setHasChosenRegisterRole(true)
+                    setShowRoleChooserModal(false)
+                  }}
+                  className="p-5 rounded-2xl border border-white/15 hover:border-primary-400 bg-white/5 hover:bg-primary-700/25 text-left transition-all cursor-pointer group space-y-2.5"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-primary-700/30 border border-primary-500/40 flex items-center justify-center text-primary-300 group-hover:scale-105 transition-transform">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-black text-white">Register as Client</div>
+                    <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                      Find &amp; hire vetted artisans nearby, track live GPS arrival, and pay safely with Escrow.
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold text-primary-300 flex items-center gap-1 pt-1">
+                    <span>Continue as Client</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType('worker')
+                    setHasChosenRegisterRole(true)
+                    setShowRoleChooserModal(false)
+                  }}
+                  className="p-5 rounded-2xl border border-primary-500/40 hover:border-emerald-400 bg-primary-700/15 hover:bg-emerald-600/20 text-left transition-all cursor-pointer group space-y-2.5"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform">
+                    <Briefcase className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-black text-white">Register as Artisan</div>
+                    <p className="text-[11px] text-gray-300 mt-1 leading-relaxed">
+                      Enter your own profession worldwide, get hired by clients, and receive guaranteed payouts.
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold text-emerald-300 flex items-center gap-1 pt-1">
+                    <span>Continue as Artisan</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </button>
               </div>
             </motion.div>
           </div>

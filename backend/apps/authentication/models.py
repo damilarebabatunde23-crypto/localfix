@@ -63,6 +63,10 @@ class User(AbstractUser):
         choices=VERIFICATION_STATUS_CHOICES,
         default='unverified',
     )
+    verification_submitted_at = models.DateTimeField(null=True, blank=True)
+    verification_review_deadline = models.DateTimeField(null=True, blank=True)
+    verification_ai_score = models.PositiveSmallIntegerField(default=0)
+    verification_ai_notes = models.TextField(blank=True, default='')
     
     # Tier / Resident Profile
     tier = models.CharField(max_length=50, default='Tier 3 Gold Resident')

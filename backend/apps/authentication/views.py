@@ -54,6 +54,11 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
+        try:
+            from .moderation import auto_finalize_verification_if_due
+            auto_finalize_verification_if_due(instance)
+        except Exception:
+            pass
         serializer = UserSerializer(instance)
         return Response(serializer.data)
 
@@ -441,11 +446,17 @@ class ContactInquiryView(APIView):
 class SubmitVerificationView(APIView):
     """
     Requires users (artisans & clients) to submit their Country, Government ID Type,
-    ID Number, Phone, Address, and ID Document Photo before their account can be verified.
+    ID Number, Phone, Address, ID Document Photo, and Selfie Photo.
+    Runs backend AI identity check; if valid, places the account in a 7-day verification
+    review window (auto-verified within 7 days or earlier upon Admin approval).
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .moderation import run_ai_identity_check
+
         user = request.user
         country = (request.data.get('country') or '').strip()
         id_type = (request.data.get('id_type') or '').strip()
@@ -455,18 +466,20 @@ class SubmitVerificationView(APIView):
         id_document_url = (request.data.get('id_document_url') or '').strip()
         selfie_url = (request.data.get('selfie_url') or '').strip()
 
-        if not country:
-            return Response({'error': 'Please select or enter your country.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not id_type:
-            return Response({'error': 'Please select your government ID type.'}, status=status.HTTP_400_BAD_REQUEST)
-        if len(id_number) < 5:
-            return Response({'error': 'Please enter a valid government ID number (at least 5 characters).'}, status=status.HTTP_400_BAD_REQUEST)
-        if not phone or len(phone) < 7:
-            return Response({'error': 'A valid phone number is required for verification.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not address or len(address) < 4:
-            return Response({'error': 'Please enter your current residential or workshop address.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not id_document_url:
-            return Response({'error': 'Please upload a clear photo of your government-issued ID.'}, status=status.HTTP_400_BAD_REQUEST)
+        passed, ai_score, ai_notes = run_ai_identity_check(
+            country=country,
+            id_type=id_type,
+            id_number=id_number,
+            phone=phone,
+            address=address,
+            id_document_url=id_document_url,
+            selfie_url=selfie_url,
+        )
+        if not passed:
+            return Response({'error': ai_notes, 'ai_score': ai_score}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        deadline = now + timedelta(days=7)
 
         user.country = country
         user.id_type = id_type
@@ -474,11 +487,14 @@ class SubmitVerificationView(APIView):
         user.phone = phone
         user.location_name = address
         user.id_document_url = id_document_url
-        if selfie_url:
-            user.selfie_url = selfie_url
+        user.selfie_url = selfie_url
         if id_type.lower() == 'nin':
             user.nin_number = id_number[:15]
         user.verification_status = 'pending'
+        user.verification_submitted_at = now
+        user.verification_review_deadline = deadline
+        user.verification_ai_score = ai_score
+        user.verification_ai_notes = ai_notes
         user.is_verified = False
         user.save()
 
@@ -495,16 +511,19 @@ class SubmitVerificationView(APIView):
         try:
             Notification.objects.create(
                 user=user,
-                title='Identity Verification Submitted',
-                body=f'Your {id_type.upper()} ({country}) has been received and is under admin review.',
+                title='AI Verification Check Passed (Up to 7 Days)',
+                body=(
+                    f'Your {id_type.upper()} ({country}) and selfie passed our backend AI check ({ai_score}/100). '
+                    f'Your profile will be fully verified within 7 days (by {deadline.strftime("%b %d, %Y")}).'
+                ),
                 notification_type='security',
                 action_url='/profile',
             )
             for admin_u in User.objects.filter(is_staff=True):
                 Notification.objects.create(
                     user=admin_u,
-                    title=f'ID Verification Pending: {user.full_name}',
-                    body=f'{user.email} submitted {id_type.upper()} from {country}. Review in Admin.',
+                    title=f'ID Verification Ready (AI {ai_score}/100): {user.full_name}',
+                    body=f'{user.email} submitted {id_type.upper()} ({country}) + selfie. Auto-verifies by {deadline.strftime("%b %d, %Y")} unless rejected.',
                     notification_type='security',
                     action_url='/profile',
                 )
@@ -513,7 +532,9 @@ class SubmitVerificationView(APIView):
 
         return Response(
             {
-                'message': 'Verification details submitted! Your account is now under review and will be verified once approved.',
+                'message': f'AI check passed ({ai_score}/100)! Your profile will be verified within 7 days (by {deadline.strftime("%b %d, %Y")}).',
+                'ai_score': ai_score,
+                'review_deadline': deadline.isoformat(),
                 'user': UserSerializer(user).data,
             },
             status=status.HTTP_200_OK,

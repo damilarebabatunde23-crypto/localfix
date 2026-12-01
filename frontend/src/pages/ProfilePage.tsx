@@ -120,6 +120,10 @@ export default function ProfilePage() {
       toast.error('Please upload a clear photo of your government-issued ID.')
       return
     }
+    if (!verifyForm.selfieUrl) {
+      toast.error('Please upload a selfie photo holding your ID for AI verification.')
+      return
+    }
     setIsSubmittingVerify(true)
     try {
       const res = await authApi.submitVerification({
@@ -610,7 +614,12 @@ export default function ProfilePage() {
                   ) : user.verificationStatus === 'pending' ? (
                     <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>ID Verification Pending Review</span>
+                      <span>
+                        AI Checked · Verifying within 7 days
+                        {user.verificationReviewDeadline
+                          ? ` (by ${new Date(user.verificationReviewDeadline).toLocaleDateString()})`
+                          : ''}
+                      </span>
                     </span>
                   ) : (
                     <button
@@ -2610,9 +2619,10 @@ export default function ProfilePage() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 border border-primary-500/30 text-white space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+              className="glass-panel max-w-lg w-full rounded-3xl border border-primary-500/30 text-white shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden"
+              style={{ background: '#1A1330' }}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-white/10 flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-primary-700/40 text-primary-300 flex items-center justify-center">
                     <User className="w-4 h-4" />
@@ -2623,14 +2633,16 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                  className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-4">
+              <form onSubmit={handleSaveProfile} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
                 {/* Profile Picture Upload Section */}
                 <div>
                   <label className="block text-xs font-bold text-gray-300 mb-2">Profile Picture</label>
@@ -2861,19 +2873,24 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex items-center gap-3 pt-3 border-t border-white/10">
+                </div>
+
+                {/* Sticky Action Buttons — always clearly visible */}
+                <div
+                  className="flex items-center gap-3 px-6 py-4 border-t border-white/15 flex-shrink-0"
+                  style={{ background: '#140E26' }}
+                >
                   <button
                     type="button"
                     onClick={() => setIsEditModalOpen(false)}
-                    className="flex-1 py-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-gray-300 transition-colors"
+                    className="flex-1 py-3 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-3 rounded-xl text-xs font-bold text-white shadow-glow flex items-center justify-center gap-1.5 transition-all"
-                    style={{ background: '#5B13EC' }}
+                    className="on-brand flex-1 py-3 rounded-xl text-sm font-black text-white shadow-lg flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                    style={{ background: '#5B13EC', color: '#FFFFFF', boxShadow: '0 6px 20px rgba(91,19,236,0.55)' }}
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
@@ -2902,8 +2919,10 @@ export default function ProfilePage() {
                     <ShieldCheck className="w-5 h-5 text-primary-400" />
                   </div>
                   <div>
-                    <h2 className="text-base font-black text-white">Country ID Verification</h2>
-                    <p className="text-[11px] text-gray-400">Required before your account receives a Verified badge</p>
+                    <h2 className="text-base font-black text-white">Country ID &amp; AI Verification</h2>
+                    <p className="text-[11px] text-gray-400">
+                      Upload your ID photo &amp; selfie. Once our backend AI checks your info, you will be verified within 7 days.
+                    </p>
                   </div>
                 </div>
                 <button
@@ -3020,16 +3039,23 @@ export default function ProfilePage() {
                       onChange={(e) => handleUploadIdDocument(e, 'idDocumentUrl')}
                     />
                   </label>
+                  {verifyForm.idDocumentUrl && (
+                    <img
+                      src={verifyForm.idDocumentUrl}
+                      alt="Uploaded ID preview"
+                      className="mt-2 w-full max-h-36 object-cover rounded-xl border border-emerald-500/40"
+                    />
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-gray-300 mb-1">
-                    Selfie Holding Your ID (Optional, speeds up approval)
+                    Selfie Photo Holding Your ID *
                   </label>
-                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-white/20 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-gray-300 transition-colors">
+                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-primary-500/40 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-gray-200 transition-colors">
                     <Camera className="w-4 h-4 text-emerald-400" />
                     <span>
-                      {verifyForm.selfieUrl ? '✓ Selfie Uploaded (click to replace)' : 'Upload Selfie Photo'}
+                      {verifyForm.selfieUrl ? '✓ Selfie Uploaded (click to replace)' : 'Upload Selfie Photo Holding ID'}
                     </span>
                     <input
                       type="file"
@@ -3039,6 +3065,13 @@ export default function ProfilePage() {
                       onChange={(e) => handleUploadIdDocument(e, 'selfieUrl')}
                     />
                   </label>
+                  {verifyForm.selfieUrl && (
+                    <img
+                      src={verifyForm.selfieUrl}
+                      alt="Uploaded selfie preview"
+                      className="mt-2 w-full max-h-36 object-cover rounded-xl border border-emerald-500/40"
+                    />
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 pt-2 border-t border-white/10">

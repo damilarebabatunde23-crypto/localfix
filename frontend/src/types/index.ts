@@ -28,6 +28,9 @@ export interface User {
   idDocumentUrl?: string
   selfieUrl?: string
   verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected'
+  verificationReviewDeadline?: string
+  verificationAiScore?: number
+  verificationAiNotes?: string
   isPostingBlocked?: boolean
   postingBlockDaysLeft?: number
   postingBlockReason?: string

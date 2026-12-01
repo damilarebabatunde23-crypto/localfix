@@ -17,6 +17,8 @@ class UserSerializer(serializers.ModelSerializer):
             'role', 'avatar', 'avatar_url', 'location_name',
             'latitude', 'longitude', 'is_verified', 'nin_verified',
             'country', 'id_type', 'id_number', 'id_document_url', 'selfie_url', 'verification_status',
+            'verification_submitted_at', 'verification_review_deadline',
+            'verification_ai_score', 'verification_ai_notes',
             'tier', 'bio', 'languages', 'worker_profile_id', 'profession',
             'posting_blocked_until', 'posting_block_reason',
             'is_posting_blocked', 'posting_block_days_left',
