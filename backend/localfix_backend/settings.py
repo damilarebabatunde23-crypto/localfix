@@ -82,12 +82,16 @@ WSGI_APPLICATION = 'localfix_backend.wsgi.application'
 ASGI_APPLICATION = 'localfix_backend.asgi.application'
 
 # Database
-# Production: set DATABASE_URL (Postgres, e.g. Neon) so users, profiles and chats
-# survive every redeploy. Without it, SQLite is used for local development only.
+# Production: set DATABASE_URL (Postgres, e.g. Render Postgres or Neon) so users,
+# profiles, chats, bookings, and posts survive every redeploy.
+# Optionally set SQLITE_PATH (e.g. /var/data/db.sqlite3 on a persistent disk).
+SQLITE_DB_PATH = Path(os.environ.get('SQLITE_PATH', str(BASE_DIR / 'db.sqlite3')))
+SQLITE_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': SQLITE_DB_PATH,
     }
 }
 
@@ -141,7 +145,8 @@ if FRONTEND_DIST_DIR.exists():
 WHITENOISE_ROOT = str(FRONTEND_DIST_DIR) if FRONTEND_DIST_DIR.exists() else None
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media')))
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

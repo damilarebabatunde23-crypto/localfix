@@ -13,6 +13,11 @@ cd backend
 pip install -r requirements.txt
 
 echo "🗄️ [3/3] Running database migrations and collecting static files..."
+if [ -n "${DATABASE_URL:-}" ]; then
+  echo "✅ Persistent PostgreSQL DATABASE_URL detected — all user data is preserved across deploys."
+else
+  echo "⚠️  WARNING: DATABASE_URL is NOT set! Falling back to local SQLite (ephemeral on Render unless a persistent disk or PostgreSQL DATABASE_URL is attached)."
+fi
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput --clear
 
