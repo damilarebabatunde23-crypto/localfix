@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -15,6 +15,8 @@ import {
   MapPin,
   Car,
   Bike,
+  Footprints,
+  Users,
   Wrench,
   Layers,
   Locate,
@@ -26,9 +28,52 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useChatStore } from '@/stores/useChatStore'
+import { useAppStore } from '@/stores/useAppStore'
 import { formatDistance, calculateDistanceKm } from '@/lib/utils'
 import { bookingsApi } from '@/lib/api'
 import toast from 'react-hot-toast'
+
+export type TransportMode = 'car' | 'bike' | 'leg'
+
+export interface CommunityMember {
+  id: string
+  name: string
+  profession: string
+  avatar: string
+  lat: number
+  lng: number
+  phone?: string
+  rating?: number
+  isOnline?: boolean
+}
+
+export const TRANSPORT_CONFIG: Record<
+  TransportMode,
+  { label: string; emoji: string; osrmProfile: string; avgSpeedKmh: number; routeColor: string }
+> = {
+  car: { label: 'Car', emoji: '🚗', osrmProfile: 'driving', avgSpeedKmh: 38, routeColor: '#10B981' },
+  bike: { label: 'Bike', emoji: '🏍️', osrmProfile: 'cycling', avgSpeedKmh: 18, routeColor: '#F59E0B' },
+  leg: { label: 'Leg (Walk)', emoji: '🚶', osrmProfile: 'foot', avgSpeedKmh: 5, routeColor: '#3B82F6' },
+}
+
+export function formatEtaDuration(totalMins: number): string {
+  if (!Number.isFinite(totalMins) || totalMins <= 0) return 'Arriving now'
+  const rounded = Math.max(1, Math.round(totalMins))
+  if (rounded < 60) {
+    return `${rounded} ${rounded === 1 ? 'min' : 'mins'}`
+  }
+  const hrs = Math.floor(rounded / 60)
+  const mins = rounded % 60
+  const hrLabel = `${hrs} ${hrs === 1 ? 'hr' : 'hrs'}`
+  if (mins === 0) return hrLabel
+  return `${hrLabel} ${mins} ${mins === 1 ? 'min' : 'mins'}`
+}
+
+export function estimateEtaMins(distanceKm: number, mode: TransportMode): number {
+  if (!distanceKm || distanceKm <= 0.05) return 0
+  const speed = TRANSPORT_CONFIG[mode].avgSpeedKmh
+  return Math.max(1, Math.round((distanceKm / speed) * 60))
+}
 
 interface LiveDispatchTrackerProps {
   bookingCode: string
@@ -42,7 +87,10 @@ interface LiveDispatchTrackerProps {
   customerLng?: number
   initialArtisanLat?: number
   initialArtisanLng?: number
+  initialTransportMode?: TransportMode
   isWorkerMode?: boolean
+  communityUsers?: CommunityMember[]
+  onSelectCommunityUser?: (member: CommunityMember) => void
 }
 
 type MapLayerType = 'satellite' | 'streets' | 'dark'
@@ -112,15 +160,24 @@ export default function LiveDispatchTracker({
   customerLng = 3.3575,
   initialArtisanLat = 6.612,
   initialArtisanLng = 3.345,
+  initialTransportMode = 'car',
   isWorkerMode = false,
+  communityUsers = [],
+  onSelectCommunityUser,
 }: LiveDispatchTrackerProps) {
   // Map Layer selection: satellite (real photo) vs streets vs dark radar
   const [mapLayer, setMapLayer] = useState<MapLayerType>('satellite')
+  const [transportMode, setTransportMode] = useState<TransportMode>(initialTransportMode)
+  const [showCommunity, setShowCommunity] = useState(true)
   const [isFollowingVehicle, setIsFollowingVehicle] = useState(true)
-  const [isMuted, setIsMuted] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  // Real road route geometry from OSRM driving engine
+  // Live moving client location (NO permanent location — updates wherever client goes)
+  const [liveCustomerLat, setLiveCustomerLat] = useState(customerLat)
+  const [liveCustomerLng, setLiveCustomerLng] = useState(customerLng)
+  const [isClientGpsLocked, setIsClientGpsLocked] = useState(false)
+
+  // Real road route geometry from OSRM engine (car / bike / leg)
   const [roadCoordinates, setRoadCoordinates] = useState<[number, number][]>([])
   const [routeSteps, setRouteSteps] = useState<string[]>([])
   const [currentStepText, setCurrentStepText] = useState('Navigating along route')
@@ -131,43 +188,150 @@ export default function LiveDispatchTracker({
   const [currentLat, setCurrentLat] = useState(initialArtisanLat)
   const [currentLng, setCurrentLng] = useState(initialArtisanLng)
   const [headingDeg, setHeadingDeg] = useState(0)
-  const [speedKmh, setSpeedKmh] = useState(38)
+  const [speedKmh, setSpeedKmh] = useState(TRANSPORT_CONFIG[initialTransportMode].avgSpeedKmh)
   const [etaMins, setEtaMins] = useState(12)
   const [transitStatus, setTransitStatus] = useState<'dispatched' | 'en_route' | 'arriving' | 'arrived'>('en_route')
 
   // Real device phone GPS streaming state
   const [isLivePhoneGpsActive, setIsLivePhoneGpsActive] = useState(false)
   const watchIdRef = useRef<number | null>(null)
+  const clientWatchIdRef = useRef<number | null>(null)
 
-  // 1. Fetch real road geometry from OpenStreetMap / OSRM Driving Engine
+  // Sync if props change (e.g. initial GPS lock arrives or artisan selection changes)
+  useEffect(() => {
+    setLiveCustomerLat(customerLat)
+    setLiveCustomerLng(customerLng)
+  }, [customerLat, customerLng])
+
+  useEffect(() => {
+    setCurrentLat(initialArtisanLat)
+    setCurrentLng(initialArtisanLng)
+    setCurrentWaypointIndex(0)
+  }, [initialArtisanLat, initialArtisanLng])
+
+  useEffect(() => {
+    if (initialTransportMode) setTransportMode(initialTransportMode)
+  }, [initialTransportMode])
+
+  const handleSelectTransportMode = (mode: TransportMode) => {
+    setTransportMode(mode)
+    const cfg = TRANSPORT_CONFIG[mode]
+    setSpeedKmh(cfg.avgSpeedKmh)
+    const dist = calculateDistanceKm(currentLat, currentLng, liveCustomerLat, liveCustomerLng)
+    setEtaMins(estimateEtaMins(dist, mode))
+    setCurrentStepText(
+      mode === 'car'
+        ? 'Tracking live Car route'
+        : mode === 'bike'
+        ? 'Tracking live Bike route'
+        : 'Tracking live Walking (Leg) route'
+    )
+    if (bookingCode && bookingCode !== 'LX-PENDING' && bookingCode !== 'DISPATCH') {
+      bookingsApi
+        .updateLiveLocation(bookingCode, {
+          latitude: currentLat,
+          longitude: currentLng,
+          transport_mode: mode,
+          speed: cfg.avgSpeedKmh,
+          heading: headingDeg,
+          transit_status: transitStatus === 'arrived' ? 'arrived' : 'en_route',
+        })
+        .catch(() => {})
+    }
+    toast.success(
+      isWorkerMode
+        ? `Transport set to ${cfg.label} ${cfg.emoji}`
+        : `Tracking artisan via ${cfg.label} ${cfg.emoji}`
+    )
+  }
+
+  // 0. Continuous Client Live GPS Watch (no permanent location — tracks client wherever they move)
+  useEffect(() => {
+    if (isWorkerMode || !navigator.geolocation) return
+
+    const id = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setLiveCustomerLat(lat)
+        setLiveCustomerLng(lng)
+        setIsClientGpsLocked(true)
+        useAppStore.getState().setUserLocation({ lat, lng }, useAppStore.getState().locationName || 'Live GPS Location')
+
+        if (bookingCode && bookingCode !== 'LX-PENDING' && bookingCode !== 'DISPATCH') {
+          bookingsApi
+            .updateLiveLocation(bookingCode, {
+              client_latitude: lat,
+              client_longitude: lng,
+            })
+            .catch(() => {})
+        }
+      },
+      () => {
+        // Silent fallback if browser denies geolocation
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+    )
+    clientWatchIdRef.current = id
+
+    return () => {
+      if (clientWatchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(clientWatchIdRef.current)
+        clientWatchIdRef.current = null
+      }
+    }
+  }, [isWorkerMode, bookingCode])
+
+  // 0b. Client View: Poll backend every 5s for artisan's real live GPS & transport_mode
+  useEffect(() => {
+    if (isWorkerMode || !bookingCode || bookingCode === 'DISPATCH' || bookingCode === 'LX-PENDING') return
+    const poll = setInterval(async () => {
+      try {
+        const data = await bookingsApi.getBookingDetail(bookingCode)
+        if (data?.worker_current_latitude && data?.worker_current_longitude) {
+          setCurrentLat(Number(data.worker_current_latitude))
+          setCurrentLng(Number(data.worker_current_longitude))
+        }
+        if (data?.transport_mode && ['car', 'bike', 'leg'].includes(data.transport_mode)) {
+          setTransportMode(data.transport_mode)
+        }
+      } catch {
+        // ignore transient errors
+      }
+    }, 5000)
+    return () => clearInterval(poll)
+  }, [isWorkerMode, bookingCode])
+
+  // 1. Fetch real route geometry from OSRM for the selected transport mode (Car / Bike / Leg)
   useEffect(() => {
     let isMounted = true
+    const cfg = TRANSPORT_CONFIG[transportMode]
 
     async function fetchRealRoadRoute() {
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${initialArtisanLng},${initialArtisanLat};${customerLng},${customerLat}?overview=full&geometries=geojson&steps=true`
+        const url = `https://router.project-osrm.org/route/v1/${cfg.osrmProfile}/${initialArtisanLng},${initialArtisanLat};${liveCustomerLng},${liveCustomerLat}?overview=full&geometries=geojson&steps=true`
         const res = await fetch(url)
         if (res.ok) {
           const data = await res.json()
           if (data.routes && data.routes.length > 0 && isMounted) {
             const route = data.routes[0]
             const coords: [number, number][] = route.geometry.coordinates.map(
-              (c: [number, number]) => [c[1], c[0]] // convert [lng, lat] to [lat, lng]
+              (c: [number, number]) => [c[1], c[0]]
             )
 
             setRoadCoordinates(coords)
-            const distance = (route.distance / 1000).toFixed(1)
-            setTotalRoadDistanceKm(parseFloat(distance))
-            setEtaMins(Math.max(1, Math.round(route.duration / 60)))
+            const distKm = parseFloat((route.distance / 1000).toFixed(2))
+            setTotalRoadDistanceKm(distKm)
+            setEtaMins(estimateEtaMins(distKm, transportMode))
 
-            // Extract real street step names
             if (route.legs && route.legs[0]?.steps) {
               const steps = route.legs[0].steps
                 .map((s: any) => s.name || s.maneuver?.type)
                 .filter(Boolean)
               if (steps.length > 0) {
                 setRouteSteps(steps)
-                setCurrentStepText(`Driving on ${steps[0] || 'designated highway'}`)
+                const verb = transportMode === 'car' ? 'Driving' : transportMode === 'bike' ? 'Riding' : 'Walking'
+                setCurrentStepText(`${verb} via ${steps[0] || 'nearest route'}`)
               }
             }
             return
@@ -177,17 +341,19 @@ export default function LiveDispatchTracker({
         // fallback to smooth interpolation if offline
       }
 
-      // Fallback: Generate high-density interpolated road path
       if (isMounted) {
         const fallback: [number, number][] = []
         const steps = 30
         for (let i = 0; i <= steps; i++) {
           const r = i / steps
-          const lat = initialArtisanLat + (customerLat - initialArtisanLat) * r
-          const lng = initialArtisanLng + (customerLng - initialArtisanLng) * r
+          const lat = initialArtisanLat + (liveCustomerLat - initialArtisanLat) * r
+          const lng = initialArtisanLng + (liveCustomerLng - initialArtisanLng) * r
           fallback.push([lat, lng])
         }
         setRoadCoordinates(fallback)
+        const distKm = calculateDistanceKm(initialArtisanLat, initialArtisanLng, liveCustomerLat, liveCustomerLng)
+        setTotalRoadDistanceKm(distKm)
+        setEtaMins(estimateEtaMins(distKm, transportMode))
       }
     }
 
@@ -195,7 +361,7 @@ export default function LiveDispatchTracker({
     return () => {
       isMounted = false
     }
-  }, [initialArtisanLat, initialArtisanLng, customerLat, customerLng])
+  }, [initialArtisanLat, initialArtisanLng, liveCustomerLat, liveCustomerLng, transportMode])
 
   // 2. Real-time Uber-Style movement along the real road network
   useEffect(() => {
@@ -241,15 +407,18 @@ export default function LiveDispatchTracker({
           }
         }
 
-        setEtaMins(Math.max(1, Math.round((1.0 - progressRatio) * 14)))
-        setSpeedKmh(Math.floor(28 + Math.random() * 15))
+        const remKm = calculateDistanceKm(pt[0], pt[1], liveCustomerLat, liveCustomerLng)
+        const cfg = TRANSPORT_CONFIG[transportMode]
+        setEtaMins(estimateEtaMins(remKm, transportMode))
+        setSpeedKmh(Math.max(3, Math.round(cfg.avgSpeedKmh * (0.85 + Math.random() * 0.3))))
 
         // Periodically broadcast telemetry to backend
-        if (nextIndex % 4 === 0 && bookingCode && bookingCode !== 'LX-PENDING') {
+        if (nextIndex % 4 === 0 && bookingCode && bookingCode !== 'LX-PENDING' && bookingCode !== 'DISPATCH') {
           bookingsApi.updateLiveLocation(bookingCode, {
             latitude: pt[0],
             longitude: pt[1],
-            speed: 35,
+            transport_mode: transportMode,
+            speed: cfg.avgSpeedKmh,
             heading: angle,
             transit_status: progressRatio >= 0.88 ? 'arrived' : 'en_route',
           }).catch(() => {})
@@ -260,7 +429,7 @@ export default function LiveDispatchTracker({
     }, 2800)
 
     return () => clearInterval(interval)
-  }, [roadCoordinates, isLivePhoneGpsActive, routeSteps, bookingCode])
+  }, [roadCoordinates, isLivePhoneGpsActive, routeSteps, bookingCode, liveCustomerLat, liveCustomerLng, transportMode])
 
   // 3. Worker real device phone GPS streaming (watchPosition)
   const toggleLivePhoneGps = () => {
@@ -292,15 +461,18 @@ export default function LiveDispatchTracker({
           setHeadingDeg(hdg)
           setIsLivePhoneGpsActive(true)
 
-          if (bookingCode && bookingCode !== 'LX-PENDING') {
+          if (bookingCode && bookingCode !== 'LX-PENDING' && bookingCode !== 'DISPATCH') {
             bookingsApi.updateLiveLocation(bookingCode, {
               latitude: lat,
               longitude: lng,
+              transport_mode: transportMode,
               speed: spd,
               heading: hdg,
               transit_status: 'en_route',
             }).catch(() => {})
           }
+          const liveDist = calculateDistanceKm(lat, lng, liveCustomerLat, liveCustomerLng)
+          setEtaMins(estimateEtaMins(liveDist, transportMode))
         },
         (err) => {
           toast.dismiss('gps-connect')
@@ -350,9 +522,9 @@ export default function LiveDispatchTracker({
           <img src="${artisanAvatar}" style="width:100%; height:100%; object-fit:cover;" />
         </div>
 
-        <!-- Directional Vehicle Arrow indicator rotating with street heading -->
-        <div style="position:absolute; bottom:-6px; right:-6px; width:24px; height:24px; border-radius:50%; background:#10B981; border:2.5px solid white; display:flex; align-items:center; justify-content:center; color:white; font-size:11px; z-index:3; transform:rotate(${headingDeg}deg); transition:transform 0.5s ease-out; box-shadow:0 2px 8px rgba(0,0,0,0.5);">
-          🚗
+        <!-- Directional Transport Mode indicator (Car / Bike / Leg) -->
+        <div style="position:absolute; bottom:-6px; right:-6px; width:26px; height:26px; border-radius:50%; background:${TRANSPORT_CONFIG[transportMode].routeColor}; border:2.5px solid white; display:flex; align-items:center; justify-content:center; color:white; font-size:12px; z-index:3; box-shadow:0 2px 8px rgba(0,0,0,0.5);">
+          ${TRANSPORT_CONFIG[transportMode].emoji}
         </div>
       </div>
     `,
@@ -360,7 +532,35 @@ export default function LiveDispatchTracker({
     iconAnchor: [29, 29],
   })
 
-  const distanceRemainingKm = calculateDistanceKm(currentLat, currentLng, customerLat, customerLng)
+  const createCommunityIcon = (member: CommunityMember) =>
+    L.divIcon({
+      className: '',
+      html: `
+        <div style="position:relative; width:38px; height:38px; display:flex; align-items:center; justify-content:center;">
+          <div style="width:34px; height:34px; border-radius:50%; overflow:hidden; border:2.5px solid #8B5CF6; box-shadow:0 3px 12px rgba(0,0,0,0.55); background:#1A1330;">
+            <img src="${member.avatar}" style="width:100%; height:100%; object-fit:cover;" />
+          </div>
+          ${member.isOnline ? '<span style="position:absolute; bottom:0; right:0; width:10px; height:10px; border-radius:50%; background:#22C55E; border:2px solid #1A1330;"></span>' : ''}
+        </div>
+      `,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+    })
+
+  const distanceRemainingKm = calculateDistanceKm(currentLat, currentLng, liveCustomerLat, liveCustomerLng)
+  const displayEtaText = formatEtaDuration(etaMins > 0 ? etaMins : estimateEtaMins(distanceRemainingKm, transportMode))
+
+  // Sort community members around the client's current live location
+  const nearbyCommunity = communityUsers
+    .map((m) => {
+      const distKm = calculateDistanceKm(liveCustomerLat, liveCustomerLng, m.lat, m.lng)
+      return {
+        ...m,
+        distanceKm: distKm,
+        etaMins: estimateEtaMins(distKm, transportMode),
+      }
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm)
 
   return (
     <div
@@ -405,23 +605,63 @@ export default function LiveDispatchTracker({
             </div>
           </div>
 
-          {/* Real-time ETA & Speed Dial */}
+          {/* Real-time ETA (minutes or hours) & Speed Dial */}
           <div className="flex items-center gap-3 bg-[#1E1636] text-white px-4 py-2.5 rounded-2xl border border-white/15">
             <div className="text-right">
-              <div className="text-[10px] uppercase font-bold text-gray-300">Estimated Arrival</div>
+              <div className="text-[10px] uppercase font-bold text-gray-300">
+                ETA ({TRANSPORT_CONFIG[transportMode].label})
+              </div>
               <div className="text-base font-black text-white">
                 {transitStatus === 'arrived' ? (
-                  <span className="text-emerald-300">At Doorstep!</span>
+                  <span className="text-emerald-300">At Your Location!</span>
                 ) : (
-                  <span>~{etaMins} mins ({distanceRemainingKm.toFixed(1)} km)</span>
+                  <span>~{displayEtaText} ({distanceRemainingKm.toFixed(1)} km)</span>
                 )}
               </div>
             </div>
             <div className="w-px h-8 bg-white/15" />
-            <div className="text-center min-w-[50px]">
+            <div className="text-center min-w-[56px]">
               <div className="text-[10px] uppercase font-bold text-gray-300">Speed</div>
               <div className="text-sm font-black text-emerald-300">{speedKmh} km/h</div>
             </div>
+          </div>
+        </div>
+
+        {/* Transportation Mode Selector: Car / Bike / Leg (Walking) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-bold text-gray-300">
+              {isWorkerMode ? 'Choose Your Transport:' : 'Track Artisan by Transport:'}
+            </span>
+            <span className="text-[11px] text-primary-300 font-semibold hidden sm:inline">
+              {TRANSPORT_CONFIG[transportMode].emoji} {TRANSPORT_CONFIG[transportMode].label} · {displayEtaText}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { id: 'car' as TransportMode, label: 'Car', Icon: Car },
+                { id: 'bike' as TransportMode, label: 'Bike', Icon: Bike },
+                { id: 'leg' as TransportMode, label: 'Leg', Icon: Footprints },
+              ]
+            ).map(({ id, label, Icon }) => {
+              const active = transportMode === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSelectTransportMode(id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                    active
+                      ? 'bg-[#5B13EC] text-white border-primary-400 shadow-glow-sm'
+                      : 'bg-white/5 text-gray-300 border-white/10 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -431,8 +671,13 @@ export default function LiveDispatchTracker({
             <Compass className="w-4 h-4 text-emerald-300 flex-shrink-0" />
             <span className="font-medium text-white truncate">{currentStepText}</span>
           </div>
-          <div className="text-[11px] text-primary-200 flex-shrink-0 font-semibold">
-            Heading: {headingDeg}°
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-[11px] text-emerald-300 font-semibold">
+              {isClientGpsLocked ? '● Client Live GPS' : 'Live Route'}
+            </span>
+            <span className="text-[11px] text-primary-200 font-semibold">
+              {totalRoadDistanceKm.toFixed(1)} km
+            </span>
           </div>
         </div>
       </div>
@@ -499,22 +744,87 @@ export default function LiveDispatchTracker({
           <FitRouteBounds coords={roadCoordinates} />
           <AutoFollowController position={[currentLat, currentLng]} isFollowing={isFollowingVehicle} />
 
-          {/* Real road path polyline */}
+          {/* Real road/bike/foot path polyline */}
           {roadCoordinates.length > 0 && (
             <Polyline
               positions={roadCoordinates}
-              color="#10B981"
+              color={TRANSPORT_CONFIG[transportMode].routeColor}
               weight={5}
               opacity={0.9}
               dashArray="6, 8"
             />
           )}
 
-          {/* Moving Artisan Vehicle Marker */}
-          <Marker position={[currentLat, currentLng]} icon={artisanVehicleIcon} />
+          {/* Community radius ring around client's live location */}
+          {showCommunity && (
+            <Circle
+              center={[liveCustomerLat, liveCustomerLng]}
+              radius={5000}
+              pathOptions={{
+                color: '#8B5CF6',
+                fillColor: '#5B13EC',
+                fillOpacity: 0.06,
+                weight: 1.5,
+                dashArray: '4, 6',
+              }}
+            />
+          )}
 
-          {/* Customer Destination Marker */}
-          <Marker position={[customerLat, customerLng]} icon={customerDestinationIcon} />
+          {/* Nearby Community Artisans around Client's Live Location */}
+          {showCommunity &&
+            nearbyCommunity.map((member) => (
+              <Marker
+                key={member.id}
+                position={[member.lat, member.lng]}
+                icon={createCommunityIcon(member)}
+              >
+                <Popup>
+                  <div className="p-1 min-w-[175px] text-gray-900">
+                    <div className="font-bold text-xs">{member.name}</div>
+                    <div className="text-[11px] text-primary-700 font-semibold">{member.profession}</div>
+                    <div className="text-[11px] text-gray-600 mt-1">
+                      {formatDistance(member.distanceKm)} · ~{formatEtaDuration(member.etaMins)} by {TRANSPORT_CONFIG[transportMode].label}
+                    </div>
+                    {onSelectCommunityUser && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommunityUser(member)}
+                        className="mt-2 w-full py-1 px-2 rounded-lg text-[11px] font-bold text-white cursor-pointer"
+                        style={{ background: '#5B13EC' }}
+                      >
+                        Track This Artisan
+                      </button>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+
+          {/* Moving Artisan Marker (shows Car / Bike / Leg icon) */}
+          <Marker position={[currentLat, currentLng]} icon={artisanVehicleIcon}>
+            <Popup>
+              <div className="p-1 text-gray-900">
+                <div className="font-bold text-xs">{artisanName}</div>
+                <div className="text-[11px] text-primary-700">{artisanProfession}</div>
+                <div className="text-[11px] text-gray-600 mt-0.5">
+                  {TRANSPORT_CONFIG[transportMode].emoji} {TRANSPORT_CONFIG[transportMode].label} · ~{displayEtaText}
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+
+          {/* Client Live Moving Location Marker (no permanent location) */}
+          <Marker position={[liveCustomerLat, liveCustomerLng]} icon={customerDestinationIcon}>
+            <Popup>
+              <div className="p-1 text-gray-900">
+                <div className="font-bold text-xs">Client Live Location</div>
+                <div className="text-[11px] text-gray-600">{customerAddress}</div>
+                <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                  Updates automatically as you move
+                </div>
+              </div>
+            </Popup>
+          </Marker>
         </MapContainer>
 
         {/* ── Top Map Controls Overlay (Satellite / Streets / Dark Toggle) ── */}
@@ -578,6 +888,48 @@ export default function LiveDispatchTracker({
           </button>
         </div>
       </div>
+
+      {/* ── Community Around Client's Live Location ── */}
+      {nearbyCommunity.length > 0 && (
+        <div className="px-4 py-3 bg-dark-surface/90 border-t border-white/10">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-white">
+              <Users className="w-4 h-4 text-primary-400" />
+              <span>Community Around Your Location ({nearbyCommunity.length})</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCommunity((s) => !s)}
+              className="text-[11px] font-semibold text-primary-300 hover:text-white cursor-pointer"
+            >
+              {showCommunity ? 'Hide Pins' : 'Show Pins'}
+            </button>
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+            {nearbyCommunity.slice(0, 8).map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                onClick={() => onSelectCommunityUser?.(member)}
+                className="flex-shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-white/5 hover:bg-primary-700/25 border border-white/10 hover:border-primary-500/40 transition-all text-left cursor-pointer"
+              >
+                <img
+                  src={member.avatar}
+                  alt={member.name}
+                  className="w-9 h-9 rounded-xl object-cover border border-primary-500/40 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate max-w-[130px]">{member.name}</div>
+                  <div className="text-[10px] text-primary-300 truncate max-w-[130px]">{member.profession}</div>
+                  <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">
+                    {formatDistance(member.distanceKm)} · ~{formatEtaDuration(member.etaMins)} ({TRANSPORT_CONFIG[transportMode].label})
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Bottom Controls & Dispatch Communication Dock ── */}
       <div className="p-4 bg-dark-bg/95 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">

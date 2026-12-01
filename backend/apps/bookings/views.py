@@ -317,9 +317,26 @@ class UpdateWorkerLiveLocationView(APIView):
 
         lat = request.data.get('latitude')
         lng = request.data.get('longitude')
+        client_lat = request.data.get('client_latitude')
+        client_lng = request.data.get('client_longitude')
+        transport_mode = request.data.get('transport_mode')
         speed = request.data.get('speed', 0.0)
         heading = request.data.get('heading', 0.0)
         new_transit_status = request.data.get('transit_status')
+
+        if transport_mode in ['car', 'bike', 'leg']:
+            booking.transport_mode = transport_mode
+
+        if client_lat is not None and client_lng is not None:
+            booking.destination_latitude = float(client_lat)
+            booking.destination_longitude = float(client_lng)
+            # Keep user's current live location updated (no permanent location)
+            try:
+                request.user.latitude = float(client_lat)
+                request.user.longitude = float(client_lng)
+                request.user.save(update_fields=['latitude', 'longitude'])
+            except Exception:
+                pass
 
         if lat is not None and lng is not None:
             booking.worker_current_latitude = float(lat)
@@ -353,12 +370,17 @@ class UpdateWorkerLiveLocationView(APIView):
                 )
                 try:
                     from apps.authentication.models import Notification
+                    mode_phrase = (
+                        'coming by car' if booking.transport_mode == 'car'
+                        else 'coming by bike' if booking.transport_mode == 'bike'
+                        else 'walking on foot'
+                    )
                     Notification.objects.create(
                         user=booking.customer,
                         title="Technician En Route!",
-                        body=f"{booking.worker.user.full_name} is driving to your location. Track their live movement on the map.",
+                        body=f"{booking.worker.user.full_name} is {mode_phrase} to your live location. Tap to track them on the map.",
                         notification_type='job',
-                        action_url=f"/booking/{booking.booking_code}"
+                        action_url=f"/tracking/{booking.booking_code}"
                     )
                 except Exception:
                     pass
@@ -387,6 +409,9 @@ class UpdateWorkerLiveLocationView(APIView):
             'message': 'Telemetry updated',
             'latitude': booking.worker_current_latitude,
             'longitude': booking.worker_current_longitude,
+            'destination_latitude': booking.destination_latitude,
+            'destination_longitude': booking.destination_longitude,
+            'transport_mode': booking.transport_mode,
             'transit_status': booking.transit_status,
             'speed_kmh': booking.transit_speed_kmh,
             'heading_deg': booking.transit_heading_deg,

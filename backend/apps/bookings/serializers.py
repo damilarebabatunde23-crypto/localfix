@@ -27,7 +27,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'price_adjustment_requested_at', 'price_adjustment_responded_at',
             'destination_latitude', 'destination_longitude',
             'worker_current_latitude', 'worker_current_longitude',
-            'transit_status', 'transit_speed_kmh', 'transit_heading_deg',
+            'transit_status', 'transport_mode', 'transit_speed_kmh', 'transit_heading_deg',
             'transit_updated_at',
             'direct_paid_worker_confirmed', 'direct_paid_customer_confirmed',
             'direct_settled_at', 'direct_payment_note',

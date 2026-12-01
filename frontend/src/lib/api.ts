@@ -242,8 +242,11 @@ export const bookingsApi = {
   updateLiveLocation: async (
     bookingCode: string,
     data: {
-      latitude: number
-      longitude: number
+      latitude?: number
+      longitude?: number
+      client_latitude?: number
+      client_longitude?: number
+      transport_mode?: 'car' | 'bike' | 'leg'
       speed?: number
       heading?: number
       transit_status?: 'idle' | 'dispatched' | 'en_route' | 'arrived'

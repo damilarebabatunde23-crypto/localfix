@@ -20,7 +20,7 @@ import {
   Lock,
   Wrench,
 } from 'lucide-react'
-import LiveDispatchTracker from '@/components/location/LiveDispatchTracker'
+import LiveDispatchTracker, { type CommunityMember, type TransportMode } from '@/components/location/LiveDispatchTracker'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
 import { bookingsApi, servicesApi } from '@/lib/api'
@@ -37,8 +37,59 @@ export default function TrackingPage() {
   const [searchInput, setSearchInput] = useState<string>('')
   const [bookingData, setBookingData] = useState<any>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
-  const [isWorkerMode, setIsWorkerMode] = useState<boolean>(false)
+  const [isWorkerMode, setIsWorkerMode] = useState<boolean>(user?.role === 'worker')
   const [worker, setWorker] = useState<any>(null)
+  const [communityUsers, setCommunityUsers] = useState<CommunityMember[]>([])
+
+  // Always lock live device GPS on mount (no permanent location)
+  useEffect(() => {
+    requestGPSLocation().catch(() => {})
+  }, [requestGPSLocation])
+
+  // Load real community artisans around the user so client can see & track anyone nearby
+  useEffect(() => {
+    let mounted = true
+    servicesApi
+      .getWorkers()
+      .then((list: any[]) => {
+        if (!mounted || !Array.isArray(list)) return
+        const normalized = list.map((w) => normalizeWorker(w))
+        const members: CommunityMember[] = normalized.map((w: any, idx: number) => {
+          const baseLat = userLocation?.lat ?? 6.5916
+          const baseLng = userLocation?.lng ?? 3.3575
+          const lat = typeof w.latitude === 'number' && w.latitude !== 0 ? w.latitude : baseLat + ((idx % 5) - 2) * 0.008
+          const lng = typeof w.longitude === 'number' && w.longitude !== 0 ? w.longitude : baseLng + (((idx + 2) % 5) - 2) * 0.008
+          return {
+            id: String(w.id),
+            name: w.displayName || 'Verified Artisan',
+            profession: w.profession || 'Artisan Specialist',
+            avatar: w.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(w.displayName || 'Artisan')}&backgroundColor=6D28D9`,
+            lat,
+            lng,
+            phone: w.phone,
+            rating: Number(w.rating || 4.8),
+            isOnline: Boolean(w.isOnline ?? true),
+          }
+        })
+        setCommunityUsers(members)
+        // If no booking worker loaded yet, default to the nearest community artisan
+        if (!worker && members.length > 0) {
+          setWorker({
+            id: members[0].id,
+            displayName: members[0].name,
+            profession: members[0].profession,
+            avatar: members[0].avatar,
+            phone: members[0].phone,
+            latitude: members[0].lat,
+            longitude: members[0].lng,
+          })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      mounted = false
+    }
+  }, [userLocation?.lat, userLocation?.lng])
 
   // Load real booking from backend if routeBookingCode or activeCode is present
   useEffect(() => {
@@ -79,14 +130,31 @@ export default function TrackingPage() {
     navigate(`/tracking/${cleaned}`)
   }
 
-  // Calculate coordinates: Destination is customer device GPS, Artisan is nearby
+  // Live coordinates: Client is always their current moving GPS (no permanent location)
   const customerLat = userLocation?.lat || bookingData?.destination_latitude || 6.5887
   const customerLng = userLocation?.lng || bookingData?.destination_longitude || 3.3645
-  const customerAddress = bookingData?.location_address || locationName || 'Ikeja District, Lagos'
+  const customerAddress = locationName || bookingData?.location_address || 'Live Device GPS Location'
 
-  // Artisan starting coordinates: slightly offset to demonstrate real driving path
-  const artisanLat = bookingData?.worker_current_latitude || (customerLat + 0.018)
-  const artisanLng = bookingData?.worker_current_longitude || (customerLng - 0.015)
+  // Artisan starting coordinates: booking live GPS, or selected community artisan's location
+  const artisanLat = bookingData?.worker_current_latitude || worker?.latitude || (customerLat + 0.018)
+  const artisanLng = bookingData?.worker_current_longitude || worker?.longitude || (customerLng - 0.015)
+  const initialTransportMode: TransportMode =
+    bookingData?.transport_mode && ['car', 'bike', 'leg'].includes(bookingData.transport_mode)
+      ? bookingData.transport_mode
+      : 'car'
+
+  const handleSelectCommunityArtisan = (member: CommunityMember) => {
+    setWorker({
+      id: member.id,
+      displayName: member.name,
+      profession: member.profession,
+      avatar: member.avatar,
+      phone: member.phone,
+      latitude: member.lat,
+      longitude: member.lng,
+    })
+    toast.success(`Now tracking ${member.name} to your live location!`)
+  }
 
   return (
     <div className="min-h-dvh bg-dark-bg text-white pb-24 pt-6">
@@ -196,7 +264,7 @@ export default function TrackingPage() {
           </div>
         </motion.div>
 
-        {/* ── THE UBER-STYLE LIVE SATELLITE & STREET DISPATCH TRACKER ── */}
+        {/* ── LIVE SATELLITE & STREET DISPATCH TRACKER (CAR / BIKE / LEG + COMMUNITY) ── */}
         <LiveDispatchTracker
           bookingCode={activeCode || 'DISPATCH'}
           artisanName={worker?.displayName || 'Verified Artisan'}
@@ -209,7 +277,10 @@ export default function TrackingPage() {
           customerLng={customerLng}
           initialArtisanLat={artisanLat}
           initialArtisanLng={artisanLng}
+          initialTransportMode={initialTransportMode}
           isWorkerMode={isWorkerMode}
+          communityUsers={communityUsers}
+          onSelectCommunityUser={handleSelectCommunityArtisan}
         />
 
         {/* ── Feature Highlights & Real-Life Capabilities Grid ── */}

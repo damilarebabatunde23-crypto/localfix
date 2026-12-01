@@ -78,6 +78,12 @@ class Booking(models.Model):
         ),
         default='idle'
     )
+    TRANSPORT_MODE_CHOICES = (
+        ('car', 'Car'),
+        ('bike', 'Bike / Motorcycle'),
+        ('leg', 'On Foot / Walking'),
+    )
+    transport_mode = models.CharField(max_length=16, choices=TRANSPORT_MODE_CHOICES, default='car')
     transit_speed_kmh = models.FloatField(default=0.0)
     transit_heading_deg = models.FloatField(default=0.0)
     transit_updated_at = models.DateTimeField(null=True, blank=True)
