@@ -648,9 +648,8 @@ export const useChatStore = create<ChatStoreState>()(
       },
     }),
     {
-      name: 'localfix-chat-v6',
+      name: 'localfix-chat-v7',
       partialize: (state) => ({
-        isOpen: state.isOpen,
         isMinimized: state.isMinimized,
         activeContact: state.activeContact,
         activeConversationId: state.activeConversationId,

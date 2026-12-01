@@ -19,7 +19,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
-import { authApi } from '@/lib/api'
+import { authApi, chatApi } from '@/lib/api'
 import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -76,19 +76,33 @@ export default function Navbar() {
   const isDark = theme === 'dark'
   const currentPath = location.pathname
 
-  // Load real notifications from backend and keep unread badge synced
+  // Load real notifications & real unread messages from backend (never show fake/read counts)
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated) {
       setNotifications([])
-      setUnreadCounts(useAppStore.getState().unreadMessages, 0)
+      setUnreadCounts(0, 0)
       return
     }
     try {
-      const data = await authApi.getNotifications()
-      const list = Array.isArray(data) ? data : (data?.results || [])
-      setNotifications(list)
-      const unreadCount = list.filter((n: any) => !n.is_read).length
-      setUnreadCounts(useAppStore.getState().unreadMessages, unreadCount)
+      const [notifRes, convRes] = await Promise.allSettled([
+        authApi.getNotifications(),
+        chatApi.getConversations(),
+      ])
+
+      let unreadNotifs = 0
+      if (notifRes.status === 'fulfilled') {
+        const list = Array.isArray(notifRes.value) ? notifRes.value : (notifRes.value?.results || [])
+        setNotifications(list)
+        unreadNotifs = list.filter((n: any) => !n.is_read).length
+      }
+
+      let unreadMsgs = 0
+      if (convRes.status === 'fulfilled') {
+        const convList = Array.isArray(convRes.value) ? convRes.value : (convRes.value?.results || [])
+        unreadMsgs = convList.reduce((sum: number, c: any) => sum + (Number(c?.unread_count) || 0), 0)
+      }
+
+      setUnreadCounts(unreadMsgs, unreadNotifs)
     } catch {
       // ignore transient network errors
     }

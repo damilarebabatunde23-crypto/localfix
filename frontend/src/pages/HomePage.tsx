@@ -37,6 +37,8 @@ export default function HomePage() {
   const navigate = useNavigate()
   const prefersReduced = useReducedMotion()
   const heroRef = useRef<HTMLElement>(null)
+  const dragAreaRef = useRef<HTMLDivElement>(null)
+  const aiWasDraggedRef = useRef(false)
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
@@ -825,18 +827,40 @@ export default function HomePage() {
         </section>
       </div>
 
-      {/* Floating LocalFix AI Icon Button (bottom-right on Services page) */}
+      {/* Viewport drag bounds for movable LocalFix AI button */}
+      <div
+        ref={dragAreaRef}
+        aria-hidden="true"
+        className="fixed inset-3 bottom-20 sm:bottom-6 pointer-events-none z-50"
+      />
+
+      {/* Movable Floating LocalFix AI Icon Button (drag anywhere on Services page, tap to open AI) */}
       <motion.button
         type="button"
-        onClick={() => navigate('/assistant')}
-        aria-label="Open LocalFix AI Copilot"
-        title="Ask LocalFix AI"
+        drag
+        dragConstraints={dragAreaRef}
+        dragElastic={0.08}
+        dragMomentum={false}
+        onDragStart={() => {
+          aiWasDraggedRef.current = true
+        }}
+        onDragEnd={() => {
+          setTimeout(() => {
+            aiWasDraggedRef.current = false
+          }, 120)
+        }}
+        onClick={() => {
+          if (aiWasDraggedRef.current) return
+          navigate('/assistant')
+        }}
+        aria-label="Open LocalFix AI Copilot (drag to move)"
+        title="Ask LocalFix AI (drag to move)"
         initial={prefersReduced ? false : { opacity: 0, scale: 0.8, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ delay: 0.35, duration: 0.35 }}
         whileHover={prefersReduced ? undefined : { scale: 1.06 }}
-        whileTap={prefersReduced ? undefined : { scale: 0.95 }}
-        className="on-brand fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full text-white font-bold text-xs shadow-2xl cursor-pointer border border-primary-300/40"
+        whileDrag={{ scale: 1.08, cursor: 'grabbing' }}
+        className="on-brand fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full text-white font-bold text-xs shadow-2xl cursor-grab active:cursor-grabbing touch-none select-none border border-primary-300/40"
         style={{
           background: '#5B13EC',
           color: '#FFFFFF',
