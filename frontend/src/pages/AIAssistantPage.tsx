@@ -220,6 +220,16 @@ export default function AIAssistantPage() {
             <MapPin className="w-3.5 h-3.5 text-primary-400 flex-shrink-0" />
             <span className="max-w-[120px] sm:max-w-[160px] truncate">{locationName || 'Worldwide'}</span>
           </div>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            aria-label="Cancel and exit AI Assistant"
+            title="Cancel and go back"
+            className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 hover:text-white border border-red-500/30 text-xs font-bold transition-colors cursor-pointer flex-shrink-0"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+            <span>Cancel</span>
+          </button>
         </div>
       </div>
 
