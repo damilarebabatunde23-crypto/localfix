@@ -112,17 +112,33 @@ function AutoFollowController({
   return null
 }
 
-// Helper component to fit route on initial load
-function FitRouteBounds({ coords }: { coords: [number, number][] }) {
+// Helper component to fit BOTH Client and Artisan markers cleanly into view
+function FitRouteBounds({
+  coords,
+  clientPos,
+  artisanPos,
+  fitTrigger,
+}: {
+  coords: [number, number][]
+  clientPos: [number, number]
+  artisanPos: [number, number]
+  fitTrigger: number
+}) {
   const map = useMap()
-  const hasFitRef = useRef(false)
+  const lastFitKeyRef = useRef<string>('')
+
   useEffect(() => {
-    if (coords.length >= 2 && !hasFitRef.current) {
-      const bounds = L.latLngBounds(coords)
-      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 16 })
-      hasFitRef.current = true
+    const key = `${clientPos[0].toFixed(3)},${clientPos[1].toFixed(3)}|${artisanPos[0].toFixed(3)},${artisanPos[1].toFixed(3)}|${fitTrigger}`
+    if (lastFitKeyRef.current === key) return
+    lastFitKeyRef.current = key
+
+    const points: [number, number][] = [clientPos, artisanPos]
+    if (coords.length >= 2) {
+      points.push(coords[0], coords[coords.length - 1])
     }
-  }, [coords, map])
+    const bounds = L.latLngBounds(points)
+    map.fitBounds(bounds, { padding: [70, 70], maxZoom: 15, animate: true })
+  }, [coords, clientPos, artisanPos, fitTrigger, map])
   return null
 }
 
@@ -169,7 +185,8 @@ export default function LiveDispatchTracker({
   const [mapLayer, setMapLayer] = useState<MapLayerType>('satellite')
   const [transportMode, setTransportMode] = useState<TransportMode>(initialTransportMode)
   const [showCommunity, setShowCommunity] = useState(true)
-  const [isFollowingVehicle, setIsFollowingVehicle] = useState(true)
+  const [isFollowingVehicle, setIsFollowingVehicle] = useState(false)
+  const [fitTrigger, setFitTrigger] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   // Live moving client location (NO permanent location — updates wherever client goes)
@@ -494,42 +511,44 @@ export default function LiveDispatchTracker({
     }
   }, [])
 
-  // Custom Markers
+  // Custom Markers with bold always-visible labels for Client and Artisan
   const customerDestinationIcon = L.divIcon({
     className: '',
     html: `
-      <div style="position:relative; width:52px; height:52px; display:flex; align-items:center; justify-content:center;">
-        <div style="position:absolute; inset:0; border-radius:50%; background:rgba(91,19,236,0.35); animation:ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-        <div style="width:40px; height:40px; border-radius:50%; background:#5B13EC; border:3px solid white; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(91,19,236,0.8); color:white; font-size:18px;">
-          🏠
+      <div style="display:flex; flex-direction:column; align-items:center; transform:translate(-50%,-50%); pointer-events:auto;">
+        <div style="background:#5B13EC; color:#FFFFFF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.65); white-space:nowrap; margin-bottom:4px; letter-spacing:0.3px;">
+          CLIENT (YOU)
+        </div>
+        <div style="width:42px; height:42px; border-radius:50%; background:#5B13EC; border:3px solid #FFFFFF; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(91,19,236,0.9); color:#FFFFFF; font-size:18px;">
+          📍
         </div>
       </div>
     `,
-    iconSize: [52, 52],
-    iconAnchor: [26, 26],
+    iconSize: [110, 68],
+    iconAnchor: [0, 0],
   })
 
-  // Dynamic rotating vehicle marker showing heading on real streets!
+  // Dynamic artisan marker showing photo + transport mode (Car / Bike / Leg) + visible name pill
+  const safeArtisanShort = (artisanName || 'Artisan').split(' ')[0].replace(/[<>"'&]/g, '')
   const artisanVehicleIcon = L.divIcon({
     className: '',
     html: `
-      <div style="position:relative; width:58px; height:58px; display:flex; align-items:center; justify-content:center;">
-        <!-- Pulsing radar glow -->
-        <div style="position:absolute; inset:0; border-radius:50%; background:rgba(16,185,129,0.4); animation:pulse 1.8s ease-in-out infinite;"></div>
-        
-        <!-- Artisan Photo Circle -->
-        <div style="width:46px; height:46px; border-radius:50%; overflow:hidden; border:3px solid #10B981; box-shadow:0 6px 25px rgba(0,0,0,0.8); background:#1F1635; z-index:2;">
-          <img src="${artisanAvatar}" style="width:100%; height:100%; object-fit:cover;" />
+      <div style="display:flex; flex-direction:column; align-items:center; transform:translate(-50%,-50%); pointer-events:auto;">
+        <div style="background:${TRANSPORT_CONFIG[transportMode].routeColor}; color:#FFFFFF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.65); white-space:nowrap; margin-bottom:4px; letter-spacing:0.3px;">
+          ${TRANSPORT_CONFIG[transportMode].emoji} ${safeArtisanShort} · ARTISAN
         </div>
-
-        <!-- Directional Transport Mode indicator (Car / Bike / Leg) -->
-        <div style="position:absolute; bottom:-6px; right:-6px; width:26px; height:26px; border-radius:50%; background:${TRANSPORT_CONFIG[transportMode].routeColor}; border:2.5px solid white; display:flex; align-items:center; justify-content:center; color:white; font-size:12px; z-index:3; box-shadow:0 2px 8px rgba(0,0,0,0.5);">
-          ${TRANSPORT_CONFIG[transportMode].emoji}
+        <div style="position:relative; width:48px; height:48px; display:flex; align-items:center; justify-content:center;">
+          <div style="width:46px; height:46px; border-radius:50%; overflow:hidden; border:3px solid ${TRANSPORT_CONFIG[transportMode].routeColor}; box-shadow:0 6px 22px rgba(0,0,0,0.85); background:#1F1635; z-index:2;">
+            <img src="${artisanAvatar}" style="width:100%; height:100%; object-fit:cover;" />
+          </div>
+          <div style="position:absolute; bottom:-5px; right:-5px; width:24px; height:24px; border-radius:50%; background:${TRANSPORT_CONFIG[transportMode].routeColor}; border:2px solid #FFFFFF; display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:12px; z-index:3; box-shadow:0 2px 8px rgba(0,0,0,0.6);">
+            ${TRANSPORT_CONFIG[transportMode].emoji}
+          </div>
         </div>
       </div>
     `,
-    iconSize: [58, 58],
-    iconAnchor: [29, 29],
+    iconSize: [130, 76],
+    iconAnchor: [0, 0],
   })
 
   const createCommunityIcon = (member: CommunityMember) =>
@@ -741,7 +760,12 @@ export default function LiveDispatchTracker({
             </>
           )}
 
-          <FitRouteBounds coords={roadCoordinates} />
+          <FitRouteBounds
+            coords={roadCoordinates}
+            clientPos={[liveCustomerLat, liveCustomerLng]}
+            artisanPos={[currentLat, currentLng]}
+            fitTrigger={fitTrigger}
+          />
           <AutoFollowController position={[currentLat, currentLng]} isFollowing={isFollowingVehicle} />
 
           {/* Real road/bike/foot path polyline */}
@@ -801,7 +825,7 @@ export default function LiveDispatchTracker({
             ))}
 
           {/* Moving Artisan Marker (shows Car / Bike / Leg icon) */}
-          <Marker position={[currentLat, currentLng]} icon={artisanVehicleIcon}>
+          <Marker position={[currentLat, currentLng]} icon={artisanVehicleIcon} zIndexOffset={1100}>
             <Popup>
               <div className="p-1 text-gray-900">
                 <div className="font-bold text-xs">{artisanName}</div>
@@ -814,7 +838,7 @@ export default function LiveDispatchTracker({
           </Marker>
 
           {/* Client Live Moving Location Marker (no permanent location) */}
-          <Marker position={[liveCustomerLat, liveCustomerLng]} icon={customerDestinationIcon}>
+          <Marker position={[liveCustomerLat, liveCustomerLng]} icon={customerDestinationIcon} zIndexOffset={1200}>
             <Popup>
               <div className="p-1 text-gray-900">
                 <div className="font-bold text-xs">Client Live Location</div>
@@ -864,8 +888,20 @@ export default function LiveDispatchTracker({
           </button>
         </div>
 
-        {/* ── Map Tool Buttons (Auto-Follow & Fullscreen) ── */}
+        {/* ── Map Tool Buttons (Show Both, Auto-Follow & Fullscreen) ── */}
         <div className="absolute top-3 right-3 z-[1000] flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsFollowingVehicle(false)
+              setFitTrigger((n) => n + 1)
+            }}
+            title="Show Both Client & Artisan on Map"
+            className="px-2.5 py-2 rounded-xl bg-[#5B13EC] hover:bg-[#4C1D95] text-white text-[11px] font-bold border border-white/20 shadow-lg flex items-center gap-1 cursor-pointer"
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Show Both</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsFollowingVehicle(!isFollowingVehicle)}

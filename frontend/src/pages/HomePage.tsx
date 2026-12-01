@@ -502,16 +502,36 @@ export default function HomePage() {
             </div>
           ) : workers.length === 0 ? (
             <div className="glass-panel rounded-2xl p-8 text-center">
-              <p className="text-gray-400 text-sm mb-3">No craftsmen currently match your query "{searchQuery}".</p>
-              <button
-                onClick={() => {
-                  setSearchQuery('')
-                  setSelectedProfession(null)
-                }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-primary-700 hover:bg-primary-600 transition-colors"
-              >
-                Reset All Filters
-              </button>
+              {searchQuery || selectedProfession ? (
+                <>
+                  <p className="text-gray-400 text-sm mb-3">
+                    No artisans currently match "{searchQuery || selectedProfession}".
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSearchQuery('')
+                      setSelectedProfession(null)
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-primary-700 hover:bg-primary-600 transition-colors cursor-pointer"
+                  >
+                    Reset All Filters
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-white text-sm font-bold mb-1">No artisans registered yet</p>
+                  <p className="text-gray-400 text-xs mb-4">
+                    Your live database is connected and ready. Register an Artisan account to appear here and on the live map immediately.
+                  </p>
+                  <button
+                    onClick={() => navigate('/register')}
+                    className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                  >
+                    + Register as First Artisan
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
