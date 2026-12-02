@@ -123,12 +123,32 @@ export default function BookingPage() {
   const [directPaymentNote, setDirectPaymentNote] = useState('')
   const [isSubmittingDirectPayment, setIsSubmittingDirectPayment] = useState(false)
 
+  // Live Interactive Negotiation & Materials/Parts Quote State
+  const [negLaborAmount, setNegLaborAmount] = useState<string>('')
+  const [negMaterialsAmount, setNegMaterialsAmount] = useState<string>('0')
+  const [negMaterialsDetails, setNegMaterialsDetails] = useState<string>('')
+  const [negLaborNegotiable, setNegLaborNegotiable] = useState<boolean>(true)
+  const [negMaterialsNegotiable, setNegMaterialsNegotiable] = useState<boolean>(false)
+  const [negReplyNote, setNegReplyNote] = useState<string>('')
+  const [isSubmittingNegotiation, setIsSubmittingNegotiation] = useState<boolean>(false)
+  const [showNegotiateEditor, setShowNegotiateEditor] = useState<boolean>(false)
+
+  const syncNegotiationFields = (bk: any) => {
+    if (!bk) return
+    setNegLaborAmount(String(bk.negotiation_labor_amount || bk.agreed_amount || ''))
+    setNegMaterialsAmount(String(bk.negotiation_materials_amount || '0'))
+    setNegMaterialsDetails(bk.negotiation_materials_details || '')
+    setNegLaborNegotiable(bk.is_price_negotiable !== undefined ? Boolean(bk.is_price_negotiable) : true)
+    setNegMaterialsNegotiable(bk.is_materials_negotiable !== undefined ? Boolean(bk.is_materials_negotiable) : false)
+  }
+
   // Fetch booking if bookingCode is in URL
   const fetchBooking = async (code: string) => {
     setIsLoadingBooking(true)
     try {
       const data = await bookingsApi.getBookingDetail(code)
       setActiveBooking(data)
+      syncNegotiationFields(data)
       if (data.worker_details) {
         setWorker(normalizeWorker(data.worker_details))
       }
@@ -251,6 +271,7 @@ export default function BookingPage() {
       })
 
       setActiveBooking(res)
+      syncNegotiationFields(res)
       setIsSuccess(true)
       toast.success('Booking requested successfully!')
     } catch {
@@ -349,6 +370,47 @@ export default function BookingPage() {
       toast.error(err?.response?.data?.error || 'Failed to confirm in-person payment')
     } finally {
       setIsSubmittingDirectPayment(false)
+    }
+  }
+
+  const handleNegotiateSubmit = async (action: 'offer' | 'accept' | 'decline') => {
+    const targetCode = activeBooking?.booking_code || bookingCode
+    if (!targetCode) {
+      toast.error('Booking reference not ready yet.')
+      return
+    }
+    setIsSubmittingNegotiation(true)
+    try {
+      const res = await bookingsApi.negotiate(targetCode, {
+        action,
+        ...(action === 'offer'
+          ? {
+              labor_amount: parseFloat(negLaborAmount) || 0,
+              materials_amount: parseFloat(negMaterialsAmount) || 0,
+              materials_details: negMaterialsDetails.trim(),
+              is_price_negotiable: negLaborNegotiable,
+              is_materials_negotiable: negMaterialsNegotiable,
+              note: negReplyNote.trim(),
+            }
+          : { note: negReplyNote.trim() }),
+      })
+      if (res?.booking) {
+        setActiveBooking(res.booking)
+        syncNegotiationFields(res.booking)
+      }
+      setNegReplyNote('')
+      setShowNegotiateEditor(false)
+      toast.success(
+        action === 'accept'
+          ? 'Price accepted! You are good to go — pay securely via LocalFix Escrow.'
+          : action === 'decline'
+          ? 'Offer declined. Send a counter-offer or discuss on a live call.'
+          : 'Updated price & materials offer sent!'
+      )
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Could not update negotiation offer.')
+    } finally {
+      setIsSubmittingNegotiation(false)
     }
   }
 
@@ -656,6 +718,340 @@ export default function BookingPage() {
                       <span>Chat</span>
                     </button>
                   </div>
+                </div>
+              )
+            })()}
+
+            {/* Interactive Live Price & Materials Negotiation Panel */}
+            {(() => {
+              const isArtisanViewer = Boolean(
+                user &&
+                  (String(worker?.userId || '') === String(user.id) ||
+                    String(b.worker_details?.user?.id || '') === String(user.id))
+              )
+              const negStatus = b.negotiation_status || 'pending'
+              const laborAmt = Number(b.negotiation_labor_amount || b.agreed_amount || 0)
+              const matAmt = Number(b.negotiation_materials_amount || 0)
+              const laborIsNeg = b.is_price_negotiable !== undefined ? Boolean(b.is_price_negotiable) : true
+              const matIsNeg = b.is_materials_negotiable !== undefined ? Boolean(b.is_materials_negotiable) : false
+              const canAcceptNow =
+                negStatus !== 'accepted' &&
+                ((isArtisanViewer && b.last_offer_by !== 'artisan') ||
+                  (!isArtisanViewer && b.last_offer_by === 'artisan'))
+
+              return (
+                <div className="mb-5 p-4 sm:p-5 rounded-2xl bg-[#1A1330]/90 border border-primary-500/35 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-black text-white flex items-center gap-2">
+                        <HandCoins className="w-4 h-4 text-primary-400" />
+                        <span>Live Price &amp; Materials Negotiation</span>
+                      </h3>
+                      <p className="text-[11px] text-gray-400 mt-0.5">
+                        Agree on the repair fee and any items/parts to buy for the fix. Once accepted, you are good to go!
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        negStatus === 'accepted'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                          : negStatus === 'declined'
+                          ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                          : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                      }`}
+                    >
+                      {negStatus === 'accepted'
+                        ? '✓ Price Agreed — Good to Go!'
+                        : negStatus === 'countered'
+                        ? `Counter-Offer by ${b.last_offer_by === 'artisan' ? 'Artisan' : 'Client'}`
+                        : negStatus === 'declined'
+                        ? 'Offer Declined'
+                        : 'Awaiting Artisan Acceptance'}
+                    </span>
+                  </div>
+
+                  {/* Current Breakdown: Labor + Materials + Negotiable/Fixed Badges */}
+                  <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-400 font-semibold">Labor / Fix Fee</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            laborIsNeg
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          }`}
+                        >
+                          {laborIsNeg ? 'Negotiable' : 'Fixed (Not Negotiable)'}
+                        </span>
+                      </div>
+                      <div className="text-base font-black text-white">
+                        {formatCurrency(laborAmt, b.currency || selectedCurrency)}
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-400 font-semibold">Items / Materials to Buy</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            matIsNeg
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          }`}
+                        >
+                          {matIsNeg ? 'Negotiable' : 'Fixed Market Price'}
+                        </span>
+                      </div>
+                      <div className="text-base font-black text-white">
+                        {formatCurrency(matAmt, b.currency || selectedCurrency)}
+                      </div>
+                      {b.negotiation_materials_details && (
+                        <p className="text-[11px] text-primary-200 leading-snug">
+                          {b.negotiation_materials_details}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {b.negotiation_note && (
+                    <div className="px-3 py-2 rounded-xl bg-primary-900/30 border border-primary-500/25 text-xs text-primary-200">
+                      <strong className="text-white">Latest Note ({b.last_offer_by === 'artisan' ? 'Artisan' : 'Client'}):</strong>{' '}
+                      {b.negotiation_note}
+                    </div>
+                  )}
+
+                  {/* Action Row: Accept, Edit/Counter Offer, or Negotiate on Call */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canAcceptNow && (
+                      <button
+                        type="button"
+                        disabled={isSubmittingNegotiation}
+                        onClick={() => handleNegotiateSubmit('accept')}
+                        className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 cursor-pointer transition-all shadow-glow"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>Accept Price — Good to Go!</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNegotiateEditor((v) => !v)}
+                      className="px-4 py-2.5 rounded-xl text-xs font-bold bg-primary-700/40 hover:bg-primary-700/60 text-primary-100 border border-primary-500/40 flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Wrench className="w-3.5 h-3.5" />
+                      <span>
+                        {showNegotiateEditor
+                          ? 'Close Price Editor'
+                          : isArtisanViewer
+                          ? 'Counter / Add Materials & Set Negotiable'
+                          : 'Negotiate / Propose Counter-Offer'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = isArtisanViewer
+                          ? {
+                              id: String(b.customer || 'client'),
+                              name: b.customer_name || 'Client',
+                              avatar: b.customer_avatar || '',
+                              role: 'Client',
+                              phone: b.customer_phone || '',
+                            }
+                          : {
+                              id: String(worker?.id || 'artisan'),
+                              name: worker?.displayName || 'Artisan',
+                              avatar: worker?.avatar || '',
+                              role: worker?.profession || 'Artisan',
+                              phone: artisanPhone,
+                            }
+                        useChatStore.getState().startCall('audio', target)
+                        toast.success(`Calling ${target.name} to negotiate price live!`, { icon: '📞' })
+                      }}
+                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/35 flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Negotiate on Call</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = isArtisanViewer
+                          ? {
+                              id: String(b.customer || 'client'),
+                              name: b.customer_name || 'Client',
+                              avatar: b.customer_avatar || '',
+                              role: 'Client',
+                              phone: b.customer_phone || '',
+                            }
+                          : {
+                              id: String(worker?.id || 'artisan'),
+                              name: worker?.displayName || 'Artisan',
+                              avatar: worker?.avatar || '',
+                              role: worker?.profession || 'Artisan',
+                              phone: artisanPhone,
+                            }
+                        useChatStore.getState().startCall('video', target)
+                        toast.success(`Starting live video call with ${target.name} to inspect & negotiate!`, { icon: '📹' })
+                      }}
+                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-purple-600/20 hover:bg-purple-600/35 text-purple-300 border border-purple-500/35 flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      <span>Video Inspect</span>
+                    </button>
+                  </div>
+
+                  {/* Expandable Negotiation & Materials Editor */}
+                  {showNegotiateEditor && (
+                    <div className="pt-3 border-t border-white/10 space-y-3">
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                            Labor / Fix Amount ({b.currency || selectedCurrency})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            disabled={!isArtisanViewer && !laborIsNeg}
+                            value={negLaborAmount}
+                            onChange={(e) => setNegLaborAmount(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-bg border border-white/15 text-white outline-none focus:border-primary-400 disabled:opacity-50"
+                          />
+                          {!isArtisanViewer && !laborIsNeg && (
+                            <p className="text-[10px] text-amber-300 mt-1">
+                              Artisan marked labor price as Fixed (Not Negotiable).
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                            Materials / Things to Buy Price ({b.currency || selectedCurrency})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            disabled={!isArtisanViewer && !matIsNeg && matAmt > 0}
+                            value={negMaterialsAmount}
+                            onChange={(e) => setNegMaterialsAmount(e.target.value)}
+                            placeholder="0"
+                            className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-bg border border-white/15 text-white outline-none focus:border-primary-400 disabled:opacity-50"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                          Items / Spare Parts to Buy for the Fix (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={negMaterialsDetails}
+                          onChange={(e) => setNegMaterialsDetails(e.target.value)}
+                          placeholder="e.g. 2x 20A Breaker, 10m Copper Wire, Pipe Joint Sealant"
+                          className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-dark-bg border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400"
+                        />
+                      </div>
+
+                      {/* Artisan explicitly states Negotiable vs Not Negotiable */}
+                      {isArtisanViewer && (
+                        <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+                          <div>
+                            <div className="text-[11px] font-bold text-gray-300 mb-1.5">Labor Price Policy</div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setNegLaborNegotiable(true)}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                  negLaborNegotiable
+                                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                                    : 'bg-dark-bg border-white/10 text-gray-400'
+                                }`}
+                              >
+                                Negotiable
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setNegLaborNegotiable(false)}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                  !negLaborNegotiable
+                                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                                    : 'bg-dark-bg border-white/10 text-gray-400'
+                                }`}
+                              >
+                                Not Negotiable
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="text-[11px] font-bold text-gray-300 mb-1.5">Materials / Items Policy</div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setNegMaterialsNegotiable(true)}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                  negMaterialsNegotiable
+                                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                                    : 'bg-dark-bg border-white/10 text-gray-400'
+                                }`}
+                              >
+                                Negotiable
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setNegMaterialsNegotiable(false)}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                  !negMaterialsNegotiable
+                                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                                    : 'bg-dark-bg border-white/10 text-gray-400'
+                                }`}
+                              >
+                                Fixed Price
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-gray-300 mb-1">Note (Optional)</label>
+                        <input
+                          type="text"
+                          value={negReplyNote}
+                          onChange={(e) => setNegReplyNote(e.target.value)}
+                          placeholder="Add a short message explaining your offer..."
+                          className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-dark-bg border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="text-xs text-gray-300">
+                          New Total:{' '}
+                          <strong className="text-white text-sm">
+                            {formatCurrency(
+                              (parseFloat(negLaborAmount) || 0) + (parseFloat(negMaterialsAmount) || 0),
+                              b.currency || selectedCurrency
+                            )}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isSubmittingNegotiation}
+                          onClick={() => handleNegotiateSubmit('offer')}
+                          className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:brightness-110 transition-all disabled:opacity-50"
+                          style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                        >
+                          {isSubmittingNegotiation ? 'Sending...' : 'Send Offer / Update Quote'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             })()}
@@ -1100,8 +1496,19 @@ export default function BookingPage() {
                   className="w-full px-4 py-3 rounded-xl text-sm font-bold outline-none bg-dark-bg/80 border border-primary-500/35 text-white focus:border-primary-400 transition-colors"
                   required
                 />
-                <p className="text-[11px] text-gray-400 mt-1">
-                  Artisan listed rate: <strong className="text-primary-300">{formatCurrency(worker?.calloutRate || 0, selectedCurrency)}</strong> — you can propose your own amount to negotiate.
+                <p className="text-[11px] text-gray-400 mt-1 flex flex-wrap items-center gap-1.5">
+                  <span>
+                    Artisan listed rate: <strong className="text-primary-300">{formatCurrency(worker?.calloutRate || 0, selectedCurrency)}</strong>
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      worker?.priceNegotiable !== false
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {worker?.priceNegotiable !== false ? 'Negotiable' : 'Fixed (Not Negotiable)'}
+                  </span>
                 </p>
               </div>
               <div>

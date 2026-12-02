@@ -35,6 +35,7 @@ class WorkerProfile(models.Model):
     
     callout_rate = models.DecimalField(max_digits=12, decimal_places=2, default=12000.00)
     currency = models.CharField(max_length=10, default='USD')
+    price_negotiable = models.BooleanField(default=True)
     
     country = models.CharField(max_length=100, default='Global')
     city = models.CharField(max_length=100, default='Global')

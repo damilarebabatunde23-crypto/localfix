@@ -128,6 +128,10 @@ class ProfileView(generics.RetrieveUpdateAPIView):
             if raw_currency and len(raw_currency) <= 10:
                 wp.currency = raw_currency
                 updated = True
+            if 'price_negotiable' in self.request.data:
+                raw_neg = self.request.data.get('price_negotiable')
+                wp.price_negotiable = raw_neg if isinstance(raw_neg, bool) else str(raw_neg).strip().lower() in ('true', '1', 'yes')
+                updated = True
             if updated:
                 wp.save()
 

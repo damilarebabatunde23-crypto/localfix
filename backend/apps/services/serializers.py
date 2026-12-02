@@ -40,7 +40,7 @@ class WorkerProfileSerializer(serializers.ModelSerializer):
             'id', 'user', 'display_name', 'avatar', 'profession', 'category',
             'category_name', 'bio', 'languages', 'years_experience', 'service_area',
             'service_radius_km', 'latitude', 'longitude', 'callout_rate',
-            'currency', 'country', 'city', 'phone_number', 'whatsapp_number',
+            'currency', 'price_negotiable', 'country', 'city', 'phone_number', 'whatsapp_number',
             'payout_method', 'payout_details',
             'rating', 'review_count', 'completed_jobs',
             'is_verified', 'verification_badge', 'is_online',

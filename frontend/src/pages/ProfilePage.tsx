@@ -174,6 +174,7 @@ export default function ProfilePage() {
     tier: user?.tier || (user?.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
     profession: user?.profession || '',
     calloutRate: '',
+    priceNegotiable: true,
     languages: user?.languages && user.languages.length > 0 ? user.languages : ['English', 'Nigerian Pidgin'],
   })
 
@@ -196,6 +197,7 @@ export default function ProfilePage() {
           tier: p.tier || (p.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
           profession: p.profession || '',
           calloutRate: p.callout_rate ? String(p.callout_rate) : '',
+          priceNegotiable: p.price_negotiable !== undefined ? Boolean(p.price_negotiable) : true,
           languages: Array.isArray(p.languages) && p.languages.length > 0 ? p.languages : ['English', 'Nigerian Pidgin'],
         })
       }
@@ -325,6 +327,7 @@ export default function ProfilePage() {
         ...(user?.role === 'worker' && profileData.calloutRate && Number(profileData.calloutRate) > 0
           ? { callout_rate: Number(profileData.calloutRate), currency }
           : {}),
+        ...(user?.role === 'worker' ? { price_negotiable: profileData.priceNegotiable } : {}),
       })
 
       setUser(mapApiUser(updatedUser))
@@ -3003,6 +3006,35 @@ export default function ProfilePage() {
                         placeholder="Enter your own callout rate"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
                       />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-bold text-gray-300 mb-1.5">
+                        Callout &amp; Repair Pricing Policy
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setProfileData({ ...profileData, priceNegotiable: true })}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            profileData.priceNegotiable
+                              ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                              : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          ✓ Negotiable Price
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProfileData({ ...profileData, priceNegotiable: false })}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            !profileData.priceNegotiable
+                              ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                              : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          Fixed (Not Negotiable)
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

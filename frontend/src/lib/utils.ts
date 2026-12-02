@@ -313,6 +313,7 @@ export function normalizeWorker(w: any): any {
     languages: w.languages || w.user?.languages || ['English', 'Nigerian Pidgin'],
     calloutRate: Number(w.callout_rate ?? w.calloutRate ?? 75),
     currency: w.currency || 'USD',
+    priceNegotiable: Boolean(w.price_negotiable ?? w.priceNegotiable ?? true),
     isVerified: Boolean(w.is_verified ?? w.isVerified ?? true),
     verificationBadge: w.verification_badge || w.verificationBadge || 'Vetted Pro',
     isOnline: Boolean(w.is_online ?? w.isOnline ?? true),

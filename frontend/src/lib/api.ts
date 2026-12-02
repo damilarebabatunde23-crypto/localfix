@@ -119,6 +119,7 @@ export const authApi = {
     role: string
     callout_rate: number
     currency: string
+    price_negotiable: boolean
   }>) => {
     const res = await api.patch('/auth/profile/', data)
     return res.data
@@ -234,6 +235,21 @@ export const bookingsApi = {
   },
   updateStatus: async (bookingCode: string, status: string, note?: string) => {
     const res = await api.post(`/bookings/${bookingCode}/status/`, { status, note })
+    return res.data
+  },
+  negotiate: async (
+    bookingCode: string,
+    data: {
+      action: 'offer' | 'counter' | 'accept' | 'decline'
+      labor_amount?: number | string
+      materials_amount?: number | string
+      materials_details?: string
+      is_price_negotiable?: boolean
+      is_materials_negotiable?: boolean
+      note?: string
+    }
+  ) => {
+    const res = await api.post(`/bookings/${bookingCode}/negotiate/`, data)
     return res.data
   },
   requestPriceAdjustment: async (

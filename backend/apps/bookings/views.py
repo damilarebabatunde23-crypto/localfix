@@ -32,7 +32,16 @@ class BookingListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         # Enforce website-only Escrow payments for every booking
-        booking = serializer.save(customer=self.request.user, payment_method='escrow')
+        worker = serializer.validated_data.get('worker')
+        worker_negotiable = bool(worker.price_negotiable) if worker else True
+        booking = serializer.save(
+            customer=self.request.user,
+            payment_method='escrow',
+            negotiation_status='pending',
+            negotiation_labor_amount=serializer.validated_data.get('agreed_amount') or Decimal('0.00'),
+            is_price_negotiable=worker_negotiable,
+            last_offer_by='client',
+        )
         BookingEvent.objects.create(
             booking=booking,
             event_type='requested',
@@ -417,4 +426,157 @@ class UpdateWorkerLiveLocationView(APIView):
             'speed_kmh': booking.transit_speed_kmh,
             'heading_deg': booking.transit_heading_deg,
             'updated_at': booking.transit_updated_at,
+        }, status=status.HTTP_200_OK)
+
+
+class NegotiateBookingPriceView(APIView):
+    """
+    Interactive negotiation endpoint for Client & Artisan:
+    - action='offer' / 'counter': propose/update labor price, materials/items to buy + price,
+      and (for Artisan) state whether labor & materials prices are Negotiable or Fixed (Non-Negotiable).
+    - action='accept': accept the current offer — both parties are Good to Go and ready for Escrow payment!
+    - action='decline': decline the current offer.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, booking_code):
+        booking = get_booking_by_ref(booking_code)
+        if not booking:
+            booking = get_object_or_404(Booking, booking_code=booking_code)
+
+        is_artisan = bool(booking.worker and booking.worker.user_id == request.user.id)
+        is_client = bool(booking.customer_id == request.user.id)
+        if not is_artisan and not is_client and not request.user.is_staff:
+            return Response({'error': 'You are not a participant in this booking.'}, status=status.HTTP_403_FORBIDDEN)
+
+        action = (request.data.get('action') or 'offer').strip().lower()
+        note = (request.data.get('note') or '').strip()
+
+        def _parse_dec(val, fallback):
+            if val is None or str(val).strip() == '':
+                return fallback
+            try:
+                return max(Decimal('0.00'), Decimal(str(val)))
+            except Exception:
+                return fallback
+
+        def _parse_bool(val, fallback):
+            if val is None:
+                return fallback
+            if isinstance(val, bool):
+                return val
+            return str(val).strip().lower() in ('true', '1', 'yes')
+
+        if action == 'accept':
+            booking.negotiation_status = 'accepted'
+            if booking.status == 'requested':
+                booking.status = 'quoted'
+            total = (booking.negotiation_labor_amount + booking.negotiation_materials_amount).quantize(Decimal('0.01'))
+            if total > Decimal('0.00'):
+                booking.agreed_amount = total
+            if note:
+                booking.negotiation_note = note
+            booking.save()
+
+            actor_label = 'Artisan' if is_artisan else 'Client'
+            BookingEvent.objects.create(
+                booking=booking,
+                event_type='negotiation_accepted',
+                description=f"{actor_label} accepted the price ({booking.currency} {float(booking.agreed_amount):,.2f}). Good to go for LocalFix Escrow!"
+            )
+
+            try:
+                from apps.authentication.models import Notification
+                recipient = booking.customer if is_artisan else booking.worker.user
+                if recipient:
+                    Notification.objects.create(
+                        user=recipient,
+                        title=f"Price Accepted — Good to Go! (#{booking.booking_code})",
+                        body=f"{actor_label} accepted {booking.currency} {float(booking.agreed_amount):,.2f}. Proceed securely via LocalFix Escrow.",
+                        notification_type='job',
+                        action_url=f"/booking/{booking.booking_code}",
+                    )
+            except Exception:
+                pass
+
+            return Response({
+                'message': 'Price accepted! You are good to go — proceed via LocalFix Escrow.',
+                'booking': BookingSerializer(booking).data,
+            }, status=status.HTTP_200_OK)
+
+        if action == 'decline':
+            booking.negotiation_status = 'declined'
+            if note:
+                booking.negotiation_note = note
+            booking.save()
+            BookingEvent.objects.create(
+                booking=booking,
+                event_type='negotiation_declined',
+                description=f"{'Artisan' if is_artisan else 'Client'} declined the offer.{f' Note: {note}' if note else ''}"
+            )
+            return Response({
+                'message': 'Offer declined. You can send a new counter-offer or discuss on a call.',
+                'booking': BookingSerializer(booking).data,
+            }, status=status.HTTP_200_OK)
+
+        # action in ('offer', 'counter')
+        new_labor = _parse_dec(request.data.get('labor_amount'), booking.negotiation_labor_amount or booking.agreed_amount)
+        new_materials = _parse_dec(request.data.get('materials_amount'), booking.negotiation_materials_amount)
+        materials_details = request.data.get('materials_details')
+
+        # Enforce Artisan's Non-Negotiable (Fixed) declarations when client tries to negotiate down
+        if is_client and not is_artisan:
+            if not booking.is_price_negotiable and new_labor != booking.negotiation_labor_amount:
+                return Response(
+                    {'error': 'The artisan stated this labor price is Fixed (Not Negotiable). You can accept it or call the artisan to discuss.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not booking.is_materials_negotiable and new_materials != booking.negotiation_materials_amount and booking.negotiation_materials_amount > Decimal('0.00'):
+                return Response(
+                    {'error': 'The artisan stated the materials/items price is Fixed (Not Negotiable). You can accept it or call the artisan to discuss.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        if is_artisan:
+            if 'is_price_negotiable' in request.data:
+                booking.is_price_negotiable = _parse_bool(request.data.get('is_price_negotiable'), booking.is_price_negotiable)
+            if 'is_materials_negotiable' in request.data:
+                booking.is_materials_negotiable = _parse_bool(request.data.get('is_materials_negotiable'), booking.is_materials_negotiable)
+
+        booking.negotiation_labor_amount = new_labor
+        booking.negotiation_materials_amount = new_materials
+        if materials_details is not None:
+            booking.negotiation_materials_details = str(materials_details).strip()
+        booking.agreed_amount = (new_labor + new_materials).quantize(Decimal('0.01'))
+        booking.last_offer_by = 'artisan' if is_artisan else 'client'
+        booking.negotiation_status = 'countered'
+        booking.negotiation_note = note
+        booking.save()
+
+        actor_label = 'Artisan' if is_artisan else 'Client'
+        neg_label = 'Negotiable' if booking.is_price_negotiable else 'Fixed (Not Negotiable)'
+        mat_label = f" + Materials {booking.currency} {float(new_materials):,.2f} ({'Negotiable' if booking.is_materials_negotiable else 'Fixed'})" if new_materials > 0 else ''
+        BookingEvent.objects.create(
+            booking=booking,
+            event_type='negotiation_offer',
+            description=f"{actor_label} proposed Labor {booking.currency} {float(new_labor):,.2f} ({neg_label}){mat_label}. Total: {booking.currency} {float(booking.agreed_amount):,.2f}.{f' Note: {note}' if note else ''}"
+        )
+
+        try:
+            from apps.authentication.models import Notification
+            recipient = booking.customer if is_artisan else booking.worker.user
+            if recipient:
+                Notification.objects.create(
+                    user=recipient,
+                    title=f"New Price Offer on #{booking.booking_code}",
+                    body=f"{actor_label} updated the quote to {booking.currency} {float(booking.agreed_amount):,.2f}. Open booking to accept, counter, or call.",
+                    notification_type='job',
+                    action_url=f"/booking/{booking.booking_code}",
+                )
+        except Exception:
+            pass
+
+        return Response({
+            'message': 'Offer updated and sent! Both parties can accept, counter, or discuss on a live call.',
+            'booking': BookingSerializer(booking).data,
         }, status=status.HTTP_200_OK)

@@ -34,6 +34,13 @@ class Booking(models.Model):
         ('declined', 'Declined by Client'),
     )
 
+    NEGOTIATION_STATUS_CHOICES = (
+        ('pending', 'Awaiting Artisan Response'),
+        ('countered', 'Counter-Offer Sent'),
+        ('accepted', 'Price Agreed — Good to Go'),
+        ('declined', 'Offer Declined'),
+    )
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     booking_code = models.CharField(max_length=32, unique=True, db_index=True)
     
@@ -52,6 +59,16 @@ class Booking(models.Model):
     quoted_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     agreed_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     platform_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+
+    # Interactive Price Negotiation & Materials / Parts Quote
+    negotiation_status = models.CharField(max_length=20, choices=NEGOTIATION_STATUS_CHOICES, default='pending')
+    negotiation_labor_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    negotiation_materials_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    negotiation_materials_details = models.TextField(blank=True, default='')
+    is_price_negotiable = models.BooleanField(default=True)
+    is_materials_negotiable = models.BooleanField(default=False)
+    last_offer_by = models.CharField(max_length=20, default='client')
+    negotiation_note = models.TextField(blank=True, default='')
     
     # Dynamic On-Site Price Adjustment (Variation Order for Spare Parts / Extra Work)
     price_adjustment_status = models.CharField(max_length=20, choices=ADJUSTMENT_STATUS_CHOICES, default='none')
@@ -101,8 +118,12 @@ class Booking(models.Model):
     def save(self, *args, **kwargs):
         if not self.booking_code:
             self.booking_code = f"LX-{uuid.uuid4().hex[:6].upper()}"
-        if self.agreed_amount and not self.platform_fee:
-            self.platform_fee = (self.agreed_amount * Decimal('0.025')).quantize(Decimal('0.01'))
+        if self.status == 'cancelled':
+            self.platform_fee = Decimal('0.00')
+        elif self.agreed_amount:
+            self.platform_fee = (self.agreed_amount * Decimal('0.01')).quantize(Decimal('0.01'))
+        if self.negotiation_labor_amount == Decimal('0.00') and self.agreed_amount:
+            self.negotiation_labor_amount = self.agreed_amount
         super().save(*args, **kwargs)
 
     def __str__(self):
