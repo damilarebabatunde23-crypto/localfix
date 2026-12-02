@@ -122,12 +122,13 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         if role == 'customer':
             if employer_type == 'commercial':
-                validated_data['tier'] = 'Verified Commercial Employer'
+                validated_data['tier'] = 'Commercial Client (Pending ID Verification)'
             else:
-                validated_data['tier'] = 'Tier 3 Gold Resident'
+                validated_data['tier'] = 'Client (Pending ID Verification)'
             if not validated_data.get('bio'):
                 validated_data['bio'] = 'Active employer on LocalFix hiring vetted artisans for home and corporate projects.'
-            validated_data['is_verified'] = True
+            validated_data['is_verified'] = False
+            validated_data['verification_status'] = 'unverified'
         elif role == 'worker':
             validated_data['tier'] = 'Artisan (Pending ID Verification)'
             if not validated_data.get('bio'):
@@ -176,14 +177,16 @@ class RegisterSerializer(serializers.ModelSerializer):
                     years_experience=max(1, int(years_experience or 3)),
                     service_area=resolved_area,
                     service_radius_km=20,
-                    latitude=user.latitude,
-                    longitude=user.longitude,
+                    latitude=user.latitude if user.latitude is not None else 6.6018,
+                    longitude=user.longitude if user.longitude is not None else 3.3515,
                     callout_rate=float(callout_rate or 10000.00),
+                    phone_number=user.phone or '',
+                    whatsapp_number=user.phone or '',
                     rating=0.00,
                     review_count=0,
                     completed_jobs=0,
-                    is_verified=True,
-                    verification_badge='Vetted Pro',
+                    is_verified=False,
+                    verification_badge='Unverified',
                     is_online=True,
                     is_available=True,
                     specialisms=clean_specialisms

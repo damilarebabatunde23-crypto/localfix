@@ -139,7 +139,7 @@ export default function ExploreMapPage() {
   const [viewMode, setViewMode] = useState<'split' | 'map' | 'list'>('split')
   const [selectedWorker, setSelectedWorker] = useState<WorkerProfile | null>(null)
   const [searchRadius, setSearchRadius] = useState(15)
-  const [activeCategories, setActiveCategories] = useState<string[]>(['electric'])
+  const [activeCategories, setActiveCategories] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [showVerifiedOnly, setShowVerifiedOnly] = useState(false)
   const [show4Plus, setShow4Plus] = useState(false)
@@ -216,7 +216,7 @@ export default function ExploreMapPage() {
             style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)', borderRadius: '12px', padding: '6px 10px' }}>
             <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="truncate max-w-[140px] sm:max-w-[220px]">{locationName}</span>
-            <span className="lf-badge-green text-[10px] ml-1 flex-shrink-0 hidden xs:inline-flex">42 Pros Nearby</span>
+            <span className="lf-badge-green text-[10px] ml-1 flex-shrink-0 hidden xs:inline-flex">{filteredWorkers.length} {filteredWorkers.length === 1 ? 'Artisan' : 'Artisans'}</span>
           </button>
         </div>
 

@@ -273,18 +273,24 @@ class GoogleAuthView(APIView):
                 try:
                     from apps.services.models import WorkerProfile
                     custom_profession = (request.data.get('profession') or '').strip()
-                    WorkerProfile.objects.create(
+                    WorkerProfile.objects.get_or_create(
                         user=user,
-                        profession=custom_profession or 'Independent Artisan',
-                        category=None,
-                        bio=bio or f"{custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
-                        service_area=location_name or 'Global',
-                        callout_rate=15000.00,
-                        years_experience=3,
-                        is_available=True,
-                        is_verified=False,
-                        verification_badge='Unverified',
-                        is_online=True
+                        defaults={
+                            'profession': custom_profession or 'Independent Artisan',
+                            'category': None,
+                            'bio': bio or f"{custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
+                            'service_area': location_name or 'Global',
+                            'latitude': user.latitude if user.latitude is not None else 6.6018,
+                            'longitude': user.longitude if user.longitude is not None else 3.3515,
+                            'callout_rate': 15000.00,
+                            'phone_number': user.phone or '',
+                            'whatsapp_number': user.phone or '',
+                            'years_experience': 3,
+                            'is_available': True,
+                            'is_verified': False,
+                            'verification_badge': 'Unverified',
+                            'is_online': True,
+                        },
                     )
                 except Exception as e:
                     print(f"Error creating WorkerProfile for new Google worker: {e}")
@@ -332,13 +338,18 @@ class GoogleAuthView(APIView):
                         defaults={
                             'profession': custom_profession or 'Independent Artisan',
                             'category': None,
-                            'bio': bio or f"Verified {custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
+                            'bio': bio or f"{custom_profession or 'Independent Artisan'} delivering dependable, high-quality work across {location_name or 'Global'}.",
                             'service_area': location_name or 'Global',
+                            'latitude': user.latitude if user.latitude is not None else 6.6018,
+                            'longitude': user.longitude if user.longitude is not None else 3.3515,
                             'callout_rate': 15000.00,
+                            'phone_number': user.phone or '',
+                            'whatsapp_number': user.phone or '',
                             'years_experience': 3,
                             'is_available': True,
-                            'is_verified': True,
-                            'is_online': True
+                            'is_verified': bool(user.is_verified),
+                            'verification_badge': 'Verified Pro' if user.is_verified else 'Unverified',
+                            'is_online': True,
                         }
                     )
                 except Exception as e:

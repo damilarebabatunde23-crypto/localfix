@@ -1729,6 +1729,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => {
                     setAccountType('customer')
+                    setGoogleRole('customer')
                     setHasChosenRegisterRole(true)
                     setShowRoleChooserModal(false)
                   }}
@@ -1753,6 +1754,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => {
                     setAccountType('worker')
+                    setGoogleRole('worker')
                     setHasChosenRegisterRole(true)
                     setShowRoleChooserModal(false)
                   }}

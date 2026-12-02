@@ -1,13 +1,49 @@
+import ast
+import operator
 import re
 import os
 import json
 import urllib.request
+from datetime import timedelta
+from django.utils import timezone
+from django.db.models import Q
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import permissions, status
 from django.shortcuts import get_object_or_404
 from .models import AssistantSession, AssistantMessage
 from apps.services.models import WorkerProfile, ServiceCategory
+
+_SAFE_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+    ast.USub: operator.neg,
+    ast.UAdd: operator.pos,
+}
+
+
+def _safe_eval_math(expr: str):
+    """Safely evaluate basic arithmetic expressions like '25000 * 3 + 500'."""
+    def _eval(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_OPS:
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 100:
+                raise ValueError('Exponent too large')
+            return _SAFE_OPS[type(node.op)](left, right)
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _SAFE_OPS:
+            return _SAFE_OPS[type(node.op)](_eval(node.operand))
+        raise ValueError('Unsupported expression')
+
+    tree = ast.parse(expr, mode='eval')
+    return _eval(tree.body)
 
 # Currency exchange multipliers relative to USD base
 CURRENCY_RATES = {
@@ -36,6 +72,9 @@ class AssistantChatView(APIView):
         currency_code = request.data.get('currency', 'USD').upper()
         location_name = request.data.get('location', 'Worldwide (Global Dispatch)')
         photo_url = request.data.get('photo_url')
+        client_date = (request.data.get('client_date') or '').strip()
+        client_time = (request.data.get('client_time') or '').strip()
+        client_timezone = (request.data.get('client_timezone') or '').strip()
 
         if not user_message and not photo_url:
             return Response({'error': 'Message content cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -62,7 +101,15 @@ class AssistantChatView(APIView):
         )
 
         # Run Expert Triage Analysis (with Gemini API integration if key present, else specialized expert engine)
-        analysis = self.analyze_request(user_message, currency_code, location_name, photo_url)
+        analysis = self.analyze_request(
+            user_message,
+            currency_code,
+            location_name,
+            photo_url,
+            client_date=client_date,
+            client_time=client_time,
+            client_timezone=client_timezone,
+        )
 
         # Record Assistant Message
         bot_msg = AssistantMessage.objects.create(
@@ -83,18 +130,212 @@ class AssistantChatView(APIView):
             'action_links': analysis.get('action_links', []),
         }, status=status.HTTP_200_OK)
 
-    def analyze_request(self, text, currency='USD', location='Worldwide', photo_url=None):
-        lower = (text or '').lower()
-        gemini_api_key = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
+    def analyze_request(
+        self,
+        text,
+        currency='USD',
+        location='Worldwide',
+        photo_url=None,
+        client_date='',
+        client_time='',
+        client_timezone='',
+    ):
+        lower = (text or '').lower().strip()
+        now_dt = timezone.localtime(timezone.now())
+        resolved_date = client_date or now_dt.strftime('%A, %B %d, %Y')
+        resolved_time = client_time or now_dt.strftime('%I:%M %p')
+        resolved_tz = client_timezone or str(timezone.get_current_timezone())
 
-        # Try Google Gemini AI first if API key is supplied
-        if gemini_api_key:
+        # ── 0a. Real-Time Date, Time, Day, Month & Year Queries (always exact, instant) ──
+        date_time_triggers = [
+            "today's date", "todays date", "today date", "date today",
+            "what is the date", "what's the date", "whats the date", "current date",
+            "what day is it", "what day is today", "which day is today", "day of the week",
+            "what time is it", "what's the time", "whats the time", "current time", "time now",
+            "what year is it", "current year", "what month is it", "current month",
+            "tomorrow's date", "tomorrows date", "yesterday's date", "yesterdays date",
+        ]
+        if any(t in lower for t in date_time_triggers) or re.search(r'\b(date|time)\b.*\b(today|now|current)\b|\b(today|now|current)\b.*\b(date|time)\b', lower):
+            tomorrow_str = (now_dt + timedelta(days=1)).strftime('%A, %B %d, %Y')
+            yesterday_str = (now_dt - timedelta(days=1)).strftime('%A, %B %d, %Y')
+            extra_line = ''
+            if 'tomorrow' in lower:
+                extra_line = f"\n• **Tomorrow:** {tomorrow_str}"
+            elif 'yesterday' in lower:
+                extra_line = f"\n• **Yesterday:** {yesterday_str}"
+
+            return {
+                'reply': (
+                    f"📅 **Current Date & Time**\n\n"
+                    f"• **Today's Date:** {resolved_date}\n"
+                    f"• **Current Time:** {resolved_time} ({resolved_tz})"
+                    f"{extra_line}\n\n"
+                    f"Need to schedule a repair or book an artisan in **{location}** today?"
+                ),
+                'category': 'general',
+                'recommended_workers': [],
+                'suggested_questions': [
+                    'Show me available artisans right now',
+                    'How does ID verification work on LocalFix?',
+                    'Help me diagnose an electrical or plumbing issue',
+                ],
+                'action_links': [
+                    {'label': '🛠️ Browse Artisans', 'url': '/services'},
+                    {'label': '🗺️ Open Explore Map', 'url': '/map'},
+                ],
+            }
+
+        # ── 0b. Safe Arithmetic / Quick Calculations ──
+        math_candidate = re.sub(r'^(what is|whats|what\'s|calculate|compute|solve|eval)\s+', '', lower)
+        math_candidate = math_candidate.rstrip('?.! ').replace('×', '*').replace('÷', '/')
+        math_candidate = re.sub(r'(?<=\d)\s*x\s*(?=\d)', '*', math_candidate)
+        if math_candidate and re.fullmatch(r'[\d\s\+\-\*\/\(\)\.%]+', math_candidate) and re.search(r'[\+\-\*\/%]', math_candidate):
             try:
-                gemini_reply = self.call_gemini(text, currency, location, photo_url, gemini_api_key)
-                if gemini_reply:
-                    return gemini_reply
+                result = _safe_eval_math(math_candidate)
+                formatted_res = f"{result:,.4f}".rstrip('0').rstrip('.') if isinstance(result, float) else f"{result:,}"
+                return {
+                    'reply': f"🧮 **Calculation Result**\n\n`{math_candidate}` = **{formatted_res}**",
+                    'category': 'general',
+                    'recommended_workers': [],
+                    'suggested_questions': [
+                        'Estimate the cost of an AC or electrical repair',
+                        'Show me available artisans nearby',
+                    ],
+                }
             except Exception:
                 pass
+
+        # Try Google Gemini AI if API key is supplied
+        gemini_api_key = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
+        if gemini_api_key:
+            try:
+                gemini_reply = self.call_gemini(
+                    text,
+                    currency,
+                    location,
+                    photo_url,
+                    gemini_api_key,
+                    resolved_date=resolved_date,
+                    resolved_time=resolved_time,
+                    resolved_tz=resolved_tz,
+                )
+                if gemini_reply:
+                    return gemini_reply
+            except Exception as exc:
+                print(f"Gemini API fallback triggered: {exc}")
+
+        # ── 0c. Greetings, Identity & Polite Small Talk ──
+        if re.fullmatch(r'(hi|hello|hey|yo|hola|good morning|good afternoon|good evening|howdy|greetings|sup|what\'s up|whats up)[!.\s]*', lower):
+            return {
+                'reply': (
+                    f"👋 Hello! Today is **{resolved_date}** ({resolved_time}).\n\n"
+                    f"I'm your **LocalFix AI Assistant** — I can answer quick questions, calculate repair budgets in **{currency}**, "
+                    f"find registered artisans near **{location}**, or diagnose electrical, plumbing, AC, generator, and home issues.\n\n"
+                    f"What can I help you with right now?"
+                ),
+                'category': 'general',
+                'recommended_workers': [],
+                'suggested_questions': [
+                    'Show me available artisans right now',
+                    'How does ID verification work?',
+                    'My AC is blowing warm air — what could be wrong?',
+                ],
+                'action_links': [
+                    {'label': '🛠️ Browse Artisans', 'url': '/services'},
+                    {'label': '🗺️ View Live Map', 'url': '/map'},
+                ],
+            }
+
+        if any(w in lower for w in ['thank you', 'thanks', 'appreciate it', 'thx']):
+            return {
+                'reply': "You're very welcome! 😊 Let me know anytime you need a repair diagnosis, a cost estimate, or help finding a trusted artisan on LocalFix.",
+                'category': 'general',
+                'recommended_workers': [],
+            }
+
+        if any(w in lower for w in ['who are you', 'what is your name', 'what can you do', 'how do you work']):
+            return {
+                'reply': (
+                    f"🤖 I'm the **LocalFix AI Assistant**!\n\n"
+                    f"Here is what I can help you with right now:\n"
+                    f"• **Everyday Info & Math:** Current date/time ({resolved_date}), quick budget calculations, and platform help.\n"
+                    f"• **Find Registered Artisans:** Search real artisans registered on LocalFix by profession or location.\n"
+                    f"• **Technical Triage:** Diagnose faults for AC/HVAC, electrical/inverters, plumbing, generators, carpentry, and appliances with cost estimates in **{currency}**.\n"
+                    f"• **Safety & Escrow Guidance:** Explain ID verification, Escrow protection, and live GPS tracking."
+                ),
+                'category': 'general',
+                'recommended_workers': [],
+                'action_links': [
+                    {'label': '🛠️ Browse Artisans', 'url': '/services'},
+                    {'label': '🗺️ Explore Map', 'url': '/map'},
+                ],
+            }
+
+        # ── 0d. Verification, ID Upload & Registration Questions ──
+        if any(w in lower for w in ['verify', 'verification', 'country id', 'national id', 'nin', 'selfie', '7 day', 'seven day', 'register as']):
+            return {
+                'reply': (
+                    f"🛡️ **LocalFix Identity Verification (7-Day AI Review)**\n\n"
+                    f"Every Client and Artisan must complete identity verification before receiving a **Verified** badge:\n"
+                    f"1. Open your **Profile** page and click **Verify Identity**.\n"
+                    f"2. Enter your **Country**, **ID Type** (National ID / NIN, Passport, Driver's License, etc.), and **ID Number**.\n"
+                    f"3. Upload a clear **photo of your ID card** and a **clear selfie photo**.\n"
+                    f"4. Our backend AI checks your submitted details and photos. Once all required details are valid, your account is verified within **7 days**."
+                ),
+                'category': 'verification',
+                'recommended_workers': [],
+                'action_links': [
+                    {'label': '🛡️ Go to Profile Verification', 'url': '/profile'},
+                ],
+            }
+
+        # ── 0e. Live Artisan Directory & Search Queries ──
+        if any(w in lower for w in ['artisan', 'worker', 'technician', 'find a ', 'find me ', 'available pro', 'how many pro', 'show me ']):
+            all_workers_qs = WorkerProfile.objects.select_related('user').all()
+            total_count = all_workers_qs.count()
+
+            # Check if the user mentioned a specific profession keyword
+            stop_words = {
+                'find', 'show', 'me', 'a', 'an', 'the', 'any', 'available', 'artisan', 'artisans',
+                'worker', 'workers', 'technician', 'technicians', 'nearby', 'near', 'how', 'many',
+                'are', 'there', 'right', 'now', 'please', 'can', 'you', 'get', 'list', 'all', 'pro', 'pros',
+            }
+            tokens = [t for t in re.findall(r'[a-zA-Z]+', lower) if t not in stop_words and len(t) > 2]
+            matched_qs = all_workers_qs
+            if tokens:
+                q_filter = Q()
+                for tok in tokens[:4]:
+                    q_filter |= Q(profession__icontains=tok) | Q(service_area__icontains=tok) | Q(user__first_name__icontains=tok)
+                narrowed = all_workers_qs.filter(q_filter)
+                if narrowed.exists():
+                    matched_qs = narrowed
+
+            featured = matched_qs[:4]
+            worker_data = self._serialize_workers(featured, currency)
+
+            if total_count == 0:
+                reply = (
+                    f"There are currently **0 registered artisans** in the database yet. "
+                    f"Once an artisan registers on LocalFix, they will appear immediately on the **Services** page and **Explore Map**."
+                )
+            else:
+                prof_list = ", ".join(sorted({w.profession for w in featured if w.profession}))
+                reply = (
+                    f"🛠️ **Live LocalFix Artisans**\n\n"
+                    f"There are currently **{total_count}** registered artisan(s) on LocalFix"
+                    f"{f' (including: **{prof_list}**)' if prof_list else ''}.\n\n"
+                    f"You can view their profiles below, message them directly, or locate them on the **Explore Map**."
+                )
+
+            return {
+                'reply': reply,
+                'category': 'directory',
+                'recommended_workers': worker_data,
+                'action_links': [
+                    {'label': '🛠️ Browse All Artisans', 'url': '/services'},
+                    {'label': '🗺️ View Artisans on Map', 'url': '/map'},
+                ],
+            }
 
         # ── 1. Live Worker Tracking, Uber-Style Dispatch & Movement ──
         if any(w in lower for w in ['track', 'uber', 'indrive', 'movement', 'location of worker', 'eta', 'where is', 'dispatch', 'follow']):
@@ -397,54 +638,74 @@ class AssistantChatView(APIView):
 
             worker_data.append({
                 'id': str(w.id),
-                'name': w.user.full_name or w.display_name or 'Verified Artisan',
+                'name': w.user.full_name or getattr(w, 'display_name', '') or w.user.email or 'LocalFix Artisan',
                 'avatar': w.user.resolved_avatar or 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop',
                 'profession': w.profession or 'Specialist Technician',
-                'rating': float(w.rating or 4.9),
+                'rating': float(w.rating or 0.0),
                 'callout_rate': f"{rate_formatted} / callout"
             })
 
         return worker_data
 
-    def call_gemini(self, text, currency, location, photo_url, api_key):
+    def call_gemini(
+        self,
+        text,
+        currency,
+        location,
+        photo_url,
+        api_key,
+        resolved_date='',
+        resolved_time='',
+        resolved_tz='UTC',
+    ):
         system_instruction = (
-            f"You are the LocalFix AI Technical Trade Copilot for a worldwide artisan service platform. "
+            f"You are the LocalFix AI Assistant & Technical Trade Copilot for a worldwide artisan service platform. "
+            f"Today's date is {resolved_date} and the current time is {resolved_time} ({resolved_tz}). "
             f"The user is based in or near {location}, using currency {currency}. "
-            f"Provide an authoritative, friendly, expert technical diagnosis including: "
+            f"If the user asks a general question (such as today's date, time, math, general knowledge, or platform help), "
+            f"answer it directly, accurately, and concisely. "
+            f"If the user asks about a home repair, trade, or technical fault, provide an expert diagnosis including: "
             f"1) Root causes, 2) Estimated service budget in {currency}, 3) Homeowner safety checks, "
-            f"4) Mentions of LocalFix features (Uber-style live road dispatch tracking, dual payment options: Platform Escrow Vault vs Direct In-Person Cash/Bank Transfer, and on-site price variation orders for spare parts)."
+            f"4) Relevant LocalFix features (live GPS dispatch tracking, Escrow Vault vs Direct Payment, and ID verification)."
         )
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+
         payload = {
             "contents": [
                 {
                     "parts": [
-                        {"text": f"{system_instruction}\n\nUser Issue: {text}"}
+                        {"text": f"{system_instruction}\n\nUser Message: {text}"}
                     ]
                 }
             ]
         }
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'}
-        )
-        with urllib.request.urlopen(req, timeout=8) as response:
-            res_data = json.loads(response.read().decode('utf-8'))
-            candidate = res_data['candidates'][0]['content']['parts'][0]['text']
-            return {
-                'reply': candidate,
-                'category': 'ai_diagnosed',
-                'diagnostic_checks': [
-                    'Review equipment model and safety isolate breakers before physical contact.',
-                    'Check local electrical or water regulations for your jurisdiction.'
-                ],
-                'estimated_cost_range': f"Market Rates in {currency}",
-                'suggested_questions': [
-                    'Can I book a verified specialist on LocalFix right now?',
-                    'How does the live GPS dispatch tracker follow the worker?'
-                ]
-            }
+
+        last_error = None
+        for model_name in ('gemini-2.0-flash', 'gemini-1.5-flash'):
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode('utf-8'),
+                    headers={'Content-Type': 'application/json'}
+                )
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    res_data = json.loads(response.read().decode('utf-8'))
+                    candidate = res_data['candidates'][0]['content']['parts'][0]['text']
+                    return {
+                        'reply': candidate,
+                        'category': 'ai_diagnosed',
+                        'suggested_questions': [
+                            'Show me available artisans right now',
+                            'How does the live GPS dispatch tracker work?'
+                        ]
+                    }
+            except Exception as exc:
+                last_error = exc
+                continue
+
+        if last_error:
+            raise last_error
+        return None
 
 
 class AssistantPromptsView(APIView):

@@ -530,12 +530,34 @@ export const assistantApi = {
     location?: string,
     photoUrl?: string
   ) => {
+    const now = new Date()
+    let clientTimezone = 'UTC'
+    try {
+      clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    } catch {
+      clientTimezone = 'UTC'
+    }
+    const clientDate = now.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+    const clientTime = now.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+
     const res = await api.post('/assistant/chat/', {
       message,
       session_id: sessionId,
       currency: currency || 'USD',
       location: location || 'Worldwide (Global Dispatch)',
       photo_url: photoUrl,
+      client_date: clientDate,
+      client_time: clientTime,
+      client_timezone: clientTimezone,
     })
     return res.data
   },
