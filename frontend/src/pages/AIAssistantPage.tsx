@@ -127,6 +127,7 @@ export default function AIAssistantPage() {
     }
 
     const currentPhotoUrl = uploadedPhotoUrl || (selectedPhoto ? photoPreview : undefined)
+    const currentImageBase64 = selectedPhoto && photoPreview ? photoPreview : undefined
     const promptText = text.trim() || 'Please inspect this attached photo of my equipment and diagnose the problem.'
 
     const userMsg: Message = {
@@ -148,7 +149,8 @@ export default function AIAssistantPage() {
         sessionId,
         currency,
         locationName,
-        currentPhotoUrl
+        currentPhotoUrl,
+        currentImageBase64
       )
 
       if (data?.session_id) setSessionId(data.session_id)

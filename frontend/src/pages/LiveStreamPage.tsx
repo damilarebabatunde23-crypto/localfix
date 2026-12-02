@@ -21,13 +21,16 @@ import { useAppStore } from '@/stores/useAppStore'
 import toast from 'react-hot-toast'
 
 const LIVE_GIFTS = [
-  { name: 'Rose', emoji: '🌹', coins: 10 },
-  { name: 'Spark', emoji: '⚡', coins: 25 },
-  { name: 'Golden Wrench', emoji: '🔧', coins: 50 },
-  { name: 'Diamond', emoji: '💎', coins: 100 },
-  { name: 'Crown', emoji: '👑', coins: 250 },
-  { name: 'Rocket', emoji: '🚀', coins: 500 },
+  { name: 'Wrench', emoji: '🔧', coins: 10, color: 'from-violet-600 to-purple-500' },
+  { name: 'Hammer', emoji: '🔨', coins: 25, color: 'from-amber-500 to-orange-600' },
+  { name: 'Screwdriver', emoji: '🪛', coins: 40, color: 'from-sky-500 to-blue-600' },
+  { name: 'Power Saw', emoji: '🪚', coins: 75, color: 'from-rose-500 to-red-600' },
+  { name: 'Pro Toolbox', emoji: '🧰', coins: 150, color: 'from-emerald-500 to-teal-600' },
+  { name: 'Power Drill', emoji: '⚡', coins: 300, color: 'from-yellow-400 to-amber-600' },
+  { name: 'Heavy Crane', emoji: '🏗️', coins: 500, color: 'from-fuchsia-600 to-pink-600' },
 ]
+
+const LIKE_EMOJIS = ['❤️', '💖', '💜', '🔥', '👍']
 
 export default function LiveStreamPage() {
   const navigate = useNavigate()
@@ -50,11 +53,21 @@ export default function LiveStreamPage() {
   const [micMuted, setMicMuted] = useState(false)
   const [camOff, setCamOff] = useState(false)
 
-  // Live Chat, Gifts & Floating Hearts
+  // Live Chat, Worker Tool Gifts & TikTok Floating Likes
   const [commentInput, setCommentInput] = useState('')
   const [showGiftTray, setShowGiftTray] = useState(false)
-  const [giftBanner, setGiftBanner] = useState<{ sender: string; emoji: string; name: string; coins: number } | null>(null)
-  const [floatingHearts, setFloatingHearts] = useState<number[]>([])
+  const [giftBanner, setGiftBanner] = useState<{
+    id: number
+    sender: string
+    emoji: string
+    name: string
+    coins: number
+    combo: number
+    color: string
+  } | null>(null)
+  const giftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [floatingHearts, setFloatingHearts] = useState<Array<{ id: number; emoji: string; drift: number; scale: number }>>([])
+  const [doubleTapHeart, setDoubleTapHeart] = useState<number | null>(null)
 
   const loadStreams = async () => {
     try {
@@ -183,10 +196,10 @@ export default function LiveStreamPage() {
     }
   }
 
-  const handleSendGift = async (gift: { name: string; emoji: string; coins: number }) => {
+  const handleSendGift = async (gift: { name: string; emoji: string; coins: number; color: string }) => {
     if (!activeStream?.id) return
     if (!isAuthenticated) {
-      toast.error('Sign in to send Live gifts.')
+      toast.error('Sign in to send Live tool gifts.')
       return
     }
     try {
@@ -196,13 +209,17 @@ export default function LiveStreamPage() {
         coin_value: gift.coins,
       })
       setShowGiftTray(false)
-      setGiftBanner({
+      if (giftTimerRef.current) clearTimeout(giftTimerRef.current)
+      setGiftBanner((prev) => ({
+        id: Date.now(),
         sender: res.sender_name || user?.firstName || 'You',
         emoji: gift.emoji,
         name: gift.name,
         coins: gift.coins,
-      })
-      setTimeout(() => setGiftBanner(null), 3500)
+        combo: prev && prev.name === gift.name ? prev.combo + 1 : 1,
+        color: gift.color,
+      }))
+      giftTimerRef.current = setTimeout(() => setGiftBanner(null), 3600)
       setActiveStream((prev: any) =>
         prev
           ? {
@@ -219,22 +236,40 @@ export default function LiveStreamPage() {
             }
           : prev
       )
-      toast.success(`Sent ${gift.emoji} ${gift.name}!`)
     } catch {
       toast.error('Could not send gift.')
     }
   }
 
-  const handleTapHeart = async () => {
+  const spawnFloatingLikes = (count = 2) => {
+    const batch = Array.from({ length: count }).map((_, idx) => ({
+      id: Date.now() + Math.random() + idx,
+      emoji: LIKE_EMOJIS[Math.floor(Math.random() * LIKE_EMOJIS.length)],
+      drift: Math.round((Math.random() - 0.5) * 70),
+      scale: 0.9 + Math.random() * 0.6,
+    }))
+    setFloatingHearts((prev) => [...prev.slice(-18), ...batch])
+    batch.forEach((h) => {
+      setTimeout(() => {
+        setFloatingHearts((prev) => prev.filter((item) => item.id !== h.id))
+      }, 1600)
+    })
+  }
+
+  const handleTapHeart = async (fromDoubleTap = false) => {
     if (!activeStream?.id) return
-    const heartId = Date.now() + Math.random()
-    setFloatingHearts((prev) => [...prev.slice(-8), heartId])
-    setTimeout(() => {
-      setFloatingHearts((prev) => prev.filter((id) => id !== heartId))
-    }, 1200)
+    spawnFloatingLikes(fromDoubleTap ? 4 : 2)
+    if (fromDoubleTap) {
+      const popId = Date.now()
+      setDoubleTapHeart(popId)
+      setTimeout(() => setDoubleTapHeart((cur) => (cur === popId ? null : cur)), 750)
+    }
+    setActiveStream((prev: any) => (prev ? { ...prev, likes_count: (prev.likes_count || 0) + 1 } : prev))
     try {
       const res = await liveApi.sendLike(activeStream.id)
-      setActiveStream((prev: any) => (prev ? { ...prev, likes_count: res.likes_count } : prev))
+      if (typeof res?.likes_count === 'number') {
+        setActiveStream((prev: any) => (prev ? { ...prev, likes_count: res.likes_count } : prev))
+      }
     } catch {
       // ignore
     }
@@ -244,8 +279,11 @@ export default function LiveStreamPage() {
   if (activeStream) {
     return (
       <div className="h-[calc(100dvh-60px)] bg-black relative overflow-hidden flex items-center justify-center">
-        {/* Video / Stage Background */}
-        <div className="relative w-full max-w-md h-full bg-gradient-to-b from-[#1A1330] via-[#0E0A1A] to-black overflow-hidden sm:rounded-3xl sm:my-2 sm:h-[calc(100%-16px)] border border-white/10 shadow-2xl">
+        {/* Video / Stage Background (Double-tap anywhere to send TikTok Live Likes!) */}
+        <div
+          onDoubleClick={() => handleTapHeart(true)}
+          className="relative w-full max-w-md h-full bg-gradient-to-b from-[#1A1330] via-[#0E0A1A] to-black overflow-hidden sm:rounded-3xl sm:my-2 sm:h-[calc(100%-16px)] border border-white/10 shadow-2xl select-none"
+        >
           {isHosting ? (
             <video
               ref={localVideoRef}
@@ -352,39 +390,107 @@ export default function LiveStreamPage() {
             </div>
           )}
 
-          {/* Animated Gift Celebration Banner */}
+          {/* TikTok-Style Animated Worker Tool Gift Showcase (Center Burst + Side Combo Ribbon) */}
           <AnimatePresence>
             {giftBanner && (
-              <motion.div
-                initial={{ opacity: 0, x: -60, scale: 0.85 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -20, scale: 0.9 }}
-                className="absolute top-24 left-3 right-16 z-30 p-3 rounded-2xl bg-gradient-to-r from-[#5B13EC]/95 to-pink-600/95 border border-white/30 shadow-2xl flex items-center gap-3"
-              >
-                <span className="text-3xl">{giftBanner.emoji}</span>
-                <div className="min-w-0">
-                  <div className="text-xs font-black text-white truncate">
-                    {giftBanner.sender} sent {giftBanner.name}!
+              <>
+                {/* Left Slide-in Combo Ribbon */}
+                <motion.div
+                  key={`ribbon-${giftBanner.id}`}
+                  initial={{ opacity: 0, x: -120, scale: 0.8 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -80, scale: 0.9 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                  className={`absolute top-20 left-3 right-16 z-30 p-2.5 rounded-full bg-gradient-to-r ${giftBanner.color} border border-white/40 shadow-2xl flex items-center gap-2.5`}
+                >
+                  <motion.span
+                    animate={{ rotate: [0, -18, 18, -10, 10, 0], scale: [1, 1.3, 1.15, 1.25, 1] }}
+                    transition={{ duration: 0.9, repeat: 2 }}
+                    className="text-3xl drop-shadow-lg"
+                  >
+                    {giftBanner.emoji}
+                  </motion.span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-black text-white truncate">
+                      {giftBanner.sender} sent {giftBanner.name}!
+                    </div>
+                    <div className="text-[10px] text-amber-200 font-bold">+{giftBanner.coins} Tool Coins</div>
                   </div>
-                  <div className="text-[11px] text-amber-200 font-bold">+{giftBanner.coins} Live Gift Coins</div>
-                </div>
+                  <motion.div
+                    key={giftBanner.combo}
+                    initial={{ scale: 1.8 }}
+                    animate={{ scale: 1 }}
+                    className="px-2.5 py-1 rounded-full bg-black/40 border border-amber-300/60 text-amber-300 text-sm font-black italic"
+                  >
+                    x{giftBanner.combo}
+                  </motion.div>
+                </motion.div>
+
+                {/* Full-Stage Center Animated Tool Pop & Sparkle Burst */}
+                <motion.div
+                  key={`center-${giftBanner.id}`}
+                  initial={{ opacity: 0, scale: 0.25, y: 80 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 1.35, y: -40 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                  className="absolute inset-0 pointer-events-none z-30 flex items-center justify-center"
+                >
+                  <div className="relative flex flex-col items-center">
+                    <motion.div
+                      animate={{ scale: [0.85, 1.4, 1.1], opacity: [0.7, 0.25, 0] }}
+                      transition={{ duration: 1.4, repeat: Infinity }}
+                      className={`absolute w-40 h-40 rounded-full bg-gradient-to-tr ${giftBanner.color} blur-2xl`}
+                    />
+                    <motion.div
+                      animate={{ rotate: [0, -16, 16, -12, 12, 0], y: [0, -14, 0, -8, 0] }}
+                      transition={{ duration: 1.2, repeat: 2 }}
+                      className="text-7xl sm:text-8xl drop-shadow-[0_10px_30px_rgba(91,19,236,0.85)] relative z-10"
+                    >
+                      {giftBanner.emoji}
+                    </motion.div>
+                    <div className="mt-2 px-4 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-amber-300/50 text-white text-xs font-black tracking-wide shadow-xl relative z-10">
+                      ✨ {giftBanner.name} Tool Gift ✨
+                    </div>
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+
+          {/* Double-Tap Center Heart Pop */}
+          <AnimatePresence>
+            {doubleTapHeart && (
+              <motion.div
+                key={doubleTapHeart}
+                initial={{ opacity: 0.95, scale: 0.4, rotate: -15 }}
+                animate={{ opacity: 0, scale: 1.7, rotate: 10 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.7 }}
+                className="absolute inset-0 pointer-events-none z-25 flex items-center justify-center text-7xl"
+              >
+                ❤️
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Floating Hearts Animation */}
-          <div className="absolute bottom-24 right-4 pointer-events-none z-20">
+          {/* TikTok-Style Floating Likes Stream (Right Side Curve + Sway) */}
+          <div className="absolute bottom-24 right-4 w-20 h-72 pointer-events-none z-20 overflow-visible">
             <AnimatePresence>
-              {floatingHearts.map((id) => (
+              {floatingHearts.map((h) => (
                 <motion.div
-                  key={id}
-                  initial={{ opacity: 1, y: 0, scale: 0.8 }}
-                  animate={{ opacity: 0, y: -130, scale: 1.4 }}
+                  key={h.id}
+                  initial={{ opacity: 0.95, y: 0, x: 0, scale: 0.5 }}
+                  animate={{
+                    opacity: [0.95, 1, 0.85, 0],
+                    y: -240,
+                    x: [0, h.drift * 0.5, -h.drift * 0.4, h.drift],
+                    scale: [0.6, h.scale * 1.25, h.scale, 0.7],
+                  }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 1.1 }}
-                  className="text-2xl absolute bottom-0 right-0"
+                  transition={{ duration: 1.5, ease: 'easeOut' }}
+                  className="text-2xl absolute bottom-0 right-2 drop-shadow-lg"
                 >
-                  ❤️
+                  {h.emoji}
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -432,9 +538,9 @@ export default function LiveStreamPage() {
 
               <button
                 type="button"
-                onClick={handleTapHeart}
-                className="p-2.5 rounded-full bg-pink-600/90 hover:bg-pink-500 text-white shadow-lg cursor-pointer flex items-center gap-1 text-xs font-bold"
-                title="Send Heart"
+                onClick={() => handleTapHeart(false)}
+                className="p-2.5 rounded-full bg-pink-600/90 hover:bg-pink-500 active:scale-125 transition-transform text-white shadow-lg cursor-pointer flex items-center gap-1 text-xs font-bold"
+                title="Send Like"
               >
                 <Heart className="w-4 h-4 fill-white" />
                 <span>{activeStream.likes_count || 0}</span>
@@ -454,7 +560,7 @@ export default function LiveStreamPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-white font-bold text-sm">
                     <Sparkles className="w-4 h-4 text-amber-400" />
-                    <span>Send a Live Gift</span>
+                    <span>Send a Worker Tool Gift</span>
                   </div>
                   <button type="button" onClick={() => setShowGiftTray(false)} className="text-gray-400 hover:text-white">
                     <X className="w-4 h-4" />

@@ -550,7 +550,8 @@ export const assistantApi = {
     sessionId?: string,
     currency?: string,
     location?: string,
-    photoUrl?: string
+    photoUrl?: string,
+    imageBase64?: string
   ) => {
     const now = new Date()
     let clientTimezone = 'UTC'
@@ -577,6 +578,7 @@ export const assistantApi = {
       currency: currency || 'USD',
       location: location || 'Worldwide (Global Dispatch)',
       photo_url: photoUrl,
+      image_base64: imageBase64,
       client_date: clientDate,
       client_time: clientTime,
       client_timezone: clientTimezone,

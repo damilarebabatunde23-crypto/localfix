@@ -351,8 +351,8 @@ class LiveStreamGiftView(APIView):
     def post(self, request, id):
         from .models import LiveStream, LiveGift, LiveComment
         stream = get_object_or_404(LiveStream, id=id)
-        gift_name = (request.data.get('gift_name') or 'Rose').strip()[:60]
-        gift_emoji = (request.data.get('gift_emoji') or '🌹').strip()[:16]
+        gift_name = (request.data.get('gift_name') or 'Wrench').strip()[:60]
+        gift_emoji = (request.data.get('gift_emoji') or '🔧').strip()[:16]
         try:
             coin_value = max(1, int(request.data.get('coin_value') or 10))
         except (TypeError, ValueError):

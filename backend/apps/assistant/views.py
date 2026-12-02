@@ -1,4 +1,5 @@
 import ast
+import base64
 import operator
 import re
 import os
@@ -67,16 +68,29 @@ class AssistantChatView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        user_message = request.data.get('message', '').strip()
+        user_message = (request.data.get('message') or request.data.get('question') or '').strip()
         session_id = request.data.get('session_id')
-        currency_code = request.data.get('currency', 'USD').upper()
-        location_name = request.data.get('location', 'Worldwide (Global Dispatch)')
-        photo_url = request.data.get('photo_url')
+        currency_code = (request.data.get('currency') or 'USD').upper()
+        location_name = (request.data.get('location') or request.data.get('city') or 'Worldwide (Global Dispatch)').strip()
+        photo_url = (request.data.get('photo_url') or '').strip() or None
+        image_base64 = (request.data.get('image_base64') or '').strip() or None
+        image_mime_type = (request.data.get('image_mime_type') or 'image/jpeg').strip()
         client_date = (request.data.get('client_date') or '').strip()
         client_time = (request.data.get('client_time') or '').strip()
         client_timezone = (request.data.get('client_timezone') or '').strip()
 
-        if not user_message and not photo_url:
+        # Also support multipart file uploads (e.g. request.FILES['image'])
+        if not image_base64 and 'image' in request.FILES:
+            try:
+                img_file = request.FILES['image']
+                raw_bytes = img_file.read()
+                if raw_bytes and len(raw_bytes) <= 10 * 1024 * 1024:
+                    image_base64 = base64.b64encode(raw_bytes).decode('ascii')
+                    image_mime_type = getattr(img_file, 'content_type', None) or 'image/jpeg'
+            except Exception:
+                pass
+
+        if not user_message and not photo_url and not image_base64:
             return Response({'error': 'Message content cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Get or create session
@@ -97,15 +111,17 @@ class AssistantChatView(APIView):
         AssistantMessage.objects.create(
             session=session,
             role='user',
-            content=f"{user_message} [Attached Photo: {photo_url}]" if photo_url else user_message
+            content=f"{user_message} [Attached Photo]" if (photo_url or image_base64) else user_message
         )
 
-        # Run Expert Triage Analysis (with Gemini API integration if key present, else specialized expert engine)
+        # Run Expert Triage Analysis (with Gemini Vision API integration if key present, else specialized expert engine)
         analysis = self.analyze_request(
             user_message,
             currency_code,
             location_name,
             photo_url,
+            image_base64=image_base64,
+            image_mime_type=image_mime_type,
             client_date=client_date,
             client_time=client_time,
             client_timezone=client_timezone,
@@ -120,8 +136,10 @@ class AssistantChatView(APIView):
         )
 
         return Response({
+            'success': True,
             'session_id': str(session.id),
             'reply': analysis['reply'],
+            'answer': analysis['reply'],
             'category': analysis.get('category'),
             'recommended_workers': analysis.get('recommended_workers', []),
             'diagnostic_checks': analysis.get('diagnostic_checks', []),
@@ -136,17 +154,20 @@ class AssistantChatView(APIView):
         currency='USD',
         location='Worldwide',
         photo_url=None,
+        image_base64=None,
+        image_mime_type='image/jpeg',
         client_date='',
         client_time='',
         client_timezone='',
     ):
         lower = (text or '').lower().strip()
+        has_image = bool(photo_url or image_base64)
         now_dt = timezone.localtime(timezone.now())
         resolved_date = client_date or now_dt.strftime('%A, %B %d, %Y')
         resolved_time = client_time or now_dt.strftime('%I:%M %p')
         resolved_tz = client_timezone or str(timezone.get_current_timezone())
 
-        # ── 0a. Real-Time Date, Time, Day, Month & Year Queries (always exact, instant) ──
+        # ── 0a. Real-Time Date, Time, Day, Month & Year Queries (ONLY when no photo attached) ──
         date_time_triggers = [
             "today's date", "todays date", "today date", "date today",
             "what is the date", "what's the date", "whats the date", "current date",
@@ -155,7 +176,10 @@ class AssistantChatView(APIView):
             "what year is it", "current year", "what month is it", "current month",
             "tomorrow's date", "tomorrows date", "yesterday's date", "yesterdays date",
         ]
-        if any(t in lower for t in date_time_triggers) or re.search(r'\b(date|time)\b.*\b(today|now|current)\b|\b(today|now|current)\b.*\b(date|time)\b', lower):
+        if not has_image and (
+            any(t in lower for t in date_time_triggers)
+            or re.search(r'\b(date|time)\b.*\b(today|now|current)\b|\b(today|now|current)\b.*\b(date|time)\b', lower)
+        ):
             tomorrow_str = (now_dt + timedelta(days=1)).strftime('%A, %B %d, %Y')
             yesterday_str = (now_dt - timedelta(days=1)).strftime('%A, %B %d, %Y')
             extra_line = ''
@@ -205,7 +229,7 @@ class AssistantChatView(APIView):
             except Exception:
                 pass
 
-        # Try Google Gemini AI if API key is supplied
+        # Try Google Gemini AI (supports BOTH text & real multimodal photo vision!)
         gemini_api_key = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
         if gemini_api_key:
             try:
@@ -215,6 +239,8 @@ class AssistantChatView(APIView):
                     location,
                     photo_url,
                     gemini_api_key,
+                    image_base64=image_base64,
+                    image_mime_type=image_mime_type,
                     resolved_date=resolved_date,
                     resolved_time=resolved_time,
                     resolved_tz=resolved_tz,
@@ -590,19 +616,119 @@ class AssistantChatView(APIView):
                 ]
             }
 
-        # ── 8. Appliances, Painting, Welding, Tech, or General ──
-        categories = ServiceCategory.objects.all()[:5]
-        cat_list = ", ".join([f"{c.icon} {c.name}" for c in categories]) if categories else "⚡ Electrical, 🔧 Plumbing, ❄️ HVAC, 🪵 Carpentry, ⚙️ Mechanics"
-        cost_str = format_price_range(30, 150, currency)
+        # ── 8. Auto, Mechanics, Phones/Electronics, Appliances, Painting/Masonry & Welding ──
+        if any(w in lower for w in ['car', 'engine', 'brake', 'tyre', 'tire', 'mechanic', 'battery', 'alternator', 'gearbox', 'clutch', 'oil leak', 'vehicle', 'bike', 'motorcycle']):
+            cost_str = format_price_range(45, 220, currency)
+            callout_str = format_price_range(20, 40, currency)
+            return {
+                'reply': (
+                    f"🚗 **Diagnostic Triage: Auto & Vehicle Repair**\n\n"
+                    f"**Common Causes & Fix Steps:**\n"
+                    f"1. **Starting / Battery / Alternator Issues:** Test battery resting voltage (should be ~12.6V) and charging voltage (~13.8–14.4V with engine running). Clean corroded terminal clamps.\n"
+                    f"2. **Overheating / Coolant Leak:** Inspect radiator hoses, thermostat housing, and cooling fan relay. Never open a hot radiator cap.\n"
+                    f"3. **Brakes / Suspension Noise:** Grinding or squealing signals worn brake pads, glazed rotors, or dry ball joints.\n\n"
+                    f"**Estimated Service Range ({currency}):**\n"
+                    f"• Mobile Mechanic Diagnostic Callout: **{callout_str}**\n"
+                    f"• Parts & Repair Labor: **{cost_str}**"
+                ),
+                'category': 'mechanic',
+                'recommended_workers': [],
+                'diagnostic_checks': [
+                    'Check engine oil dipstick and coolant reservoir level before driving.',
+                    'Note any dashboard warning lights (Check Engine, Battery, Oil Pressure).',
+                ],
+                'estimated_cost_range': cost_str,
+                'action_links': [{'label': '🚗 Browse Verified Mechanics', 'url': '/services'}],
+            }
 
+        if any(w in lower for w in ['phone', 'screen', 'iphone', 'android', 'laptop', 'computer', 'tv', 'television', 'speaker', 'charger', 'motherboard', 'electronics']):
+            cost_str = format_price_range(25, 160, currency)
+            return {
+                'reply': (
+                    f"📱 **Diagnostic Triage: Phone, Laptop & Electronics Repair**\n\n"
+                    f"**Recommended Checks & Fix:**\n"
+                    f"1. **No Power / Not Charging:** Test with a known-good cable/adapter and inspect the charging port for lint or bent pins.\n"
+                    f"2. **Cracked Display / Flickering:** Requires an OEM or Grade-A LCD/OLED assembly replacement and flex-cable reseating.\n"
+                    f"3. **Water / Liquid Damage:** Power off immediately, do NOT plug in, and have a technician perform an ultrasonic isopropyl board clean.\n\n"
+                    f"**Estimated Service Range ({currency}):** **{cost_str}**"
+                ),
+                'category': 'electronics',
+                'recommended_workers': [],
+                'estimated_cost_range': cost_str,
+                'action_links': [{'label': '📱 Find Electronics Technicians', 'url': '/services'}],
+            }
+
+        if any(w in lower for w in ['paint', 'wall', 'crack', 'tile', 'tiles', 'cement', 'plaster', 'ceiling', 'pop', 'mason', 'brick', 'damp', 'mold', 'mould']):
+            cost_str = format_price_range(40, 200, currency)
+            return {
+                'reply': (
+                    f"🧱 **Diagnostic Triage: Wall, Painting, Tiling & Masonry**\n\n"
+                    f"**How to Fix Properly:**\n"
+                    f"1. **Dampness / Peeling Paint:** Fix the underlying moisture source first (roof flashing or concealed pipe leak), scrape loose paint, apply an anti-damp primer, then repaint.\n"
+                    f"2. **Wall Cracks:** Hairline plaster cracks can be opened slightly into a V-groove, filled with flexible acrylic filler/putty, sanded smooth, and primed.\n"
+                    f"3. **Loose / Hollow Tiles:** Lift loose tiles carefully, clear old adhesive, re-bed with polymer-modified tile adhesive, and re-grout.\n\n"
+                    f"**Estimated Service Range ({currency}):** **{cost_str}**"
+                ),
+                'category': 'masonry',
+                'recommended_workers': [],
+                'estimated_cost_range': cost_str,
+                'action_links': [{'label': '🧱 Browse Painters & Masons', 'url': '/services'}],
+            }
+
+        if any(w in lower for w in ['washing machine', 'washer', 'dryer', 'microwave', 'oven', 'stove', 'gas cooker', 'blender', 'iron', 'appliance']):
+            cost_str = format_price_range(30, 140, currency)
+            return {
+                'reply': (
+                    f"🔌 **Diagnostic Triage: Home Appliance Repair**\n\n"
+                    f"**Key Checks Before Disassembly:**\n"
+                    f"1. **Power & Thermal Fuse:** Confirm the wall outlet has power; a dead microwave/oven often has a blown internal thermal fuse or door interlock switch.\n"
+                    f"2. **Washing Machine Not Draining/Spinning:** Clean the lower front coin-trap drain filter and check the drain pump impeller or drive belt.\n"
+                    f"3. **Gas Cooker Weak Flame:** Clean burner jets with a fine pin and inspect the regulator hose for leaks with soapy water.\n\n"
+                    f"**Estimated Service Range ({currency}):** **{cost_str}**"
+                ),
+                'category': 'appliance',
+                'recommended_workers': [],
+                'estimated_cost_range': cost_str,
+                'action_links': [{'label': '🔧 Book Appliance Technician', 'url': '/services'}],
+            }
+
+        # ── 9. Photo Attached Without Cloud Vision Key — Structured Visual Fix Guidance ──
+        if has_image:
+            cost_str = format_price_range(25, 160, currency)
+            user_q_note = f'\n\n**Your Question:** "{text}"' if text else ''
+            return {
+                'reply': (
+                    f"📷 **Photo Received for Fix Inspection**{user_q_note}\n\n"
+                    f"I received your fix photo! Here is your immediate step-by-step repair guide:\n"
+                    f"1. **Safety First:** If the photo shows electrical wiring, a breaker, or an appliance, switch off the main power before touching anything. If it's a water/gas pipe, shut off the main valve.\n"
+                    f"2. **Identify the Exact Part:** Check for visible cracks, burn marks, loose joints, rust, or error codes near the damaged area.\n"
+                    f"3. **Materials & Tools Needed:** Most quick fixes require basic tools (wrench, screwdriver, sealant/tape, or replacement part). Tell me what item is in the photo (e.g., pipe, AC, inverter, wall, car part, phone) and I will give you the exact step-by-step fix and parts list!\n"
+                    f"4. **Hire a Verified Pro:** You can also send this exact photo directly in chat to a verified LocalFix artisan near **{location}** for an exact quote.\n\n"
+                    f"**Typical Repair Range ({currency}):** **{cost_str}**"
+                ),
+                'category': 'photo_diagnosis',
+                'recommended_workers': [],
+                'diagnostic_checks': [
+                    'Tell me the item name or brand shown in the photo for exact part numbers.',
+                    'Share any error code, leak, or noise coming from the part.',
+                    'You can also book a verified LocalFix artisan nearby and share this photo in chat.',
+                ],
+                'estimated_cost_range': cost_str,
+                'action_links': [
+                    {'label': '🛠️ Browse Verified Artisans', 'url': '/services'},
+                    {'label': '🗺️ View Artisans on Map', 'url': '/map'},
+                ],
+            }
+
+        # ── 10. Direct Helpful General Answer (Never just echo today's date!) ──
+        cost_str = format_price_range(30, 150, currency)
         reply = (
-            f"Hello! I am your **LocalFix AI Trade Copilot** 🛠️\n\n"
-            f"I diagnose repairs and connect you with vetted artisans across the globe:\n\n"
-            f"• **Instant Triage & Diagnosis:** From AC refrigerant leaks and tripping 5kVA inverters to borehole pumps, generators, carpentry, and home appliances.\n"
-            f"• **Worldwide Transparent Pricing:** Calibrated price estimates in your local currency (**{currency}**).\n"
-            f"• **Uber-Style Live Dispatch Tracking:** Watch technician arrival with real-time turn-by-turn road navigation, night radar, and satellite imagery.\n"
-            f"• **Dual Settlement Choices:** Pay via our **Protected Escrow Vault** (released only after your inspection) or **Direct In-Person Settlement** (Cash, Bank Transfer, P2P Apps).\n\n"
-            f"How can I assist your home or job site today in **{location}**?"
+            f"🛠️ **LocalFix AI Answer**\n\n"
+            f"Regarding your question: *\"{text}\"*\n\n"
+            f"Here is how I can help you solve this right away:\n"
+            f"• **If this is a repair or fix:** Tell me the exact item/equipment (e.g., AC, inverter, pipe/pump, generator, car, phone, wall, door, appliance) or **attach a photo**, and I'll give you root causes, step-by-step fix instructions, required materials, and estimated costs in **{currency}**.\n"
+            f"• **If you need an artisan in {location}:** Ask *\"Show me available artisans\"* or tap Browse Artisans below to view verified pros and negotiate only the callout fee (+ materials if needed).\n"
+            f"• **If you need quick calculations or platform help:** You can type math expressions (like `25000 * 3`), ask about Escrow (1% fee on completion, 0% fee on cancellation), or ask about ID verification."
         )
 
         return {
@@ -610,20 +736,18 @@ class AssistantChatView(APIView):
             'category': 'general',
             'recommended_workers': [],
             'diagnostic_checks': [
-                'State your equipment brand, model number, and approximate age if known.',
-                'Describe any strange noises (buzzing, rattling, humming), burning smells, or error codes.',
-                'You can also attach a photo of the damaged component or warning screen.'
+                'Attach a clear photo of the broken part, leak, or error code for visual inspection.',
+                'Include the brand/model or symptom (noise, leak, no power) for an exact step-by-step fix.',
             ],
             'estimated_cost_range': cost_str,
             'suggested_questions': [
-                'How does the Uber-style live worker tracking work?',
-                'Can I pay the artisan in cash or bank transfer directly on-site?',
-                'How do on-site price adjustments for spare parts work?'
+                'Show me available artisans right now',
+                'Estimate cost to fix a leaking pipe or borehole pump',
+                'How does LocalFix Escrow (1% fee / 0% on cancel) work?',
             ],
             'action_links': [
-                {'label': '🗺️ Explore Artisans on Live Map', 'url': '/map'},
-                {'label': '🛰️ Open Worker Dispatch Tracker', 'url': '/tracking'},
-                {'label': '🛠️ Browse All Trade Services', 'url': '/services'}
+                {'label': '🛠️ Browse Verified Artisans', 'url': '/services'},
+                {'label': '🗺️ Explore Artisans on Map', 'url': '/map'},
             ]
         }
 
@@ -649,6 +773,39 @@ class AssistantChatView(APIView):
 
         return worker_data
 
+    def _extract_image_inline_data(self, photo_url=None, image_base64=None, image_mime_type='image/jpeg'):
+        """Convert base64, data URI, or HTTP(S) image URL into Gemini inline_data dict."""
+        if image_base64:
+            clean_b64 = image_base64
+            mime = image_mime_type or 'image/jpeg'
+            if clean_b64.startswith('data:') and ',' in clean_b64:
+                header, clean_b64 = clean_b64.split(',', 1)
+                if ';' in header:
+                    mime = header[5:].split(';', 1)[0] or mime
+            return {'mime_type': mime, 'data': clean_b64.strip()}
+
+        if not photo_url:
+            return None
+
+        if photo_url.startswith('data:image/') and ',' in photo_url:
+            header, b64_part = photo_url.split(',', 1)
+            mime = header[5:].split(';', 1)[0] if ';' in header else 'image/jpeg'
+            return {'mime_type': mime, 'data': b64_part.strip()}
+
+        if photo_url.startswith(('http://', 'https://')):
+            try:
+                req = urllib.request.Request(photo_url, headers={'User-Agent': 'LocalFix-AI/1.0'})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    raw = resp.read(8 * 1024 * 1024)
+                    if raw:
+                        mime = (resp.headers.get('Content-Type') or 'image/jpeg').split(';', 1)[0].strip()
+                        if not mime.startswith('image/'):
+                            mime = 'image/jpeg'
+                        return {'mime_type': mime, 'data': base64.b64encode(raw).decode('ascii')}
+            except Exception as exc:
+                print(f"Could not fetch photo_url for Gemini vision: {exc}")
+        return None
+
     def call_gemini(
         self,
         text,
@@ -656,33 +813,41 @@ class AssistantChatView(APIView):
         location,
         photo_url,
         api_key,
+        image_base64=None,
+        image_mime_type='image/jpeg',
         resolved_date='',
         resolved_time='',
         resolved_tz='UTC',
     ):
         system_instruction = (
-            f"You are the LocalFix AI Assistant & Technical Trade Copilot for a worldwide artisan service platform. "
+            f"You are the LocalFix AI Assistant & Expert Repair Vision Copilot for a worldwide artisan service platform. "
             f"Today's date is {resolved_date} and the current time is {resolved_time} ({resolved_tz}). "
             f"The user is based in or near {location}, using currency {currency}. "
-            f"If the user asks a general question (such as today's date, time, math, general knowledge, or platform help), "
-            f"answer it directly, accurately, and concisely. "
-            f"If the user asks about a home repair, trade, or technical fault, provide an expert diagnosis including: "
-            f"1) Root causes, 2) Estimated service budget in {currency}, 3) Homeowner safety checks, "
-            f"4) Relevant LocalFix features (live GPS dispatch tracking, Escrow Vault vs Direct Payment, and ID verification)."
+            f"Answer ANY question the user asks clearly, accurately, and directly — whether it is about a photo they uploaded, "
+            f"a repair/fix (plumbing, electrical, solar, AC, car, phone, appliance, carpentry, painting, welding, etc.), "
+            f"general knowledge, math, or LocalFix app features. "
+            f"When an image is attached, carefully examine the image and explain: "
+            f"1) Exactly what you see in the photo and what is wrong or damaged, "
+            f"2) Clear step-by-step fix instructions & materials/tools needed, "
+            f"3) Important safety warnings, "
+            f"4) Estimated repair cost in {currency} and which LocalFix artisan specialty to book if a pro is needed."
         )
 
-        payload = {
-            "contents": [
-                {
-                    "parts": [
-                        {"text": f"{system_instruction}\n\nUser Message: {text}"}
-                    ]
-                }
-            ]
-        }
+        user_prompt = text.strip() if (text and text.strip()) else "Please inspect this photo and tell me what is wrong, how to fix it, what materials/tools are needed, and the estimated cost."
+        parts = [{"text": f"{system_instruction}\n\nUser Question: {user_prompt}"}]
+
+        inline_img = self._extract_image_inline_data(
+            photo_url=photo_url,
+            image_base64=image_base64,
+            image_mime_type=image_mime_type,
+        )
+        if inline_img:
+            parts.append({"inline_data": inline_img})
+
+        payload = {"contents": [{"parts": parts}]}
 
         last_error = None
-        for model_name in ('gemini-2.0-flash', 'gemini-1.5-flash'):
+        for model_name in ('gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'):
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
                 req = urllib.request.Request(
@@ -690,16 +855,20 @@ class AssistantChatView(APIView):
                     data=json.dumps(payload).encode('utf-8'),
                     headers={'Content-Type': 'application/json'}
                 )
-                with urllib.request.urlopen(req, timeout=10) as response:
+                with urllib.request.urlopen(req, timeout=20) as response:
                     res_data = json.loads(response.read().decode('utf-8'))
                     candidate = res_data['candidates'][0]['content']['parts'][0]['text']
                     return {
                         'reply': candidate,
-                        'category': 'ai_diagnosed',
+                        'category': 'photo_diagnosis' if inline_img else 'ai_diagnosed',
                         'suggested_questions': [
+                            'What materials do I need to fix this?',
                             'Show me available artisans right now',
-                            'How does the live GPS dispatch tracker work?'
-                        ]
+                        ],
+                        'action_links': [
+                            {'label': '🛠️ Browse Verified Artisans', 'url': '/services'},
+                            {'label': '🗺️ Open Explore Map', 'url': '/map'},
+                        ],
                     }
             except Exception as exc:
                 last_error = exc

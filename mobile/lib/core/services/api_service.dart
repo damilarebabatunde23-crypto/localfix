@@ -415,21 +415,72 @@ class MobileApiService {
         'provider': provider,
       });
 
-  /// LocalFix AI Assistant for both Clients and Artisans
+  /// LocalFix AI Assistant for both Clients and Artisans (supports text + photo vision!)
   Future<Map<String, dynamic>> askLocalFixAi({
     required String question,
     required String role,
     required String city,
     required String currency,
     required String userName,
-  }) =>
-      _request('POST', '/ai/ask/', body: {
+    String? imageBase64,
+    String? imageMimeType,
+  }) async {
+    final now = DateTime.now();
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    final clientDate = '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}, ${now.year}';
+    final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
+    final amPm = now.hour >= 12 ? 'PM' : 'AM';
+    final clientTime = '$hour12:${now.minute.toString().padLeft(2, '0')} $amPm';
+
+    // 1. Primary: Main LocalFix Django AI Assistant with real Gemini Vision + full repair/general Q&A
+    try {
+      final uri = Uri.parse('https://localfix-qsv2.onrender.com/api/assistant/chat/');
+      final req = await _httpClient.openUrl('POST', uri);
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode({
+        'message': question,
         'question': question,
         'role': role,
+        'location': city,
         'city': city,
         'currency': currency,
         'user_name': userName,
-      });
+        'client_date': clientDate,
+        'client_time': clientTime,
+        if (imageBase64 != null && imageBase64.isNotEmpty) 'image_base64': imageBase64,
+        if (imageMimeType != null && imageMimeType.isNotEmpty) 'image_mime_type': imageMimeType,
+      }));
+      final res = await req.close().timeout(const Duration(seconds: 35));
+      final raw = await res.transform(utf8.decoder).join();
+      if (res.statusCode >= 200 && res.statusCode < 300 && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final answer = (decoded['reply'] ?? decoded['answer'] ?? '').toString().trim();
+          if (answer.isNotEmpty) {
+            return {'success': true, 'answer': answer, 'data': decoded};
+          }
+        }
+      }
+    } catch (_) {
+      // Fall through to secondary backend
+    }
+
+    // 2. Fallback: Secondary mobile backend AI endpoint
+    return _request('POST', '/ai/ask/', body: {
+      'question': question,
+      'message': question,
+      'role': role,
+      'city': city,
+      'currency': currency,
+      'user_name': userName,
+      if (imageBase64 != null && imageBase64.isNotEmpty) 'image_base64': imageBase64,
+      if (imageMimeType != null && imageMimeType.isNotEmpty) 'image_mime_type': imageMimeType,
+    });
+  }
 
   // ---- 24-HOUR WORK & JOB STORIES ----
 
