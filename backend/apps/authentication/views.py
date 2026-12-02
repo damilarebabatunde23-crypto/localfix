@@ -326,6 +326,9 @@ class GoogleAuthView(APIView):
                 user.longitude = longitude
                 if location_name:
                     user.location_name = location_name
+            # If an existing customer explicitly registers/signs in as an artisan via Google, upgrade their role
+            if role == 'worker' and user.role == 'customer':
+                user.role = 'worker'
             user.save()
 
             # If user has worker role, make sure their WorkerProfile exists

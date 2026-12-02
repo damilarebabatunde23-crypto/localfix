@@ -9,43 +9,44 @@ class ServiceCategoryListView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
     pagination_class = None
 
+def ensure_missing_worker_profiles():
+    """Auto-heal any registered worker user who is missing a WorkerProfile row."""
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    missing_workers = User.objects.filter(role='worker', worker_profile__isnull=True)
+    for u in missing_workers:
+        try:
+            WorkerProfile.objects.get_or_create(
+                user=u,
+                defaults={
+                    'profession': 'Independent Artisan',
+                    'category': None,
+                    'bio': u.bio or f"Skilled artisan serving {u.location_name or 'your area'}.",
+                    'years_experience': 3,
+                    'service_area': u.location_name or 'Global',
+                    'service_radius_km': 20,
+                    'latitude': u.latitude if u.latitude is not None else 6.6018,
+                    'longitude': u.longitude if u.longitude is not None else 3.3515,
+                    'callout_rate': 10000.00,
+                    'phone_number': u.phone or '',
+                    'whatsapp_number': u.phone or '',
+                    'is_verified': bool(u.is_verified),
+                    'verification_badge': 'Verified Pro' if u.is_verified else 'Unverified',
+                    'is_online': True,
+                    'is_available': True,
+                },
+            )
+        except Exception as exc:
+            print(f"Auto-heal WorkerProfile warning for {u.email}: {exc}")
+
+
 class WorkerProfileListView(generics.ListAPIView):
     serializer_class = WorkerProfileSerializer
     permission_classes = [permissions.AllowAny]
     pagination_class = None
 
-    def _ensure_missing_worker_profiles(self):
-        """Auto-heal any registered worker user who is missing a WorkerProfile row."""
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        missing_workers = User.objects.filter(role='worker', worker_profile__isnull=True)
-        for u in missing_workers:
-            try:
-                WorkerProfile.objects.get_or_create(
-                    user=u,
-                    defaults={
-                        'profession': 'Independent Artisan',
-                        'category': None,
-                        'bio': u.bio or f"Skilled artisan serving {u.location_name or 'your area'}.",
-                        'years_experience': 3,
-                        'service_area': u.location_name or 'Global',
-                        'service_radius_km': 20,
-                        'latitude': u.latitude if u.latitude is not None else 6.6018,
-                        'longitude': u.longitude if u.longitude is not None else 3.3515,
-                        'callout_rate': 10000.00,
-                        'phone_number': u.phone or '',
-                        'whatsapp_number': u.phone or '',
-                        'is_verified': bool(u.is_verified),
-                        'verification_badge': 'Verified Pro' if u.is_verified else 'Unverified',
-                        'is_online': True,
-                        'is_available': True,
-                    },
-                )
-            except Exception as exc:
-                print(f"Auto-heal WorkerProfile warning for {u.email}: {exc}")
-
     def get_queryset(self):
-        self._ensure_missing_worker_profiles()
+        ensure_missing_worker_profiles()
         queryset = WorkerProfile.objects.select_related('user', 'category').prefetch_related('portfolio_items', 'reviews').all()
         
         category_slug = self.request.query_params.get('category')

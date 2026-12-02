@@ -495,6 +495,7 @@ export default function AuthPage() {
       const res = await authApi.googleAuth({
         ...data,
         role: data.role || googleRole || accountType || 'customer',
+        profession: profession.trim() || undefined,
         location_name: gps.locationName || locationName || 'Ikeja, Lagos',
         latitude: gps.userLocation?.lat,
         longitude: gps.userLocation?.lng,

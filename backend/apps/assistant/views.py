@@ -291,6 +291,8 @@ class AssistantChatView(APIView):
 
         # ── 0e. Live Artisan Directory & Search Queries ──
         if any(w in lower for w in ['artisan', 'worker', 'technician', 'find a ', 'find me ', 'available pro', 'how many pro', 'show me ']):
+            from apps.services.views import ensure_missing_worker_profiles
+            ensure_missing_worker_profiles()
             all_workers_qs = WorkerProfile.objects.select_related('user').all()
             total_count = all_workers_qs.count()
 
