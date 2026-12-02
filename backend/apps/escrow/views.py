@@ -168,7 +168,7 @@ class ReleaseEscrowView(APIView):
                 pass
 
             return Response({
-                'message': 'Escrow successfully disbursed to artisan after 2.5% platform deduction!',
+                'message': 'Escrow successfully disbursed to artisan after 1% LocalFix platform fee!',
                 'settlement': result
             }, status=status.HTTP_200_OK)
         except Exception as e:
@@ -193,7 +193,7 @@ class CancelEscrowView(APIView):
                 Booking.objects.filter(booking_code=vault.booking_code).update(status='cancelled')
 
             return Response({
-                'message': 'Job cancelled. 1% admin fee retained, 99% refunded back to client!',
+                'message': 'Job cancelled. 0% fee charged — 100% of your payment has been refunded!',
                 'refund': result
             }, status=status.HTTP_200_OK)
         except Exception as e:

@@ -626,10 +626,10 @@ export default function EscrowFundPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="flex items-center gap-1 text-primary-300">
-                    Platform Escrow Fee (2.5%)
+                    Platform Escrow Fee (1% on completed jobs only)
                     <span className="text-[9px] px-1 py-0.2 rounded bg-primary-700/40 text-primary-300">INSURED</span>
                   </span>
-                  <span className="font-semibold text-white">₦1,387.50</span>
+                  <span className="font-semibold text-white">1% (0% if cancelled)</span>
                 </div>
                 <div className="flex justify-between text-gray-400">
                   <span>Statutory VAT (7.5% on fee)</span>
@@ -651,7 +651,7 @@ export default function EscrowFundPage() {
                 </div>
                 <div className="text-3xl font-black text-white tracking-tight">₦51,992</div>
                 <div className="text-[11px] text-gray-400 mt-1">
-                  Artisan Payout upon OTP (net 2.5% platform fee): <strong className="text-primary-300">₦50,500.00</strong>
+                  Artisan Payout upon completion (99%, after 1% platform fee — 0% fee if cancelled)
                 </div>
               </div>
 

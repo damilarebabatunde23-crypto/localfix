@@ -15,34 +15,35 @@ class EscrowSettlementService:
     def process_final_release(vault_id):
         """
         Releases the final balance to worker.
-        Deducts the 2.5% platform transaction fee for LocalFix.
+        Deducts the 1% platform transaction fee for LocalFix only when payment goes through.
         """
         vault = EscrowVault.objects.select_for_update().get(id=vault_id)
         
         if vault.status in ('fully_settled', 'cancelled'):
             raise ValueError(f"Vault {vault.vault_reference} is already closed.")
 
-        # Compute 2.5% platform fee
-        fee_amount = vault.platform_fee_amount
-        worker_payout = vault.net_worker_amount
+        # Compute 1% platform fee on completed payment
+        vault.platform_fee_percent = Decimal('1.00')
+        fee_amount = (vault.total_amount * Decimal('0.01')).quantize(Decimal('0.01'))
+        worker_payout = (vault.total_amount - fee_amount).quantize(Decimal('0.01'))
 
-        # 1. Record 2.5% platform fee retained by LocalFix
+        # 1. Record 1% platform fee retained by LocalFix
         EscrowTransaction.objects.create(
             vault=vault,
             transaction_type='platform_commission',
             amount=fee_amount,
             ledger_hash=generate_ledger_hash(vault.vault_reference, 'commission', fee_amount),
-            note=f"2.5% Platform fee retained by LocalFix on order {vault.vault_reference}"
+            note=f"1% Platform fee retained by LocalFix on completed order {vault.vault_reference}"
         )
 
-        # 2. Record net payout sent to worker
+        # 2. Record net payout sent to worker (99%)
         EscrowTransaction.objects.create(
             vault=vault,
             transaction_type='final_payout',
             amount=worker_payout,
             recipient_nuban=vault.settlement_nuban or '0123456789',
             ledger_hash=generate_ledger_hash(vault.vault_reference, 'payout', worker_payout),
-            note=f"Net artisan payout (minus 2.5% fee) disbursed upon customer OTP confirmation."
+            note=f"Net artisan payout (99%, after 1% LocalFix fee) disbursed upon customer confirmation."
         )
 
         vault.status = 'fully_settled'
@@ -61,40 +62,35 @@ class EscrowSettlementService:
     @transaction.atomic
     def process_cancellation_and_refund(vault_id, client_nuban=None):
         """
-        Executes when the artisan fails to attend or service is unavailable.
-        Deducts a 1% admin fee and sends the remaining 99% back to client.
+        Executes when a job is cancelled.
+        0% platform fee is taken — 100% of the payment is refunded back to the client.
         """
         vault = EscrowVault.objects.select_for_update().get(id=vault_id)
 
         if vault.status in ('fully_settled', 'cancelled'):
             raise ValueError(f"Vault {vault.vault_reference} cannot be cancelled.")
 
-        admin_fee = vault.cancellation_fee_amount
-        client_refund = vault.client_refund_amount
+        admin_fee = Decimal('0.00')
+        client_refund = vault.total_amount.quantize(Decimal('0.01'))
 
         if client_nuban:
             vault.client_refund_nuban = client_nuban
 
-        # 1. Record 1.0% administrative fee
-        EscrowTransaction.objects.create(
-            vault=vault,
-            transaction_type='cancellation_fee',
-            amount=admin_fee,
-            ledger_hash=generate_ledger_hash(vault.vault_reference, 'cancel_fee', admin_fee),
-            note=f"1.0% Administrative cancellation fee retained by LocalFix for {vault.vault_reference}"
-        )
-
-        # 2. Record 99.0% immediate refund sent to client
+        # Record 100% full refund sent back to client (0% fee retained by LocalFix)
         EscrowTransaction.objects.create(
             vault=vault,
             transaction_type='client_refund',
             amount=client_refund,
-            recipient_nuban=vault.client_refund_nuban or 'ProvidusBank/GTBank Virtual NUBAN',
+            recipient_nuban=vault.client_refund_nuban or 'Original Payment Method',
             ledger_hash=generate_ledger_hash(vault.vault_reference, 'refund', client_refund),
-            note=f"99.0% Client refund returned to bank account because artisan was unavailable."
+            note=f"100% Full client refund returned because job was cancelled (0% LocalFix fee)."
         )
 
         vault.status = 'cancelled'
+        vault.platform_fee_amount = Decimal('0.00')
+        vault.cancellation_fee_percent = Decimal('0.00')
+        vault.cancellation_fee_amount = Decimal('0.00')
+        vault.client_refund_amount = client_refund
         vault.settled_at = timezone.now()
         vault.save()
 

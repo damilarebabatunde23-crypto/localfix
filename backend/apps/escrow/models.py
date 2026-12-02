@@ -10,7 +10,7 @@ class EscrowVault(models.Model):
         ('partially_released', 'Milestone 1 Released (40%)'),
         ('fully_settled', 'Fully Settled (100% Disbursed)'),
         ('disputed', 'Frozen Under Dispute Review'),
-        ('cancelled', 'Cancelled & Refunded (99%)'),
+        ('cancelled', 'Cancelled & Fully Refunded (100%)'),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -21,16 +21,16 @@ class EscrowVault(models.Model):
     worker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='worker_escrows')
     
     # Financial breakdown
-    total_amount = models.DecimalField(max_digits=14, decimal_places=2, help_text="Total escrow deposited by client (NGN)")
-    platform_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('2.50'), help_text="Company cut: 2.5%")
+    total_amount = models.DecimalField(max_digits=14, decimal_places=2, help_text="Total escrow deposited by client")
+    platform_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('1.00'), help_text="Company cut: 1% on completed payments only")
     platform_fee_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     
-    net_worker_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), help_text="Worker payout after 2.5% company fee")
+    net_worker_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), help_text="Worker payout after 1% company fee")
     
-    # Cancellation & Refund breakdown
-    cancellation_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('1.00'), help_text="1% fee if cancelled")
+    # Cancellation & Refund breakdown (0% fee — 100% refunded if job is cancelled)
+    cancellation_fee_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'), help_text="0% fee if cancelled")
     cancellation_fee_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
-    client_refund_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), help_text="99% refund sent to client")
+    client_refund_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'), help_text="100% refund sent to client on cancellation")
     
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='funded')
     currency = models.CharField(max_length=10, default='NGN')
@@ -44,15 +44,20 @@ class EscrowVault(models.Model):
     settled_at = models.DateTimeField(blank=True, null=True)
 
     def save(self, *args, **kwargs):
-        # Auto-compute standard 2.5% platform fee and worker net payout
+        # Auto-compute 1% platform fee (charged only on completed payouts) and 0% cancellation fee (100% refund)
         if self.total_amount:
-            self.platform_fee_amount = (self.total_amount * (self.platform_fee_percent / Decimal('100.0'))).quantize(Decimal('0.01'))
-            self.net_worker_amount = (self.total_amount - self.platform_fee_amount).quantize(Decimal('0.01'))
-            
-            # Compute potential 1% cancellation fee & 99% client refund
-            self.cancellation_fee_amount = (self.total_amount * (self.cancellation_fee_percent / Decimal('100.0'))).quantize(Decimal('0.01'))
-            self.client_refund_amount = (self.total_amount - self.cancellation_fee_amount).quantize(Decimal('0.01'))
-            
+            if self.status == 'cancelled':
+                self.platform_fee_amount = Decimal('0.00')
+                self.net_worker_amount = Decimal('0.00')
+            else:
+                self.platform_fee_amount = (self.total_amount * (self.platform_fee_percent / Decimal('100.0'))).quantize(Decimal('0.01'))
+                self.net_worker_amount = (self.total_amount - self.platform_fee_amount).quantize(Decimal('0.01'))
+
+            # 0% fee on cancellation -> 100% refund to client
+            self.cancellation_fee_percent = Decimal('0.00')
+            self.cancellation_fee_amount = Decimal('0.00')
+            self.client_refund_amount = self.total_amount.quantize(Decimal('0.01'))
+
         super().save(*args, **kwargs)
 
     def __str__(self):

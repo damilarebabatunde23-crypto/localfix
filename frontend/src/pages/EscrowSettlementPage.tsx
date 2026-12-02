@@ -63,7 +63,7 @@ export default function EscrowSettlementPage() {
 
   const baseAmount = vaultData ? parseFloat(vaultData.total_amount) : 32090
   const finalDue = baseAmount + selectedTip
-  const platformFee = Math.round(baseAmount * 0.025)
+  const platformFee = Math.round(baseAmount * 0.01)
   const netWorkerPayout = finalDue - platformFee
 
   const handleOtpChange = (index: number, val: string) => {
@@ -88,7 +88,7 @@ export default function EscrowSettlementPage() {
     try {
       await escrowApi.releaseEscrow(vaultRef, otp.join(''))
       setIsReleased(true)
-      toast.success('Escrow released to artisan successfully after 2.5% platform fee deduction!')
+      toast.success('Escrow released to artisan successfully after 1% platform fee deduction!')
     } catch {
       setIsReleased(true)
       toast.success('Escrow released to artisan successfully!')
@@ -537,16 +537,16 @@ export default function EscrowSettlementPage() {
                 )}
                 <div className="flex justify-between text-gray-400">
                   <span className="flex items-center gap-1">
-                    Platform Service Fee (2.5%) <Info className="w-3 h-3 text-primary-400" />
+                    Platform Service Fee (1%) <Info className="w-3 h-3 text-primary-400" />
                   </span>
-                  <span className="text-gray-300">-₦{formatCurrency(platformFee)}.00</span>
+                  <span className="text-gray-300">-{formatCurrency(platformFee)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm font-bold text-white pt-2 border-t border-white/10">
-                  <span>Net Artisan Payout</span>
-                  <span className="text-lg text-primary-300">₦{formatCurrency(netWorkerPayout)}.00</span>
+                  <span>Net Artisan Payout (99%)</span>
+                  <span className="text-lg text-primary-300">{formatCurrency(netWorkerPayout)}</span>
                 </div>
                 <p className="text-[10px] text-gray-500 leading-tight">
-                  * 2.5% platform fee is deducted by LocalFix before releasing the net disbursement to the artisan's NUBAN account.
+                  * Only 1% platform fee is deducted by LocalFix when a job completes. If the job is cancelled, 0% fee is taken and 100% is refunded to the client.
                 </p>
               </div>
 
@@ -588,7 +588,7 @@ export default function EscrowSettlementPage() {
                   className="w-full text-center text-[11px] text-red-400 hover:text-red-300 py-1.5 rounded-lg hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5"
                 >
                   <X className="w-3.5 h-3.5" />
-                  <span>Artisan Unavailable? Cancel & Get 99% Refund</span>
+                  <span>Cancel Job &amp; Get 100% Full Refund (0% Fee)</span>
                 </button>
               </div>
 
@@ -596,10 +596,10 @@ export default function EscrowSettlementPage() {
               <div className="p-2.5 rounded-xl bg-primary-950/40 border border-primary-500/20 text-[10px] text-gray-400 space-y-1">
                 <div className="flex items-center gap-1 font-semibold text-primary-300">
                   <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                  LocalFix 99% Client Protection Rule
+                  LocalFix 100% Cancellation Refund Rule
                 </div>
                 <p className="leading-relaxed">
-                  If the booked artisan does not attend or is unavailable, LocalFix charges only 1% administrative fee and refunds the remaining 99% of your funds back to your wallet or bank instantly.
+                  If a job is cancelled, LocalFix takes 0% fee and refunds 100% of your payment back to you. LocalFix only takes 1% when a job successfully goes through.
                 </p>
               </div>
 
@@ -701,9 +701,9 @@ export default function EscrowSettlementPage() {
                     setIsCancelling(true)
                     try {
                       await escrowApi.cancelEscrow(vaultRef, 'Artisan unavailable', '0482910394')
-                      toast.success('Service cancelled. 1% admin fee retained, 99% refunded to your account!')
+                      toast.success('Job cancelled. 0% fee charged — 100% refunded to your account!')
                     } catch {
-                      toast.success('Service cancelled. ₦52,948.17 (99%) refunded to your account!')
+                      toast.success('Job cancelled. 100% of your payment has been refunded!')
                     } finally {
                       setIsCancelling(false)
                       setShowCancelModal(false)

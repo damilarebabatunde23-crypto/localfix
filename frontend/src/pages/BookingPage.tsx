@@ -181,8 +181,8 @@ export default function BookingPage() {
     ? parsedOffer
     : (worker ? (worker.calloutRate || 0) : 0)
   const urgencyFee = urgency === 'urgent' ? (selectedCurrency === 'NGN' ? 5000 : 20) : 0
-  const platformFee = Math.round(baseCallout * 0.05)
-  const totalAmount = baseCallout + urgencyFee + platformFee
+  const platformFee = Math.round((baseCallout + urgencyFee) * 0.01)
+  const totalAmount = baseCallout + urgencyFee
 
   const handleDevicePhotosSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -1367,12 +1367,10 @@ export default function BookingPage() {
                   <span>+{formatCurrency(urgencyFee, selectedCurrency)}</span>
                 </div>
               )}
-              {paymentMethod === 'escrow' && (
-                <div className="flex justify-between">
-                  <span className="flex items-center gap-1">Escrow Protection & Guarantee (5%)</span>
-                  <span>+{formatCurrency(platformFee, selectedCurrency)}</span>
-                </div>
-              )}
+              <div className="flex justify-between text-xs text-gray-400">
+                <span className="flex items-center gap-1">LocalFix Platform Fee (1% — only if job completes; 0% if cancelled)</span>
+                <span>{formatCurrency(platformFee, selectedCurrency)}</span>
+              </div>
               <div className="border-t border-white/10 pt-3 flex justify-between items-center text-base font-bold text-white">
                 <span>Total Estimated Cost</span>
                 <span className="text-xl text-primary-300">{formatCurrency(totalAmount, selectedCurrency)}</span>
