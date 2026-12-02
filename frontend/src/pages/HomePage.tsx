@@ -538,10 +538,9 @@ export default function HomePage() {
               {displayWorkers.map((worker, i) => (
                 <motion.div
                   key={worker.id}
-                  initial={prefersReduced ? false : { opacity: 0, y: 28 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-50px' }}
-                  transition={{ duration: 0.45, delay: Math.min((i % 4) * 0.07, 0.28), ease: [0.25, 0.1, 0.25, 1] }}
+                  initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: Math.min((i % 4) * 0.05, 0.2), ease: [0.25, 0.1, 0.25, 1] }}
                   whileHover={prefersReduced ? undefined : { y: -4 }}
                   className="lf-card group"
                 >
