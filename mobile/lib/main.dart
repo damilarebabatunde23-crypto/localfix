@@ -1,0 +1,1138 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'core/theme/app_colors.dart';
+import 'core/localization/app_settings.dart';
+import 'core/services/api_service.dart';
+import 'core/services/notification_service.dart';
+import 'core/widgets/localfix_logo.dart';
+import 'features/onboarding/screens/onboarding_slider_screen.dart';
+import 'features/onboarding/screens/welcome_screen.dart';
+import 'features/auth/screens/auth_screen.dart';
+import 'features/home/screens/facebook_feed_screen.dart';
+import 'features/map/screens/location_tracker_screen.dart';
+import 'features/map/screens/map_discovery_screen.dart';
+import 'features/worker_profile/screens/worker_profile_screen.dart';
+import 'features/video_feed/screens/short_video_feed_screen.dart';
+import 'features/video_feed/screens/video_upload_screen.dart';
+import 'features/chat/models/chat_model.dart';
+import 'features/chat/screens/chat_messenger_screen.dart';
+import 'features/chat/screens/chat_detail_screen.dart';
+import 'features/chat/screens/active_video_call_screen.dart';
+import 'features/marketplace/screens/facebook_marketplace_screen.dart';
+import 'features/marketplace/screens/marketplace_item_detail_screen.dart';
+import 'features/marketplace/screens/pickup_pass_screen.dart';
+import 'features/escrow/screens/facebook_escrow_screen.dart';
+import 'features/menu/screens/facebook_menu_screen.dart';
+import 'features/profile/screens/global_profile_settings_screen.dart';
+import 'features/gear_locker/screens/gear_locker_screen.dart';
+import 'features/trade_review/screens/trade_completed_review_screen.dart';
+import 'features/ai/screens/localfix_ai_screen.dart';
+import 'features/live/screens/live_stream_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppSettings().loadSavedSession();
+  await LocalNotificationService().init();
+  runApp(const LocalFixApp());
+}
+
+class LocalFixApp extends StatelessWidget {
+  const LocalFixApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: AppSettings(),
+      builder: (context, _) {
+        final isDark = AppSettings().isDarkMode;
+        return MaterialApp(
+          title: 'LocalFix Mobile',
+          debugShowCheckedModeBanner: false,
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.light,
+            scaffoldBackgroundColor: AppColors.fbLightBg,
+            primaryColor: AppColors.primary,
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primary,
+              secondary: AppColors.primaryAccent,
+              surface: Colors.white,
+            ),
+            fontFamily: 'Roboto',
+          ),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            scaffoldBackgroundColor: AppColors.fbDarkBg,
+            primaryColor: AppColors.primaryAccent,
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.primaryAccent,
+              secondary: AppColors.primaryVivid,
+              surface: AppColors.fbCardBg,
+            ),
+            fontFamily: 'Roboto',
+          ),
+          // Non-const so theme toggles immediately propagate to the active screen without navigating away
+          home: FacebookMainShell(),
+        );
+      },
+    );
+  }
+}
+
+enum ScreenView {
+  onboardingSlider,
+  auth,
+  facebookHome,
+  videoFeed,
+  artisanLocationTracker,
+  marketplace,
+  escrowNotifications,
+  menu,
+  chatMessenger,
+  chatDetail,
+  videoCall,
+  mapDiscovery,
+  workerProfile,
+  videoUpload,
+  marketplaceItemDetail,
+  pickupPass,
+  gearLocker,
+  tradeCompletedReview,
+  globalProfileSettings,
+  localFixAi,
+  liveStream,
+  welcome,
+}
+
+class FacebookMainShell extends StatefulWidget {
+  const FacebookMainShell({super.key});
+
+  @override
+  State<FacebookMainShell> createState() => _FacebookMainShellState();
+}
+
+class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindingObserver {
+  // 6 Facebook Main Tabs matching the user screenshot:
+  // 0: Home, 1: Watch/Video, 2: Artisans/Location, 3: Marketplace, 4: Notifications/Escrow, 5: Menu/Profile
+  int _activeTabIndex = 0;
+
+  // Start on Home Feed if already logged in, Auth if signed up before, Onboarding only on very first launch
+  late ScreenView _currentScreen;
+  bool _showSwitcherModal = false;
+  bool _locationDialogOpen = false;
+
+  ChatConversation? _selectedConversation;
+  ChatUser? _callCounterpart;
+  Map<String, dynamic>? _activeIncomingCall;
+  Map<String, dynamic>? _ringingIncomingCall;
+  bool _callIsVideo = true;
+  int _unreadMessagesCount = 0;
+  int _unreadNotificationsCount = 0;
+
+  final ChatRepository _chatRepo = ChatRepository();
+  Timer? _gpsSyncTimer;
+  Timer? _incomingCallTimer;
+
+  final Map<ScreenView, String> _screenTitles = {
+    ScreenView.onboardingSlider: '1. 3-Screen Onboarding Tour',
+    ScreenView.auth: '2. Login & Sign Up (Roles)',
+    ScreenView.facebookHome: '3. Facebook Home Feed & Stories',
+    ScreenView.videoFeed: '4. Facebook Watch / Reels',
+    ScreenView.artisanLocationTracker: '5. Artisans & GPS Location Tracker',
+    ScreenView.marketplace: '6. Facebook Marketplace',
+    ScreenView.escrowNotifications: '7. Notifications & Escrow Vault',
+    ScreenView.menu: '8. Facebook Menu & Shortcuts',
+    ScreenView.chatMessenger: '9. Facebook Messenger (Chats)',
+    ScreenView.chatDetail: '10. Direct Chat',
+    ScreenView.videoCall: '11. 2-Way HD Video Call',
+    ScreenView.globalProfileSettings: '12. Country, Currency & Language',
+    ScreenView.mapDiscovery: '13. Map Discovery & Search',
+    ScreenView.workerProfile: '14. Artisan Profile',
+    ScreenView.videoUpload: '15. Creator Reel Upload',
+    ScreenView.marketplaceItemDetail: '16. Marketplace Item Detail',
+    ScreenView.pickupPass: '17. QR Pickup Pass',
+    ScreenView.gearLocker: "18. Buyer's Gear Locker",
+    ScreenView.tradeCompletedReview: '19. Trade Complete & Review',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final settings = AppSettings();
+    if (settings.isLoggedIn) {
+      _currentScreen = ScreenView.facebookHome;
+    } else if (settings.hasSeenOnboarding) {
+      _currentScreen = ScreenView.auth;
+    } else {
+      _currentScreen = ScreenView.onboardingSlider;
+    }
+    if (_chatRepo.conversations.isNotEmpty) {
+      _selectedConversation = _chatRepo.conversations.first;
+    }
+    // Wake Render server & grab device GPS in parallel immediately on startup
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      MobileApiService().warmUpServer();
+      _requestAndPromptDeviceLocation();
+    });
+    _gpsSyncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (AppSettings().isLoggedIn) {
+        AppSettings().captureDeviceGpsLocation();
+      }
+    });
+    _incomingCallTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+      final s = AppSettings();
+      if (!s.isLoggedIn || s.userEmail.isEmpty) return;
+      if (_currentScreen != ScreenView.videoCall) {
+        final incoming = await MobileApiService().checkIncomingCall(s.userEmail);
+        if (!mounted) return;
+        if (incoming != null) {
+          if (_ringingIncomingCall?['id'] != incoming['id']) {
+            setState(() => _ringingIncomingCall = incoming);
+          }
+        } else if (_ringingIncomingCall != null) {
+          setState(() => _ringingIncomingCall = null);
+        }
+      }
+      final results = await Future.wait([
+        MobileApiService().fetchUnreadChatCount(s.userEmail),
+        MobileApiService().fetchNotifications(s.userEmail),
+      ]);
+      final unreadMsg = results[0] as int;
+      final notifData = results[1] as Map<String, dynamic>;
+      final unreadNotif = (notifData['unread_count'] as num?)?.toInt() ?? 0;
+      if (mounted && (unreadMsg != _unreadMessagesCount || unreadNotif != _unreadNotificationsCount)) {
+        if (unreadMsg > _unreadMessagesCount) {
+          LocalNotificationService().show(
+            title: 'New LocalFix Message',
+            body: 'You have $unreadMsg unread message(s) in LocalFix Chat.',
+          );
+        } else if (unreadNotif > _unreadNotificationsCount) {
+          final list = (notifData['notifications'] as List?) ?? const [];
+          final first = list.isNotEmpty && list.first is Map ? list.first as Map : null;
+          LocalNotificationService().show(
+            title: (first?['title'] ?? 'LocalFix Alert').toString(),
+            body: (first?['body'] ?? 'You have $unreadNotif new notification(s).').toString(),
+          );
+        }
+        setState(() {
+          _unreadMessagesCount = unreadMsg;
+          _unreadNotificationsCount = unreadNotif;
+        });
+      }
+    });
+  }
+
+  Future<void> _refreshUnreadBadgesNow() async {
+    final email = AppSettings().userEmail;
+    if (email.isEmpty) return;
+    final unreadMsg = await MobileApiService().fetchUnreadChatCount(email);
+    final notifData = await MobileApiService().fetchNotifications(email);
+    final unreadNotif = (notifData['unread_count'] as num?)?.toInt() ?? 0;
+    if (mounted) {
+      setState(() {
+        _unreadMessagesCount = unreadMsg;
+        _unreadNotificationsCount = unreadNotif;
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Automatically re-grab exact GPS right after user turns on Location in Android Settings
+      AppSettings().captureDeviceGpsLocation();
+    }
+  }
+
+  Future<void> _requestAndPromptDeviceLocation() async {
+    final s = AppSettings();
+    final ok = await s.captureDeviceGpsLocation();
+    if (!mounted || ok) return;
+    if ((s.locationServiceDisabled || s.locationPermissionDenied) && !_locationDialogOpen) {
+      _locationDialogOpen = true;
+      final isDark = s.isDarkMode;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.cardBg(isDark),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: Row(
+            children: [
+              const Icon(Icons.location_on_rounded, color: AppColors.primaryAccent, size: 24),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Turn On Device Location',
+                  style: TextStyle(
+                    color: AppColors.textPrimaryCol(isDark),
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            s.locationServiceDisabled
+                ? 'Your phone GPS/Location is currently turned OFF. Turn on Location so LocalFix can automatically grab your exact location worldwide.'
+                : 'Please allow LocalFix to access your device GPS location so your exact place is automatically detected.',
+            style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13.5, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Later', style: TextStyle(color: AppColors.textSecondaryCol(isDark))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await AppSettings().captureDeviceGpsLocation(openSettingsIfOff: true);
+              },
+              child: const Text('Turn On Location', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      );
+      _locationDialogOpen = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _gpsSyncTimer?.cancel();
+    _incomingCallTimer?.cancel();
+    super.dispose();
+  }
+
+  void _navigateTo(ScreenView screen) {
+    setState(() {
+      _currentScreen = screen;
+      _showSwitcherModal = false;
+      if (screen == ScreenView.facebookHome) _activeTabIndex = 0;
+      if (screen == ScreenView.videoFeed) _activeTabIndex = 1;
+      if (screen == ScreenView.artisanLocationTracker) _activeTabIndex = 2;
+      if (screen == ScreenView.marketplace) _activeTabIndex = 3;
+      if (screen == ScreenView.escrowNotifications) _activeTabIndex = 4;
+      if (screen == ScreenView.menu) _activeTabIndex = 5;
+    });
+  }
+
+  void _switchTab(int index) {
+    setState(() {
+      _activeTabIndex = index;
+      if (index == 0) _currentScreen = ScreenView.facebookHome;
+      if (index == 1) _currentScreen = ScreenView.videoFeed;
+      if (index == 2) _currentScreen = ScreenView.artisanLocationTracker;
+      if (index == 3) _currentScreen = ScreenView.marketplace;
+      if (index == 4) _currentScreen = ScreenView.escrowNotifications;
+      if (index == 5) _currentScreen = ScreenView.menu;
+    });
+  }
+
+  void _openChatWithUser(ChatUser user) {
+    final conv = _chatRepo.getOrCreateConversation(user);
+    setState(() {
+      _selectedConversation = conv;
+      _currentScreen = ScreenView.chatDetail;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Listen directly to AppSettings so Dark/Light mode flips IMMEDIATELY on the current page!
+    return ListenableBuilder(
+      listenable: AppSettings(),
+      builder: (context, _) {
+        final bool isMainTab = _currentScreen == ScreenView.facebookHome ||
+            _currentScreen == ScreenView.videoFeed ||
+            _currentScreen == ScreenView.artisanLocationTracker ||
+            _currentScreen == ScreenView.marketplace ||
+            _currentScreen == ScreenView.escrowNotifications ||
+            _currentScreen == ScreenView.menu;
+
+        final isDark = AppSettings().isDarkMode;
+
+        return Scaffold(
+          backgroundColor: AppColors.scaffoldBg(isDark),
+          body: Stack(
+            children: [
+              Column(
+                children: [
+                  // 1. LocalFix Purple & White Top Navigation Header
+                  if (isMainTab) _buildFacebookTopHeader(isDark),
+
+                  // 2. Active Screen Content
+                  Expanded(
+                    child: _buildCurrentScreen(),
+                  ),
+                ],
+              ),
+
+              // Clean Developer Switcher Modal (Opened from Menu tab, NOT floating over feed!)
+              if (_showSwitcherModal) _buildQuickSwitcherModal(),
+
+              // Real-Time Incoming Audio / Video Call Banner (Anywhere in the App!)
+              if (_ringingIncomingCall != null && _currentScreen != ScreenView.videoCall)
+                _buildIncomingCallBanner(_ringingIncomingCall!),
+            ],
+          ),
+          // 3. 6-Icon Bottom Navigation Bar (Purple & White, Light/Dark aware)
+          bottomNavigationBar: isMainTab ? _buildFacebookBottomNavBar(isDark) : null,
+        );
+      },
+    );
+  }
+
+  /// LocalFix Top Header:
+  /// Left: [☰] Menu Icon + [Logo + localfix] wordmark in bold Royal Purple
+  /// Right: [☾/☀] Light/Dark toggle, [+] Publish Video, [🔍] Search, [💬] Messenger (9+)
+  Widget _buildFacebookTopHeader(bool isDark) {
+    return Container(
+      color: AppColors.cardBg(isDark),
+      padding: EdgeInsets.fromLTRB(10, MediaQuery.of(context).padding.top + 6, 10, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Left: Menu Icon + Logo + Brand Wordmark
+          Expanded(
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.menu_rounded, color: AppColors.iconCol(isDark), size: 24),
+                  onPressed: () => _switchTab(5),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: LocalFixLogo(
+                    size: 28,
+                    showWordmark: true,
+                    isDark: isDark,
+                    fontSize: 22,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Right: Theme toggle, [+] Create, [🔍] Search, [💬] Messenger
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildTopIconButton(
+                icon: Icons.auto_awesome_rounded,
+                isDark: isDark,
+                onTap: () => _navigateTo(ScreenView.localFixAi),
+              ),
+              const SizedBox(width: 5),
+              _buildTopIconButton(
+                icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                isDark: isDark,
+                onTap: () => AppSettings().toggleDarkMode(),
+              ),
+              const SizedBox(width: 5),
+              GestureDetector(
+                onTap: () => _navigateTo(ScreenView.liveStream),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.redAccent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.sensors_rounded, color: Colors.white, size: 13),
+                      SizedBox(width: 3),
+                      Text(
+                        'LIVE',
+                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              _buildTopIconButton(
+                icon: Icons.add_box_outlined,
+                isDark: isDark,
+                onTap: () => _navigateTo(ScreenView.videoUpload),
+              ),
+              const SizedBox(width: 5),
+              GestureDetector(
+                onTap: () => _navigateTo(ScreenView.chatMessenger),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: AppColors.inputBg(isDark),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(Icons.chat_bubble_rounded, color: AppColors.iconCol(isDark), size: 18),
+                      ),
+                    ),
+                    if (_unreadMessagesCount > 0)
+                      Positioned(
+                        top: -4,
+                        right: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: AppColors.fbLoveRed,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
+                          ),
+                          child: Text(
+                            _unreadMessagesCount > 9 ? '9+' : '$_unreadMessagesCount',
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopIconButton({required IconData icon, required bool isDark, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.inputBg(isDark),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(icon, color: AppColors.iconCol(isDark), size: 19),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFacebookBottomNavBar(bool isDark) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(isDark),
+        border: Border(
+          top: BorderSide(color: AppColors.dividerCol(isDark), width: 0.7),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            _buildBottomNavItem(
+              index: 0,
+              icon: _activeTabIndex == 0 ? Icons.home_filled : Icons.home_outlined,
+              label: 'Home',
+              isDark: isDark,
+            ),
+            _buildBottomNavItem(
+              index: 1,
+              icon: _activeTabIndex == 1 ? Icons.smart_display : Icons.smart_display_outlined,
+              label: 'Watch',
+              isDark: isDark,
+            ),
+            _buildBottomNavItem(
+              index: 2,
+              icon: _activeTabIndex == 2 ? Icons.people_alt : Icons.people_alt_outlined,
+              label: 'Nearby',
+              isDark: isDark,
+            ),
+            _buildBottomNavItem(
+              index: 3,
+              icon: _activeTabIndex == 3 ? Icons.storefront : Icons.storefront_outlined,
+              label: 'Market',
+              isDark: isDark,
+            ),
+            _buildBottomNavItem(
+              index: 4,
+              icon: _activeTabIndex == 4 ? Icons.notifications : Icons.notifications_none_rounded,
+              label: 'Alerts',
+              badgeText: _unreadNotificationsCount > 0
+                  ? (_unreadNotificationsCount > 9 ? '9+' : '$_unreadNotificationsCount')
+                  : null,
+              isDark: isDark,
+            ),
+            _buildBottomNavItem(
+              index: 5,
+              icon: _activeTabIndex == 5 ? Icons.account_circle : Icons.account_circle_outlined,
+              label: 'Menu',
+              isDark: isDark,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavItem({
+    required int index,
+    required IconData icon,
+    required String label,
+    required bool isDark,
+    String? badgeText,
+  }) {
+    final isSelected = _activeTabIndex == index;
+    final activeColor = isDark ? const Color(0xFFC084FC) : AppColors.primary;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => _switchTab(index),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: isSelected ? activeColor : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    icon,
+                    color: isSelected ? activeColor : AppColors.textSecondaryCol(isDark),
+                    size: 24,
+                  ),
+                  if (badgeText != null)
+                    Positioned(
+                      top: -4,
+                      right: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.fbLoveRed,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
+                        ),
+                        child: Text(
+                          badgeText,
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isSelected ? activeColor : AppColors.textSecondaryCol(isDark),
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCurrentScreen() {
+    switch (_currentScreen) {
+      // 1. 3-Screen Onboarding Flow (Only on first launch before signup/login)
+      case ScreenView.onboardingSlider:
+        return OnboardingSliderScreen(
+          onFinishOnboarding: () {
+            AppSettings().markOnboardingSeen();
+            _navigateTo(ScreenView.auth);
+          },
+        );
+
+      // 2. Authentication: Log In & Sign Up with Roles
+      case ScreenView.auth:
+        return AuthScreen(
+          onAuthSuccess: () {
+            AppSettings().markOnboardingSeen();
+            _navigateTo(ScreenView.facebookHome);
+            _requestAndPromptDeviceLocation();
+          },
+          onBack: () {
+            if (AppSettings().isLoggedIn) {
+              _navigateTo(ScreenView.facebookHome);
+            } else if (!AppSettings().hasSeenOnboarding) {
+              _navigateTo(ScreenView.onboardingSlider);
+            }
+          },
+        );
+
+      // 3. Tab 0: Facebook Home Feed
+      case ScreenView.facebookHome:
+        return FacebookFeedScreen(
+          onOpenMessenger: () => _navigateTo(ScreenView.chatMessenger),
+          onOpenSearch: () => _navigateTo(ScreenView.artisanLocationTracker),
+          onOpenCreatePost: () => _navigateTo(ScreenView.videoUpload),
+          onOpenArtisanChat: (user) => _openChatWithUser(user),
+          onOpenMarketplace: () => _switchTab(3),
+          onOpenEscrowVault: () => _switchTab(4),
+          onOpenMenu: () => _switchTab(5),
+          onOpenVideoCall: () {
+            setState(() {
+              _callIsVideo = true;
+              _currentScreen = ScreenView.videoCall;
+            });
+          },
+        );
+
+      // 4. Tab 1: Facebook Watch / Video Reels
+      case ScreenView.videoFeed:
+        return ShortVideoFeedScreen(
+          currentNavIndex: 1,
+          onNavTap: (i) => _switchTab(i),
+          onFabTap: () => _navigateTo(ScreenView.videoUpload),
+          onBookDirectService: () => _navigateTo(ScreenView.workerProfile),
+          onCreatorProfile: () => _navigateTo(ScreenView.workerProfile),
+        );
+
+      // 5. Tab 2: Artisans & GPS Location Tracker (Near you worldwide)
+      case ScreenView.artisanLocationTracker:
+        return LocationTrackerScreen(
+          onBack: () => _switchTab(0),
+          onChatWithArtisan: (user) => _openChatWithUser(user),
+          onCallArtisan: (user) {
+            setState(() {
+              _callCounterpart = user;
+              _activeIncomingCall = null;
+              _callIsVideo = false;
+              _currentScreen = ScreenView.videoCall;
+            });
+          },
+        );
+
+      // 6. Tab 3: Facebook Marketplace
+      case ScreenView.marketplace:
+        return FacebookMarketplaceScreen(
+          onSelectItem: (item) => _navigateTo(ScreenView.marketplaceItemDetail),
+          onOpenSell: () => _navigateTo(ScreenView.videoUpload),
+          onChatWithSeller: (seller) => _openChatWithUser(seller),
+        );
+
+      // 7. Tab 4: Real Notifications & Escrow Vault
+      case ScreenView.escrowNotifications:
+        return FacebookEscrowScreen(
+          onChatWithArtisan: (user) => _openChatWithUser(user),
+          onRaiseDispute: () => _navigateTo(ScreenView.pickupPass),
+          onUnreadCountChanged: (count) {
+            if (mounted && count != _unreadNotificationsCount) {
+              setState(() => _unreadNotificationsCount = count);
+            }
+          },
+        );
+
+      // 8. Tab 5: Menu & Profile
+      case ScreenView.menu:
+        return FacebookMenuScreen(
+          onOpenProfile: () => _navigateTo(ScreenView.globalProfileSettings),
+          onOpenMap: () => _navigateTo(ScreenView.artisanLocationTracker),
+          onOpenMessenger: () => _navigateTo(ScreenView.chatMessenger),
+          onOpenMarketplace: () => _switchTab(3),
+          onOpenEscrowVault: () => _switchTab(4),
+          onOpenVideoFeed: () => _switchTab(1),
+          onOpenAiConcierge: () => _navigateTo(ScreenView.localFixAi),
+          onOpenGearLocker: () => _navigateTo(ScreenView.gearLocker),
+          onOpenSupport: () => _navigateTo(ScreenView.tradeCompletedReview),
+          onOpenLanguageCurrency: () => _navigateTo(ScreenView.globalProfileSettings),
+          onOpenScreenSwitcher: () => setState(() => _showSwitcherModal = true),
+          onOpenAuth: () {
+            AppSettings().logout();
+            _navigateTo(ScreenView.auth);
+          },
+        );
+
+      case ScreenView.globalProfileSettings:
+        return GlobalProfileSettingsScreen(
+          onBack: () => _switchTab(5),
+          onSignOut: () {
+            AppSettings().logout();
+            _navigateTo(ScreenView.auth);
+          },
+        );
+
+      case ScreenView.chatMessenger:
+        return ChatMessengerScreen(
+          onBack: () {
+            _switchTab(0);
+            _refreshUnreadBadgesNow();
+          },
+          onSelectConversation: (conv) {
+            setState(() {
+              _selectedConversation = conv;
+              _currentScreen = ScreenView.chatDetail;
+            });
+          },
+          onStartChatWithUser: (user) => _openChatWithUser(user),
+        );
+
+      case ScreenView.chatDetail:
+        final activeConv = _selectedConversation ??
+            (_chatRepo.conversations.isNotEmpty ? _chatRepo.conversations.first : null);
+        if (activeConv == null) {
+          return ChatMessengerScreen(
+            onBack: () => _switchTab(0),
+            onSelectConversation: (conv) {
+              setState(() {
+                _selectedConversation = conv;
+                _currentScreen = ScreenView.chatDetail;
+              });
+            },
+            onStartChatWithUser: (user) => _openChatWithUser(user),
+          );
+        }
+        return ChatDetailScreen(
+          conversation: activeConv,
+          onBack: () {
+            _navigateTo(ScreenView.chatMessenger);
+            _refreshUnreadBadgesNow();
+          },
+          onStartVoiceCall: () {
+            setState(() {
+              _callCounterpart = activeConv.counterpart;
+              _activeIncomingCall = null;
+              _callIsVideo = false;
+              _currentScreen = ScreenView.videoCall;
+            });
+          },
+          onStartVideoCall: () {
+            setState(() {
+              _callCounterpart = activeConv.counterpart;
+              _activeIncomingCall = null;
+              _callIsVideo = true;
+              _currentScreen = ScreenView.videoCall;
+            });
+          },
+        );
+
+      case ScreenView.videoCall:
+        final counterpart = _callCounterpart ??
+            _selectedConversation?.counterpart ??
+            (_chatRepo.activeArtisans.isNotEmpty
+                ? _chatRepo.activeArtisans.first
+                : const ChatUser(
+                    id: 'localfix-support',
+                    name: 'LocalFix Video Consult',
+                    email: 'support@localfix.com',
+                    role: 'Live Diagnostics',
+                    avatar: 'assets/images/logo_pro.png',
+                  ));
+        return ActiveVideoCallScreen(
+          counterpart: counterpart,
+          isVideo: _callIsVideo,
+          incomingCall: _activeIncomingCall,
+          onEndCall: () {
+            setState(() {
+              _activeIncomingCall = null;
+              _ringingIncomingCall = null;
+            });
+            _navigateTo(ScreenView.chatMessenger);
+          },
+        );
+
+      case ScreenView.localFixAi:
+        return LocalFixAiScreen(
+          onBack: () => _switchTab(0),
+        );
+
+      case ScreenView.liveStream:
+        return LiveStreamScreen(
+          onBack: () => _switchTab(0),
+        );
+
+      case ScreenView.mapDiscovery:
+        return MapDiscoveryScreen(
+          currentNavIndex: 1,
+          onNavTap: (i) => _switchTab(i),
+          onFabTap: () => _navigateTo(ScreenView.videoUpload),
+          onProviderBook: () => _navigateTo(ScreenView.workerProfile),
+          onProviderMessage: () => _navigateTo(ScreenView.chatMessenger),
+          onSelectNearbyWorker: (id) => _navigateTo(ScreenView.workerProfile),
+        );
+
+      case ScreenView.workerProfile:
+        return WorkerProfileScreen(
+          onBack: () => _switchTab(0),
+          onChat: () => _navigateTo(ScreenView.chatMessenger),
+          onBookQuote: () => _navigateTo(ScreenView.pickupPass),
+        );
+
+      case ScreenView.videoUpload:
+        return VideoUploadScreen(
+          onBack: () => _switchTab(0),
+          onPublish: () => _switchTab(0),
+        );
+
+      case ScreenView.marketplaceItemDetail:
+        return MarketplaceItemDetailScreen(
+          onBack: () => _switchTab(3),
+          onArrangePickup: () => _navigateTo(ScreenView.pickupPass),
+        );
+
+      case ScreenView.pickupPass:
+        return PickupPassScreen(
+          onBack: () => _switchTab(4),
+          onCompleteTrade: () => _navigateTo(ScreenView.tradeCompletedReview),
+          onChatWithSeller: () => _navigateTo(ScreenView.chatMessenger),
+        );
+
+      case ScreenView.gearLocker:
+        return GearLockerScreen(
+          onBack: () => _switchTab(5),
+          onNavigateToMarketplace: () => _switchTab(3),
+        );
+
+      case ScreenView.tradeCompletedReview:
+        return TradeCompletedReviewScreen(
+          onBackToHome: () => _switchTab(0),
+          onGoToGearLocker: () => _navigateTo(ScreenView.gearLocker),
+        );
+
+      case ScreenView.welcome:
+        return WelcomeScreen(
+          onGetStarted: () => _switchTab(0),
+          onSignIn: () => _switchTab(0),
+        );
+    }
+  }
+
+  Widget _buildQuickSwitcherModal() {
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 20,
+      left: 16,
+      right: 16,
+      bottom: 40,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.fbBlue.withOpacity(0.6), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.4),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: const BoxDecoration(
+                  color: AppColors.fbBlue,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.dashboard_rounded, color: Colors.white, size: 18),
+                        SizedBox(width: 8),
+                        Text(
+                          'LocalFix Mobile Suite (19 Screens)',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => _showSwitcherModal = false),
+                      child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: _screenTitles.length,
+                  separatorBuilder: (context, index) => const Divider(
+                    color: AppColors.fbLightDivider,
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  itemBuilder: (context, index) {
+                    final screen = _screenTitles.keys.elementAt(index);
+                    final title = _screenTitles[screen]!;
+                    final isSelected = screen == _currentScreen;
+
+                    return ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+                      leading: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.fbBlue : AppColors.fbLightInput,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${index + 1}',
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : AppColors.fbLightTextSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        title,
+                        style: TextStyle(
+                          color: isSelected ? AppColors.fbBlue : AppColors.fbLightTextPrimary,
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(Icons.check_circle_rounded, color: AppColors.fbGreen, size: 18)
+                          : const Icon(Icons.chevron_right, color: AppColors.fbLightTextSecondary, size: 16),
+                      onTap: () => _navigateTo(screen),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIncomingCallBanner(Map<String, dynamic> call) {
+    final callerName = (call['caller_name'] ?? 'LocalFix User').toString();
+    final callerEmail = (call['caller_email'] ?? '').toString();
+    final callerAvatar = (call['caller_avatar'] ?? '').toString();
+    final isVideo = call['is_video'] == true;
+    final callId = (call['id'] as num?)?.toInt();
+
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 10,
+      left: 12,
+      right: 12,
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1F123D), Color(0xFF3B1385)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.primaryAccent, width: 1.5),
+            boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))],
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.primary,
+                child: Text(
+                  callerName.isNotEmpty ? callerName[0].toUpperCase() : 'U',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      callerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      isVideo ? 'Incoming Live Video Call...' : 'Incoming Live Voice Call...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () {
+                  if (callId != null) {
+                    MobileApiService().endCall(callId, status: 'rejected');
+                  }
+                  setState(() => _ringingIncomingCall = null);
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                  child: const Icon(Icons.call_end_rounded, color: Colors.white, size: 20),
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _callCounterpart = ChatUser(
+                      id: callerEmail,
+                      name: callerName,
+                      email: callerEmail,
+                      role: 'LocalFix Member',
+                      avatar: callerAvatar.isNotEmpty ? callerAvatar : null,
+                    );
+                    _callIsVideo = isVideo;
+                    _activeIncomingCall = call;
+                    _ringingIncomingCall = null;
+                    _currentScreen = ScreenView.videoCall;
+                  });
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
+                  child: Icon(isVideo ? Icons.videocam_rounded : Icons.call_rounded, color: Colors.white, size: 20),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
