@@ -688,7 +688,7 @@ export default function ChatPage() {
             cleanMessages.map((msg) => {
             const isMe = msg.senderId === 'me'
             const isThumbsUp = msg.mediaType === 'thumbs_up' || msg.text === '👍'
-            const isCallEvent = msg.mediaType === 'call' || (typeof msg.text === 'string' && msg.text.startsWith('[CALL:'))
+            const isCallEvent = String(msg.mediaType) === 'call' || (typeof msg.text === 'string' && msg.text.startsWith('[CALL:'))
 
             if (isCallEvent) {
               const rawText = String(msg.text || '')
@@ -715,7 +715,7 @@ export default function ChatPage() {
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-white">{displayLabel}</div>
                       <div className="text-[10px] text-gray-400">
-                        {isMe ? 'Outgoing' : 'Incoming'} · {msg.timestamp}
+                        {isMe ? 'Outgoing' : 'Incoming'} · {msg.time}
                       </div>
                     </div>
                     <button
