@@ -117,7 +117,6 @@ export const authApi = {
     languages: string[]
     tier: string
     role: string
-    profession: string
   }>) => {
     const res = await api.patch('/auth/profile/', data)
     return res.data
