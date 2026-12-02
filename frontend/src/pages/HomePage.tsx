@@ -162,6 +162,13 @@ export default function HomePage() {
   const activeWorkerCount = workers.filter((w) => w.isOnline).length || workers.length
 
   const displayWorkers = workers
+    .filter((w) => {
+      // Do not show an artisan their own card in the hireable list so they cannot book themselves
+      if (user?.id && (String(w.userId) === String(user.id) || String(w.id) === String((user as any).workerProfileId))) {
+        return false
+      }
+      return true
+    })
     .map((w) => {
       const lat = w.latitude || w.location?.lat || 6.6018
       const lng = w.longitude || w.location?.lng || 3.3515
@@ -500,7 +507,7 @@ export default function HomePage() {
               <RefreshCw className="w-6 h-6 animate-spin text-primary-400" />
               <p className="text-xs">Locating nearest craftsmen...</p>
             </div>
-          ) : workers.length === 0 ? (
+          ) : displayWorkers.length === 0 ? (
             <div className="glass-panel rounded-2xl p-8 text-center">
               {searchQuery || selectedProfession ? (
                 <>
@@ -515,6 +522,20 @@ export default function HomePage() {
                     className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-primary-700 hover:bg-primary-600 transition-colors cursor-pointer"
                   >
                     Reset All Filters
+                  </button>
+                </>
+              ) : user?.role === 'worker' && workers.length > 0 ? (
+                <>
+                  <p className="text-white text-sm font-bold mb-1">Your Artisan profile is live for clients!</p>
+                  <p className="text-gray-400 text-xs mb-4">
+                    Your own card is hidden here so you don&apos;t accidentally book yourself. Other clients can see and hire you right now.
+                  </p>
+                  <button
+                    onClick={() => navigate('/profile')}
+                    className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                  >
+                    Manage My Artisan Profile
                   </button>
                 </>
               ) : (
@@ -708,7 +729,7 @@ export default function HomePage() {
             <ScrollRevealItem variant="slide-left">
               <div className="glass-panel rounded-2xl p-5 border border-primary-500/20">
                 <div className="flex items-center gap-2 mb-3">
-                  <Bot className="w-4 h-4 text-primary-400" />
+                  <img src="/logo.jpg" alt="LocalFix AI" className="w-5 h-5 rounded-md object-cover border border-primary-500/40" />
                   <span className="text-white font-semibold text-sm">LocalFix AI Copilot</span>
                 </div>
                 <p className="text-gray-400 text-xs mb-4">
@@ -899,8 +920,8 @@ export default function HomePage() {
           boxShadow: '0 10px 28px rgba(91, 19, 236, 0.5)',
         }}
       >
-        <span className="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0">
-          <Bot className="w-5 h-5 text-white" aria-hidden="true" />
+        <span className="relative w-8 h-8 rounded-full overflow-hidden border border-white/30 bg-white/15 flex items-center justify-center flex-shrink-0">
+          <img src="/logo.jpg" alt="LocalFix AI" className="w-full h-full object-cover" />
           <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#5B13EC]" />
         </span>
         <span className="hidden sm:inline text-white font-bold">LocalFix AI</span>

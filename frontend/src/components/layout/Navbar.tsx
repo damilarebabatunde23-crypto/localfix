@@ -336,7 +336,7 @@ export default function Navbar() {
               )}
               title="Open AI Technical Diagnostic Copilot"
             >
-              <Bot className="w-4 h-4 text-primary-400" aria-hidden="true" />
+              <img src="/logo.jpg" alt="LocalFix AI" className="w-4 h-4 rounded object-cover" />
               <span>AI Copilot</span>
             </Link>
 

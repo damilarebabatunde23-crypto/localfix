@@ -148,20 +148,25 @@ export const useAppStore = create<AppState>()(
             return
           }
 
-          let didRespond = false
-
-          // Set a safety timeout: if browser GPS prompt takes > 4s, fallback to IP location
-          const timeoutId = setTimeout(() => {
-            if (!didRespond) {
-              didRespond = true
-              fallbackToIpLocation(resolve)
+          let didResolvePromise = false
+          const safeResolve = (val: boolean) => {
+            if (!didResolvePromise) {
+              didResolvePromise = true
+              resolve(val)
             }
-          }, 4000)
+          }
+
+          // Give browser/device GPS 10 seconds before temporarily falling back to IP location.
+          // IMPORTANT: Even if IP fallback runs first, when the real satellite GPS fix arrives,
+          // it ALWAYS overwrites the approximate IP tower coordinates and syncs to the backend!
+          const timeoutId = setTimeout(() => {
+            if (!didResolvePromise) {
+              fallbackToIpLocation(safeResolve)
+            }
+          }, 10000)
 
           navigator.geolocation.getCurrentPosition(
             async (position) => {
-              if (didRespond) return
-              didRespond = true
               clearTimeout(timeoutId)
 
               const lat = position.coords.latitude
@@ -215,7 +220,7 @@ export const useAppStore = create<AppState>()(
                 isLocationPromptOpen: false,
               })
 
-              // Sync with user profile on backend if logged in
+              // Sync exact live GPS with user & worker profile on backend if logged in
               if (get().isAuthenticated && get().user) {
                 try {
                   const { authApi } = await import('@/lib/api')
@@ -229,15 +234,15 @@ export const useAppStore = create<AppState>()(
                 }
               }
 
-              resolve(true)
+              safeResolve(true)
             },
             () => {
-              if (didRespond) return
-              didRespond = true
               clearTimeout(timeoutId)
-              fallbackToIpLocation(resolve)
+              if (!didResolvePromise) {
+                fallbackToIpLocation(safeResolve)
+              }
             },
-            { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 }
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
           )
         })
       },

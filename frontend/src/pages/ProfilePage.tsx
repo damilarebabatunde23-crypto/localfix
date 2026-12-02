@@ -47,10 +47,10 @@ import { formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
 import { mapApiUser } from '@/lib/session'
 import { resolveNotificationTarget } from '@/lib/notifications'
-import { escrowApi, bookingsApi, disputesApi, authApi, uploadApi } from '@/lib/api'
+import { escrowApi, bookingsApi, disputesApi, authApi, uploadApi, feedApi, marketplaceApi } from '@/lib/api'
 import toast from 'react-hot-toast'
 
-type ProfileTab = 'disputes' | 'services' | 'wallet' | 'diagnostics' | 'saved' | 'notifications'
+type ProfileTab = 'posts' | 'disputes' | 'services' | 'wallet' | 'diagnostics' | 'saved' | 'notifications'
 
 const POPULAR_LANGUAGES = [
   'English',
@@ -72,8 +72,21 @@ export default function ProfilePage() {
 
   const tabParam = searchParams.get('tab') as ProfileTab | null
   const [activeTab, setActiveTab] = useState<ProfileTab>(
-    tabParam === 'wallet' ? 'wallet' : tabParam === 'notifications' ? 'notifications' : 'disputes'
+    tabParam === 'wallet'
+      ? 'wallet'
+      : tabParam === 'notifications'
+      ? 'notifications'
+      : tabParam === 'disputes'
+      ? 'disputes'
+      : tabParam === 'services'
+      ? 'services'
+      : 'posts'
   )
+
+  // Facebook-style User Post History (Fix Feed videos + Marketplace items)
+  const [myFeedPosts, setMyFeedPosts] = useState<any[]>([])
+  const [myMarketPosts, setMyMarketPosts] = useState<any[]>([])
+  const [isLoadingMyPosts, setIsLoadingMyPosts] = useState(false)
 
   // Country ID Verification Modal State
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false)
@@ -171,27 +184,7 @@ export default function ProfilePage() {
   useEffect(() => {
     authApi.getProfile().then((p) => {
       if (p) {
-        setUser({
-          id: p.id,
-          email: p.email,
-          firstName: p.first_name,
-          lastName: p.last_name,
-          phone: p.phone,
-          locationName: p.location_name,
-          avatar: p.avatar || p.avatar_url,
-          role: p.role,
-          tier: p.tier,
-          profession: p.profession || undefined,
-          isPostingBlocked: !!p.is_posting_blocked,
-          postingBlockDaysLeft: typeof p.posting_block_days_left === 'number' ? p.posting_block_days_left : 0,
-          postingBlockReason: p.posting_block_reason || undefined,
-          postingBlockedUntil: p.posting_blocked_until || undefined,
-          languages: p.languages,
-          isVerified: p.is_verified,
-          isEmailVerified: true,
-          createdAt: p.created_at,
-          updatedAt: p.updated_at,
-        })
+        setUser(mapApiUser(p))
         setProfileData({
           firstName: p.first_name || '',
           lastName: p.last_name || '',
@@ -206,6 +199,46 @@ export default function ProfilePage() {
       }
     }).catch(() => {})
   }, [])
+
+  // Load user's Facebook-style Post History (Neighborhood Fix Feed + Marketplace listings)
+  useEffect(() => {
+    if (!user?.id) return
+    let cancelled = false
+    setIsLoadingMyPosts(true)
+    const uid = String(user.id)
+    const fullNameLower = `${user.firstName || ''} ${user.lastName || ''}`.trim().toLowerCase()
+
+    Promise.all([
+      feedApi.getVideos().catch(() => []),
+      marketplaceApi.getItems().catch(() => []),
+    ])
+      .then(([videosRes, marketRes]) => {
+        if (cancelled) return
+        const videos = Array.isArray(videosRes) ? videosRes : (videosRes?.results || [])
+        const items = Array.isArray(marketRes) ? marketRes : (marketRes?.results || [])
+
+        const mineFeed = videos.filter((v: any) => {
+          const cid = String(v.creator?.id || v.creator || v.creator_id || v.user || '')
+          const cname = String(v.creator_name || '').trim().toLowerCase()
+          return cid === uid || (fullNameLower && cname === fullNameLower)
+        })
+        const mineMarket = items.filter((m: any) => {
+          const sid = String(m.seller?.id || m.seller || m.seller_id || m.user || '')
+          const sname = String(m.seller_name || m.seller?.name || '').trim().toLowerCase()
+          return sid === uid || (fullNameLower && sname === fullNameLower)
+        })
+
+        setMyFeedPosts(mineFeed)
+        setMyMarketPosts(mineMarket)
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingMyPosts(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, user?.firstName, user?.lastName])
 
   // Sync if store user changes
   useEffect(() => {
@@ -830,6 +863,21 @@ export default function ProfilePage() {
         {/* Tab Navigation */}
         <div role="tablist" aria-label="Profile sections" className="flex flex-wrap gap-1.5 sm:gap-2 p-1.5 rounded-2xl glass-panel mb-6">
           <button
+            onClick={() => setTab('posts')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap transition-all ${
+              activeTab === 'posts'
+                ? 'bg-primary-700 text-white shadow-glow-sm'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>My Posts</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-primary-500/80 text-white text-[10px] font-bold">
+              {myFeedPosts.length + myMarketPosts.length}
+            </span>
+          </button>
+
+          <button
             onClick={() => setTab('disputes')}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap transition-all ${
               activeTab === 'disputes'
@@ -913,6 +961,155 @@ export default function ProfilePage() {
             <span>Saved Technicians (8)</span>
           </button>
         </div>
+
+        {/* ======================================================== */}
+        {/* TAB 0: MY POSTS (FACEBOOK-STYLE POST HISTORY)            */}
+        {/* ======================================================== */}
+        {activeTab === 'posts' && (
+          <div className="space-y-5">
+            {/* Composer / Quick Post Bar (Facebook-style) */}
+            <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-primary-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                  alt={profileData.firstName}
+                  className="w-10 h-10 rounded-full object-cover border border-primary-500/40 flex-shrink-0"
+                />
+                <div>
+                  <h2 className="text-sm font-bold text-white">Your Post History</h2>
+                  <p className="text-xs text-gray-400">
+                    All Fix Feed videos and Marketplace items you&apos;ve shared appear here.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/feed')}
+                  className="on-brand px-3.5 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-all"
+                  style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Feed Post</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/marketplace')}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 flex items-center gap-1.5 cursor-pointer transition-all"
+                >
+                  <Plus className="w-3.5 h-3.5 text-primary-400" />
+                  <span>New Marketplace Item</span>
+                </button>
+              </div>
+            </div>
+
+            {isLoadingMyPosts ? (
+              <div className="glass-panel rounded-2xl p-10 text-center text-gray-400 text-xs">
+                Loading your post history...
+              </div>
+            ) : myFeedPosts.length + myMarketPosts.length === 0 ? (
+              <div className="glass-panel rounded-2xl p-10 text-center space-y-3 border border-white/10">
+                <FileText className="w-10 h-10 text-primary-400 mx-auto opacity-80" />
+                <h3 className="text-base font-bold text-white">No posts yet</h3>
+                <p className="text-xs text-gray-400 max-w-md mx-auto">
+                  When you share a job clip on the Neighborhood Fix Feed or list a tool in the Marketplace, it will appear right here on your profile timeline.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  ...myFeedPosts.map((p) => ({
+                    id: `feed-${p.id}`,
+                    type: 'Fix Feed' as const,
+                    title: p.title || 'Fix Feed Post',
+                    body: p.description || p.caption || '',
+                    media: p.thumbnail_url || p.video_url || '',
+                    isVideo: Boolean(p.video_url && !p.thumbnail_url),
+                    createdAt: p.created_at,
+                    meta: `${p.likes_count || 0} likes · ${p.views_count || 0} views`,
+                    url: '/feed',
+                  })),
+                  ...myMarketPosts.map((m) => ({
+                    id: `market-${m.id}`,
+                    type: 'Marketplace' as const,
+                    title: m.title || 'Marketplace Listing',
+                    body: m.description || '',
+                    media: m.image_url || (Array.isArray(m.images) ? m.images[0] : '') || '',
+                    isVideo: false,
+                    createdAt: m.created_at,
+                    meta: `${formatCurrency(Number(m.price || 0))} · ${m.condition || 'Available'}`,
+                    url: '/marketplace',
+                  })),
+                ]
+                  .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+                  .map((post) => (
+                    <div
+                      key={post.id}
+                      className="glass-panel rounded-2xl overflow-hidden border border-white/10 hover:border-primary-500/35 transition-all flex flex-col"
+                    >
+                      {/* Post header */}
+                      <div className="p-4 pb-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                            alt={profileData.firstName}
+                            className="w-9 h-9 rounded-full object-cover border border-primary-500/30 flex-shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">
+                              {profileData.firstName} {profileData.lastName}
+                            </div>
+                            <div className="text-[10px] text-gray-400">
+                              {post.createdAt ? new Date(post.createdAt).toLocaleString() : 'Recently posted'}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            post.type === 'Fix Feed'
+                              ? 'bg-primary-700/30 text-primary-300 border-primary-500/40'
+                              : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35'
+                          }`}
+                        >
+                          {post.type}
+                        </span>
+                      </div>
+
+                      {/* Post caption */}
+                      <div className="px-4 pb-3">
+                        <h3 className="text-sm font-bold text-white mb-1">{post.title}</h3>
+                        {post.body && <p className="text-xs text-gray-300 line-clamp-3">{post.body}</p>}
+                      </div>
+
+                      {/* Media preview */}
+                      {post.media && (
+                        <div className="w-full h-48 bg-black/40 overflow-hidden">
+                          {post.isVideo ? (
+                            <video src={post.media} className="w-full h-full object-cover" controls muted />
+                          ) : (
+                            <img src={post.media} alt={post.title} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                      )}
+
+                      {/* Footer stats + view link */}
+                      <div className="p-3.5 mt-auto border-t border-white/10 flex items-center justify-between text-xs">
+                        <span className="text-gray-400">{post.meta}</span>
+                        <button
+                          type="button"
+                          onClick={() => navigate(post.url)}
+                          className="text-primary-300 hover:text-primary-200 font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>View</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ======================================================== */}
         {/* TAB 1: DISPUTE & MEDIATION HISTORY                       */}

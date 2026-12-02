@@ -67,6 +67,7 @@ export default function BookingPage() {
 
   // Worker state
   const [worker, setWorker] = useState<any>(null)
+  const [isLoadingWorker, setIsLoadingWorker] = useState(Boolean(workerId && !bookingCode))
 
   // Booking Form State
   const [selectedCurrency, setSelectedCurrency] = useState(globalCurrency || 'USD')
@@ -145,6 +146,7 @@ export default function BookingPage() {
   // Fetch real worker details if workerId is present
   useEffect(() => {
     if (workerId && !bookingCode) {
+      setIsLoadingWorker(true)
       servicesApi.getWorkerDetail(workerId).then((res) => {
         if (res) {
           setWorker(normalizeWorker(res))
@@ -152,7 +154,11 @@ export default function BookingPage() {
             setSelectedCurrency(res.currency)
           }
         }
-      }).catch(() => {})
+      }).catch(() => {
+        toast.error('Could not load artisan profile for booking.')
+      }).finally(() => {
+        setIsLoadingWorker(false)
+      })
     }
   }, [workerId, bookingCode])
 
@@ -322,8 +328,8 @@ export default function BookingPage() {
     }
   }
 
-  const artisanPhone = worker.phone || worker.phone_number || '+1 800 555 0199'
-  const artisanWhatsapp = worker.whatsapp_number || worker.phone || '18005550199'
+  const artisanPhone = worker?.phone || worker?.phone_number || '+1 800 555 0199'
+  const artisanWhatsapp = worker?.whatsapp_number || worker?.phone || '18005550199'
 
   // ==========================================
   // RENDER: ACTIVE / CREATED BOOKING DASHBOARD
@@ -940,6 +946,16 @@ export default function BookingPage() {
   // ==========================================
   // RENDER: CREATE NEW BOOKING FORM
   // ==========================================
+  if (isLoadingWorker) {
+    return (
+      <div className="min-h-screen bg-dark-bg text-white flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-12 h-12 rounded-2xl border-2 border-primary-500/30 border-t-primary-400 animate-spin mb-4" />
+        <h2 className="text-base font-bold text-white mb-1">Loading Artisan Booking...</h2>
+        <p className="text-xs text-gray-400">Fetching live rates, availability, and escrow details.</p>
+      </div>
+    )
+  }
+
   if (!worker) {
     return (
       <div className="min-h-screen bg-dark-bg text-white flex flex-col items-center justify-center p-6 text-center">
@@ -947,12 +963,13 @@ export default function BookingPage() {
           <Calendar className="w-8 h-8 text-primary-400" />
         </div>
         <h2 className="text-xl font-bold text-white mb-2">Select an Artisan to Book</h2>
-        <p className="text-sm text-gray-400 max-w-sm mb-6">Please choose a verified artisan from the directory to start an escrow-protected booking.</p>
+        <p className="text-sm text-gray-400 max-w-sm mb-6">Please choose an artisan from the directory to start an escrow-protected booking.</p>
         <button
-          onClick={() => navigate('/workers')}
-          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          onClick={() => navigate('/services')}
+          className="on-brand px-5 py-2.5 rounded-xl bg-[#5B13EC] hover:brightness-110 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          style={{ background: '#5B13EC', color: '#FFFFFF' }}
         >
-          Browse Verified Artisans
+          Browse Artisans
         </button>
       </div>
     )

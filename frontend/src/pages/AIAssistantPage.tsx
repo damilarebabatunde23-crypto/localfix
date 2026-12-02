@@ -192,10 +192,10 @@ export default function AIAssistantPage() {
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center shadow-glow-sm flex-shrink-0"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl overflow-hidden border border-primary-400/50 flex items-center justify-center shadow-glow-sm flex-shrink-0"
             style={{ background: '#5B13EC' }}
           >
-            <Bot className="w-5 h-5 text-white" />
+            <img src="/logo.jpg" alt="LocalFix AI" className="w-full h-full object-cover" />
           </div>
           <div className="min-w-0">
             <h1 className="text-white font-bold text-sm sm:text-base flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -266,14 +266,14 @@ export default function AIAssistantPage() {
           >
             {/* Avatar */}
             <div
-              className={`w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md ${
+              className={`w-9 h-9 rounded-2xl overflow-hidden flex items-center justify-center flex-shrink-0 shadow-md ${
                 msg.role === 'assistant'
-                  ? 'bg-[#5B13EC]'
+                  ? 'bg-[#5B13EC] border border-primary-400/40'
                   : 'bg-[#7C3AED]'
               }`}
             >
               {msg.role === 'assistant' ? (
-                <Bot className="w-4 h-4 text-white" />
+                <img src="/logo.jpg" alt="LocalFix AI" className="w-full h-full object-cover" />
               ) : (
                 <User className="w-4 h-4 text-white" />
               )}
@@ -290,8 +290,8 @@ export default function AIAssistantPage() {
               {msg.role === 'assistant' && (
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10 text-[10px] text-primary-300 font-semibold uppercase tracking-wider">
                   <div className="flex items-center gap-1.5">
-                    <Bot className="w-3.5 h-3.5 text-primary-400" />
-                    <span>LocalFix Trade Copilot</span>
+                    <img src="/logo.jpg" alt="LocalFix" className="w-3.5 h-3.5 rounded object-cover" />
+                    <span>LocalFix AI Copilot</span>
                   </div>
                   {msg.metadata?.estimated_cost_range && (
                     <span className="text-emerald-400 font-bold normal-case">
