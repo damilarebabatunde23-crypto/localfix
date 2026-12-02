@@ -31,11 +31,12 @@ class BookingListCreateView(generics.ListCreateAPIView):
         return Booking.objects.filter(customer=user)
 
     def perform_create(self, serializer):
-        booking = serializer.save(customer=self.request.user)
+        # Enforce website-only Escrow payments for every booking
+        booking = serializer.save(customer=self.request.user, payment_method='escrow')
         BookingEvent.objects.create(
             booking=booking,
             event_type='requested',
-            description=f"Service booking {booking.booking_code} requested for {booking.service_type}."
+            description=f"Service booking {booking.booking_code} requested for {booking.service_type} ({booking.currency} {float(booking.agreed_amount):,.2f} via LocalFix Escrow)."
         )
 
         try:
@@ -44,8 +45,8 @@ class BookingListCreateView(generics.ListCreateAPIView):
             if booking.worker and booking.worker.user:
                 Notification.objects.create(
                     user=booking.worker.user,
-                    title=f"New Service Booking: {booking.service_type}",
-                    body=f"Client {self.request.user.full_name or 'Client'} requested booking #{booking.booking_code} for ₦{float(booking.agreed_amount):,.2f}.",
+                    title=f"New Service Booking & Price Offer: {booking.service_type}",
+                    body=f"Client {self.request.user.full_name or 'Client'} proposed {booking.currency} {float(booking.agreed_amount):,.2f} for booking #{booking.booking_code}. Open to accept or negotiate.",
                     notification_type='job',
                     action_url=f"/booking/{booking.booking_code}"
                 )
@@ -53,9 +54,9 @@ class BookingListCreateView(generics.ListCreateAPIView):
             Notification.objects.create(
                 user=self.request.user,
                 title=f"Booking Submitted: #{booking.booking_code}",
-                body=f"Your booking for '{booking.service_type}' has been submitted. Fund escrow to secure the artisan's arrival.",
+                body=f"Your booking for '{booking.service_type}' ({booking.currency} {float(booking.agreed_amount):,.2f}) has been submitted. Negotiate if needed and pay securely via LocalFix Escrow.",
                 notification_type='job',
-                action_url=f"/escrow/fund?booking={booking.booking_code}"
+                action_url=f"/booking/{booking.booking_code}"
             )
         except Exception:
             pass

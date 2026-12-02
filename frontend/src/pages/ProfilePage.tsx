@@ -68,7 +68,7 @@ const POPULAR_LANGUAGES = [
 export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user, isAuthenticated, setUser, userLocation, locationName, requestGPSLocation } = useAppStore()
+  const { user, isAuthenticated, setUser, userLocation, locationName, currency, requestGPSLocation } = useAppStore()
 
   const tabParam = searchParams.get('tab') as ProfileTab | null
   const [activeTab, setActiveTab] = useState<ProfileTab>(
@@ -173,6 +173,7 @@ export default function ProfilePage() {
     avatar: user?.avatar || '',
     tier: user?.tier || (user?.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
     profession: user?.profession || '',
+    calloutRate: '',
     languages: user?.languages && user.languages.length > 0 ? user.languages : ['English', 'Nigerian Pidgin'],
   })
 
@@ -194,6 +195,7 @@ export default function ProfilePage() {
           avatar: p.avatar || p.avatar_url || '',
           tier: p.tier || (p.role === 'worker' ? 'Vetted Pro Artisan' : 'Tier 3 Gold Resident'),
           profession: p.profession || '',
+          calloutRate: p.callout_rate ? String(p.callout_rate) : '',
           languages: Array.isArray(p.languages) && p.languages.length > 0 ? p.languages : ['English', 'Nigerian Pidgin'],
         })
       }
@@ -319,6 +321,9 @@ export default function ProfilePage() {
         tier: profileData.tier,
         ...(user?.role === 'worker' && profileData.profession.trim()
           ? { profession: profileData.profession.trim() }
+          : {}),
+        ...(user?.role === 'worker' && profileData.calloutRate && Number(profileData.calloutRate) > 0
+          ? { callout_rate: Number(profileData.calloutRate), currency }
           : {}),
       })
 
@@ -2972,17 +2977,33 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Custom Profession / Trade (Artisans Only) */}
+                {/* Custom Profession / Trade & Callout Amount (Artisans Only) */}
                 {user?.role === 'worker' && (
-                  <div>
-                    <label className="block text-[11px] font-bold text-gray-300 mb-1">Your Profession / Trade</label>
-                    <input
-                      type="text"
-                      value={profileData.profession}
-                      onChange={(e) => setProfileData({ ...profileData, profession: e.target.value })}
-                      placeholder="Type any profession (e.g. Solar Tech, Boiler Engineer, Plumber, Carpenter...)"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-300 mb-1">Your Profession / Trade</label>
+                      <input
+                        type="text"
+                        value={profileData.profession}
+                        onChange={(e) => setProfileData({ ...profileData, profession: e.target.value })}
+                        placeholder="e.g. Solar Tech, Plumber, Barber..."
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                        Your Callout Amount ({currency})
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="any"
+                        value={profileData.calloutRate}
+                        onChange={(e) => setProfileData({ ...profileData, calloutRate: e.target.value })}
+                        placeholder="Enter your own callout rate"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
+                      />
+                    </div>
                   </div>
                 )}
 

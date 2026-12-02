@@ -115,6 +115,19 @@ class ProfileView(generics.RetrieveUpdateAPIView):
             if custom_profession:
                 wp.profession = custom_profession
                 updated = True
+            raw_callout = self.request.data.get('callout_rate')
+            if raw_callout is not None and str(raw_callout).strip() != '':
+                try:
+                    val = float(raw_callout)
+                    if val > 0:
+                        wp.callout_rate = val
+                        updated = True
+                except (TypeError, ValueError):
+                    pass
+            raw_currency = (self.request.data.get('currency') or '').strip().upper()
+            if raw_currency and len(raw_currency) <= 10:
+                wp.currency = raw_currency
+                updated = True
             if updated:
                 wp.save()
 

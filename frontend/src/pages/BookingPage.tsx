@@ -47,13 +47,16 @@ const TIME_SLOTS = [
 ]
 
 const GLOBAL_CURRENCIES = [
-  { code: 'USD', symbol: '$', label: 'USD ($) — Global / United States' },
-  { code: 'EUR', symbol: '€', label: 'EUR (€) — Eurozone / Europe' },
-  { code: 'GBP', symbol: '£', label: 'GBP (£) — United Kingdom' },
   { code: 'NGN', symbol: '₦', label: 'NGN (₦) — Nigeria' },
+  { code: 'USD', symbol: '$', label: 'USD ($) — Global / United States' },
+  { code: 'GBP', symbol: '£', label: 'GBP (£) — United Kingdom' },
+  { code: 'EUR', symbol: '€', label: 'EUR (€) — Eurozone / Europe' },
+  { code: 'GHS', symbol: 'GH₵', label: 'GHS (GH₵) — Ghana' },
+  { code: 'KES', symbol: 'KSh', label: 'KES (KSh) — Kenya' },
+  { code: 'ZAR', symbol: 'R', label: 'ZAR (R) — South Africa' },
   { code: 'CAD', symbol: '$', label: 'CAD ($) — Canada' },
   { code: 'AUD', symbol: '$', label: 'AUD ($) — Australia' },
-  { code: 'KES', symbol: 'KSh', label: 'KES (KSh) — Kenya' },
+  { code: 'AED', symbol: 'AED', label: 'AED — United Arab Emirates' },
 ]
 
 export default function BookingPage() {
@@ -69,9 +72,11 @@ export default function BookingPage() {
   const [worker, setWorker] = useState<any>(null)
   const [isLoadingWorker, setIsLoadingWorker] = useState(Boolean(workerId && !bookingCode))
 
-  // Booking Form State
+  // Booking Form State — currency automatically follows user's detected location
   const [selectedCurrency, setSelectedCurrency] = useState(globalCurrency || 'USD')
-  const [paymentMethod, setPaymentMethod] = useState<'escrow' | 'direct_settlement'>('escrow')
+  const paymentMethod = 'escrow' as const
+  const [customOfferAmount, setCustomOfferAmount] = useState<string>('')
+  const [negotiationNote, setNegotiationNote] = useState<string>('')
   const [serviceType, setServiceType] = useState('Standard Diagnostics & Repairs')
   const [description, setDescription] = useState('')
   const [bookingDate, setBookingDate] = useState(() => {
@@ -143,15 +148,23 @@ export default function BookingPage() {
     }
   }, [bookingCode])
 
+  // Keep booking currency synced with user's live location-detected currency
+  useEffect(() => {
+    if (!bookingCode && globalCurrency) {
+      setSelectedCurrency(globalCurrency)
+    }
+  }, [globalCurrency, bookingCode])
+
   // Fetch real worker details if workerId is present
   useEffect(() => {
     if (workerId && !bookingCode) {
       setIsLoadingWorker(true)
       servicesApi.getWorkerDetail(workerId).then((res) => {
         if (res) {
-          setWorker(normalizeWorker(res))
-          if (res.currency) {
-            setSelectedCurrency(res.currency)
+          const normalized = normalizeWorker(res)
+          setWorker(normalized)
+          if (normalized?.calloutRate) {
+            setCustomOfferAmount(String(normalized.calloutRate))
           }
         }
       }).catch(() => {
@@ -162,10 +175,13 @@ export default function BookingPage() {
     }
   }, [workerId, bookingCode])
 
-  // Pricing calculations
-  const baseCallout = worker ? (selectedCurrency === 'NGN' ? (worker.calloutRate || 15000) : (worker.calloutRate > 500 ? Math.round(worker.calloutRate / 1400) : (worker.calloutRate || 45))) : 0
+  // Pricing calculations — driven by user's own inputted / negotiated callout offer
+  const parsedOffer = parseFloat(customOfferAmount)
+  const baseCallout = Number.isFinite(parsedOffer) && parsedOffer > 0
+    ? parsedOffer
+    : (worker ? (worker.calloutRate || 0) : 0)
   const urgencyFee = urgency === 'urgent' ? (selectedCurrency === 'NGN' ? 5000 : 20) : 0
-  const platformFee = paymentMethod === 'escrow' ? Math.round(baseCallout * 0.05) : 0
+  const platformFee = Math.round(baseCallout * 0.05)
   const totalAmount = baseCallout + urgencyFee + platformFee
 
   const handleDevicePhotosSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -194,6 +210,10 @@ export default function BookingPage() {
       toast.error('Please describe the issue or required work.')
       return
     }
+    if (!baseCallout || baseCallout <= 0) {
+      toast.error('Please enter your proposed callout amount.')
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -215,14 +235,18 @@ export default function BookingPage() {
         }
       }
 
+      const negotiationText = negotiationNote.trim()
+        ? `\n[Negotiation Offer: ${formatCurrency(baseCallout, selectedCurrency)} — ${negotiationNote.trim()}]`
+        : `\n[Proposed Callout Offer: ${formatCurrency(baseCallout, selectedCurrency)}]`
+
       const res = await bookingsApi.createBooking({
         worker: worker.id,
         service_type: serviceType,
-        description: `${description}${photoLinksText} [Schedule: ${bookingDate} ${selectedSlot}, Urgency: ${urgency}]`,
+        description: `${description}${negotiationText}${photoLinksText} [Schedule: ${bookingDate} ${selectedSlot}, Urgency: ${urgency}]`,
         location_address: address,
         preferred_date: new Date(bookingDate).toISOString(),
         agreed_amount: totalAmount,
-        payment_method: paymentMethod,
+        payment_method: 'escrow',
         currency: selectedCurrency,
       })
 
@@ -636,36 +660,26 @@ export default function BookingPage() {
               )
             })()}
 
-            {/* Quick Actions for Active Booking */}
+            {/* Quick Actions for Active Booking — All Payments via Website + Negotiation */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Request On-Site Price Adjustment / Spare Parts Button */}
+              {/* Negotiate / Propose Counter-Offer Price */}
               <button
                 onClick={() => setIsAdjustmentModalOpen(true)}
                 className="py-3 px-4 rounded-xl font-bold text-xs bg-purple-900/40 hover:bg-purple-900/60 text-purple-200 border border-purple-500/40 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Wrench className="w-4 h-4 text-purple-300" />
-                <span>Request Price Adjustment / Add Parts</span>
+                <span>Negotiate / Counter-Offer Price</span>
               </button>
 
-              {/* Confirm In-Person Physical Settlement Button */}
+              {/* Pay & Fund LocalFix Website Escrow Vault */}
               {b.status !== 'completed' && (
                 <button
-                  onClick={() => setIsDirectPaymentModalOpen(true)}
-                  className="py-3 px-4 rounded-xl font-bold text-xs bg-emerald-700/40 hover:bg-emerald-700/60 text-emerald-200 border border-emerald-500/40 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <HandCoins className="w-4 h-4 text-emerald-300" />
-                  <span>Confirm In-Person Payment Received</span>
-                </button>
-              )}
-
-              {/* Escrow fund shortcut if Escrow was chosen */}
-              {b.payment_method === 'escrow' && b.status !== 'completed' && (
-                <button
-                  onClick={() => navigate(`/escrow/fund/${worker.id}?booking=${b.booking_code}`)}
-                  className="sm:col-span-2 py-3 px-4 rounded-xl font-bold text-xs bg-primary-700 hover:bg-primary-600 text-white flex items-center justify-center gap-2 transition-all shadow-glow"
+                  onClick={() => navigate(`/escrow/fund/${worker?.id || ''}?booking=${b.booking_code}`)}
+                  className="on-brand py-3 px-4 rounded-xl font-bold text-xs bg-[#5B13EC] hover:brightness-110 text-white flex items-center justify-center gap-2 transition-all shadow-glow cursor-pointer"
+                  style={{ background: '#5B13EC', color: '#FFFFFF' }}
                 >
                   <Lock className="w-4 h-4" />
-                  <span>Fund Platform Escrow Vault</span>
+                  <span>Pay via LocalFix Escrow Vault</span>
                 </button>
               )}
             </div>
@@ -1054,62 +1068,55 @@ export default function BookingPage() {
             </select>
           </div>
 
-          {/* Dual Payment Options: Escrow vs Direct In-Person */}
-          <div className="glass-panel rounded-3xl p-6 mb-6 space-y-4 border border-primary-500/20">
-            <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-primary-400" />
-                Select Payment & Settlement Preference
-              </h3>
-              <p className="text-xs text-gray-400 mt-1">
-                Choose between secure escrow custody holding or direct on-site settlement when meeting in person.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3 pt-1">
-              {/* Option 1: Escrow Vault */}
-              <div
-                onClick={() => setPaymentMethod('escrow')}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'escrow'
-                    ? 'border-purple-500 bg-purple-950/30 text-white ring-2 ring-purple-500/40'
-                    : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-purple-400" />
-                    <span className="font-bold text-sm text-white">LocalFix Escrow Vault</span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300">
-                    Protected
-                  </span>
-                </div>
-                <p className="text-xs text-gray-300 leading-relaxed">
-                  Funds held safely in platform vault. Released only after you inspect and sign off on completed work.
+          {/* Website-Only Escrow Payment & Price Negotiation */}
+          <div className="glass-panel rounded-3xl p-6 mb-6 space-y-4 border border-primary-500/25">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-primary-400" />
+                  Negotiate Price &amp; Pay Securely on LocalFix
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  All payments go strictly through LocalFix Escrow Vault for your protection. Enter your callout offer below — both you and the artisan can negotiate before funds are released.
                 </p>
               </div>
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary-700/35 text-primary-200 border border-primary-500/40">
+                100% On-Platform Escrow
+              </span>
+            </div>
 
-              {/* Option 2: Direct In-Person Settlement */}
-              <div
-                onClick={() => setPaymentMethod('direct_settlement')}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'direct_settlement'
-                    ? 'border-emerald-500 bg-emerald-950/30 text-white ring-2 ring-emerald-500/40'
-                    : 'border-white/10 bg-white/5 text-gray-400 hover:text-white'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <HandCoins className="w-5 h-5 text-emerald-400" />
-                    <span className="font-bold text-sm text-white">Direct On-Site Settlement</span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
-                    In-Person
-                  </span>
-                </div>
-                <p className="text-xs text-gray-300 leading-relaxed">
-                  Pay artisan directly on-site using Cash, Mobile Bank App, Zelle, CashApp, Venmo, Revolut, or OPay upon inspection.
+            <div className="grid sm:grid-cols-2 gap-3.5 pt-1">
+              <div>
+                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                  Your Callout / Proposed Offer ({selectedCurrency}) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={customOfferAmount}
+                  onChange={(e) => setCustomOfferAmount(e.target.value)}
+                  placeholder={`e.g. ${worker?.calloutRate || 10000}`}
+                  className="w-full px-4 py-3 rounded-xl text-sm font-bold outline-none bg-dark-bg/80 border border-primary-500/35 text-white focus:border-primary-400 transition-colors"
+                  required
+                />
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Artisan listed rate: <strong className="text-primary-300">{formatCurrency(worker?.calloutRate || 0, selectedCurrency)}</strong> — you can propose your own amount to negotiate.
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
+                  Negotiation Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={negotiationNote}
+                  onChange={(e) => setNegotiationNote(e.target.value)}
+                  placeholder="e.g. Can we agree on this callout fee for inspection?"
+                  className="w-full px-4 py-3 rounded-xl text-sm outline-none bg-dark-bg/80 border border-white/15 text-white placeholder-gray-500 focus:border-primary-400 transition-colors"
+                />
+                <p className="text-[11px] text-emerald-400/90 mt-1">
+                  Off-platform cash/direct transfers are disabled — every payment is protected here.
                 </p>
               </div>
             </div>
@@ -1400,8 +1407,7 @@ export default function BookingPage() {
               <>
                 <Lock className="w-4 h-4" />
                 <span>
-                  Confirm Booking • {formatCurrency(totalAmount, selectedCurrency)} (
-                  {paymentMethod === 'escrow' ? 'Escrow Vault' : 'In-Person Settlement'})
+                  Confirm &amp; Pay via LocalFix Escrow • {formatCurrency(totalAmount, selectedCurrency)}
                 </span>
               </>
             )}

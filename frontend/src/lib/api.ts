@@ -117,6 +117,8 @@ export const authApi = {
     languages: string[]
     tier: string
     role: string
+    callout_rate: number
+    currency: string
   }>) => {
     const res = await api.patch('/auth/profile/', data)
     return res.data

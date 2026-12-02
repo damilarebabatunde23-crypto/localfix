@@ -320,7 +320,7 @@ export function normalizeWorker(w: any): any {
     portfolioImages: w.portfolio_items?.map((p: any) => p.image_url) || w.portfolioImages || [],
     specialisms: w.specialisms || ['Residential Maintenance', 'Rapid Diagnosis'],
     isAvailable: Boolean(w.is_available ?? w.isAvailable ?? true),
-    price: w.price || `₦${Number(w.callout_rate ?? w.calloutRate ?? 8000).toLocaleString()} / callout`,
+    price: w.price || `${formatCurrency(Number(w.callout_rate ?? w.calloutRate ?? 0))} / callout`,
     portfolio_items: w.portfolio_items || [],
     reviews: w.reviews || [],
   }

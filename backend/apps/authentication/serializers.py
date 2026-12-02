@@ -7,6 +7,7 @@ class UserSerializer(serializers.ModelSerializer):
     avatar = serializers.SerializerMethodField()
     worker_profile_id = serializers.SerializerMethodField()
     profession = serializers.SerializerMethodField()
+    callout_rate = serializers.SerializerMethodField()
     is_posting_blocked = serializers.SerializerMethodField()
     posting_block_days_left = serializers.SerializerMethodField()
 
@@ -19,7 +20,7 @@ class UserSerializer(serializers.ModelSerializer):
             'country', 'id_type', 'id_number', 'id_document_url', 'selfie_url', 'verification_status',
             'verification_submitted_at', 'verification_review_deadline',
             'verification_ai_score', 'verification_ai_notes',
-            'tier', 'bio', 'languages', 'worker_profile_id', 'profession',
+            'tier', 'bio', 'languages', 'worker_profile_id', 'profession', 'callout_rate',
             'posting_blocked_until', 'posting_block_reason',
             'is_posting_blocked', 'posting_block_days_left',
             'created_at', 'updated_at'
@@ -42,6 +43,11 @@ class UserSerializer(serializers.ModelSerializer):
         if hasattr(obj, 'worker_profile') and obj.worker_profile:
             return obj.worker_profile.profession
         return ''
+
+    def get_callout_rate(self, obj):
+        if hasattr(obj, 'worker_profile') and obj.worker_profile and obj.worker_profile.callout_rate is not None:
+            return float(obj.worker_profile.callout_rate)
+        return None
 
     def get_is_posting_blocked(self, obj):
         blocked, _, _ = is_user_posting_blocked(obj)
