@@ -58,6 +58,8 @@ export default function ChatPage() {
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
 
   const activeThread = threads.find((t) => t.id === selectedThreadId) || (threads.length > 0 ? threads[0] : null)
   const currentCounterpart = activeThread?.user || null
@@ -686,6 +688,56 @@ export default function ChatPage() {
             cleanMessages.map((msg) => {
             const isMe = msg.senderId === 'me'
             const isThumbsUp = msg.mediaType === 'thumbs_up' || msg.text === '👍'
+            const isCallEvent = msg.mediaType === 'call' || (typeof msg.text === 'string' && msg.text.startsWith('[CALL:'))
+
+            if (isCallEvent) {
+              const rawText = String(msg.text || '')
+              const isMissed = rawText.includes('[CALL:MISSED') || rawText.toLowerCase().includes('missed') || rawText.toLowerCase().includes('declined')
+              const isVideoCall = rawText.includes(':video]') || rawText.toLowerCase().includes('video')
+              const displayLabel = rawText.replace(/^\[CALL:[^\]]+\]\s*/, '') || (isMissed ? 'Missed Call' : 'Received Call')
+
+              return (
+                <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                  <div
+                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl border max-w-[85%] sm:max-w-xs ${
+                      isMissed
+                        ? 'bg-red-950/40 border-red-500/35 text-red-100'
+                        : 'bg-emerald-950/40 border-emerald-500/35 text-emerald-100'
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        isMissed ? 'bg-red-500/25 text-red-400' : 'bg-emerald-500/25 text-emerald-400'
+                      }`}
+                    >
+                      {isVideoCall ? <Video className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-white">{displayLabel}</div>
+                      <div className="text-[10px] text-gray-400">
+                        {isMe ? 'Outgoing' : 'Incoming'} · {msg.timestamp}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!currentCounterpart) return
+                        useChatStore.getState().startCall(isVideoCall ? 'video' : 'audio', {
+                          id: String(currentCounterpart.id),
+                          name: currentCounterpart.name || 'Member',
+                          avatar: currentCounterpart.avatar,
+                          role: currentCounterpart.role || 'Member',
+                          phone: currentCounterpart.phone || '',
+                        })
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white cursor-pointer transition-all flex-shrink-0"
+                    >
+                      Call Back
+                    </button>
+                  </div>
+                </div>
+              )
+            }
 
             return (
               <div
@@ -732,14 +784,21 @@ export default function ChatPage() {
                           border: isMe ? 'none' : '1px solid rgba(255, 255, 255, 0.07)',
                         }}
                       >
-                        {/* Media Attachment */}
+                        {/* Media Attachment (Photo, Video, or File) */}
                         {msg.mediaUrl && (
-                          <div className="mb-2 rounded-xl overflow-hidden max-h-60 bg-black/40">
-                            {msg.mediaType === 'image' || msg.mediaUrl.match(/\.(jpeg|jpg|png|webp|gif)/i) ? (
+                          <div className="mb-2 rounded-xl overflow-hidden max-h-72 bg-black/40">
+                            {msg.mediaType === 'video' || msg.mediaUrl.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i) ? (
+                              <video
+                                src={msg.mediaUrl}
+                                controls
+                                playsInline
+                                className="w-full max-h-64 rounded-xl bg-black"
+                              />
+                            ) : msg.mediaType === 'image' || msg.mediaUrl.match(/\.(jpeg|jpg|png|webp|gif)(\?.*)?$/i) ? (
                               <img
                                 src={msg.mediaUrl}
                                 alt="attachment"
-                                className="w-full h-auto max-h-56 object-cover rounded-xl cursor-pointer hover:scale-[1.02] transition-transform"
+                                className="w-full h-auto max-h-60 object-cover rounded-xl cursor-pointer hover:scale-[1.02] transition-transform"
                                 onClick={() => window.open(msg.mediaUrl, '_blank')}
                               />
                             ) : (
@@ -873,6 +932,20 @@ export default function ChatPage() {
         >
           <input
             type="file"
+            ref={photoInputRef}
+            onChange={handleFileUpload}
+            accept="image/*"
+            className="hidden"
+          />
+          <input
+            type="file"
+            ref={videoInputRef}
+            onChange={handleFileUpload}
+            accept="video/*"
+            className="hidden"
+          />
+          <input
+            type="file"
             ref={fileInputRef}
             onChange={handleFileUpload}
             accept="image/*,video/*,application/pdf"
@@ -880,17 +953,28 @@ export default function ChatPage() {
           />
 
           <button
-            onClick={() => fileInputRef.current?.click()}
-            className="p-2 rounded-full text-gray-400 hover:text-primary-300 hover:bg-white/5 transition-colors"
-            title="Upload photo from device"
+            type="button"
+            onClick={() => photoInputRef.current?.click()}
+            className="p-2 rounded-full text-gray-400 hover:text-emerald-300 hover:bg-white/5 transition-colors cursor-pointer"
+            title="Send picture"
           >
             <Image className="w-5 h-5" />
           </button>
 
           <button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            className="p-2 rounded-full text-gray-400 hover:text-primary-300 hover:bg-white/5 transition-colors cursor-pointer"
+            title="Send video"
+          >
+            <Video className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="p-2 rounded-full text-gray-400 hover:text-primary-300 hover:bg-white/5 transition-colors"
-            title="Attach file"
+            className="hidden sm:inline-flex p-2 rounded-full text-gray-400 hover:text-primary-300 hover:bg-white/5 transition-colors cursor-pointer"
+            title="Attach document"
           >
             <Paperclip className="w-5 h-5" />
           </button>

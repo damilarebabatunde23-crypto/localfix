@@ -236,3 +236,188 @@ class CommentToggleLikeView(APIView):
             VideoComment.objects.filter(id=comment.id).update(likes_count=F('likes_count') + 1)
             comment.refresh_from_db()
             return Response({'liked': True, 'likes_count': comment.likes_count})
+
+
+# ============================================================
+# TIKTOK-STYLE LIVE STREAMS, LIVE COMMENTS & VIRTUAL GIFTS
+# ============================================================
+def _serialize_live_stream(stream, include_activity=False):
+    from .models import LiveComment, LiveGift
+    data = {
+        'id': str(stream.id),
+        'host_id': str(stream.host.id),
+        'host_name': stream.host.full_name or stream.host.email,
+        'host_avatar': stream.host.resolved_avatar,
+        'host_role': stream.host.role,
+        'host_profession': getattr(getattr(stream.host, 'worker_profile', None), 'profession', '') or stream.host.role,
+        'title': stream.title,
+        'category': stream.category,
+        'is_live': stream.is_live,
+        'viewer_count': stream.viewer_count,
+        'likes_count': stream.likes_count,
+        'total_gifts_coins': stream.total_gifts_coins,
+        'started_at': stream.started_at.isoformat(),
+        'ended_at': stream.ended_at.isoformat() if stream.ended_at else None,
+    }
+    if include_activity:
+        comments = LiveComment.objects.filter(stream=stream).select_related('user')[:40]
+        gifts = LiveGift.objects.filter(stream=stream).select_related('sender')[:25]
+        data['comments'] = [
+            {
+                'id': str(c.id),
+                'user_name': c.user.full_name or c.user.email,
+                'user_avatar': c.user.resolved_avatar,
+                'text': c.text,
+                'created_at': c.created_at.isoformat(),
+            }
+            for c in reversed(list(comments))
+        ]
+        data['gifts'] = [
+            {
+                'id': str(g.id),
+                'sender_name': g.sender.full_name or g.sender.email,
+                'sender_avatar': g.sender.resolved_avatar,
+                'gift_name': g.gift_name,
+                'gift_emoji': g.gift_emoji,
+                'coin_value': g.coin_value,
+                'created_at': g.created_at.isoformat(),
+            }
+            for g in gifts
+        ]
+    return data
+
+
+class LiveStreamListCreateView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from .models import LiveStream
+        streams = LiveStream.objects.filter(is_live=True).select_related('host')[:30]
+        return Response([_serialize_live_stream(s) for s in streams])
+
+    def post(self, request):
+        from .models import LiveStream
+        if not request.user or not request.user.is_authenticated:
+            return Response({'error': 'Sign in to go live.'}, status=status.HTTP_401_UNAUTHORIZED)
+        title = (request.data.get('title') or '').strip() or f"Live Fix with {request.user.first_name or 'LocalFix'}"
+        category = (request.data.get('category') or 'Live Fix & Q&A').strip()
+        # End any previous active stream by this host
+        from django.utils import timezone
+        LiveStream.objects.filter(host=request.user, is_live=True).update(is_live=False, ended_at=timezone.now())
+        stream = LiveStream.objects.create(
+            host=request.user,
+            title=title,
+            category=category,
+            is_live=True,
+            viewer_count=1,
+        )
+        return Response(_serialize_live_stream(stream, include_activity=True), status=status.HTTP_201_CREATED)
+
+
+class LiveStreamDetailView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, id):
+        from .models import LiveStream
+        stream = get_object_or_404(LiveStream, id=id)
+        if request.query_params.get('join') == '1' and stream.is_live:
+            LiveStream.objects.filter(id=stream.id).update(viewer_count=F('viewer_count') + 1)
+            stream.refresh_from_db()
+        return Response(_serialize_live_stream(stream, include_activity=True))
+
+
+class LiveStreamCommentView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id):
+        from .models import LiveStream, LiveComment
+        stream = get_object_or_404(LiveStream, id=id)
+        text = (request.data.get('text') or '').strip()
+        if not text:
+            return Response({'error': 'Comment cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
+        c = LiveComment.objects.create(stream=stream, user=request.user, text=text[:400])
+        return Response({
+            'id': str(c.id),
+            'user_name': c.user.full_name or c.user.email,
+            'user_avatar': c.user.resolved_avatar,
+            'text': c.text,
+            'created_at': c.created_at.isoformat(),
+        }, status=status.HTTP_201_CREATED)
+
+
+class LiveStreamGiftView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id):
+        from .models import LiveStream, LiveGift, LiveComment
+        stream = get_object_or_404(LiveStream, id=id)
+        gift_name = (request.data.get('gift_name') or 'Rose').strip()[:60]
+        gift_emoji = (request.data.get('gift_emoji') or '🌹').strip()[:16]
+        try:
+            coin_value = max(1, int(request.data.get('coin_value') or 10))
+        except (TypeError, ValueError):
+            coin_value = 10
+
+        gift = LiveGift.objects.create(
+            stream=stream,
+            sender=request.user,
+            gift_name=gift_name,
+            gift_emoji=gift_emoji,
+            coin_value=coin_value,
+        )
+        LiveStream.objects.filter(id=stream.id).update(total_gifts_coins=F('total_gifts_coins') + coin_value)
+        LiveComment.objects.create(
+            stream=stream,
+            user=request.user,
+            text=f"sent {gift_emoji} {gift_name} ({coin_value} coins)!",
+        )
+        stream.refresh_from_db()
+
+        try:
+            from apps.authentication.models import Notification
+            if stream.host_id != request.user.id:
+                Notification.objects.create(
+                    user=stream.host,
+                    title=f"Live Gift Received: {gift_emoji} {gift_name}",
+                    body=f"{request.user.full_name or request.user.email} sent you {gift_emoji} {gift_name} ({coin_value} coins) on your live stream!",
+                    notification_type='system',
+                    action_url=f"/live?stream={stream.id}",
+                )
+        except Exception:
+            pass
+
+        return Response({
+            'id': str(gift.id),
+            'sender_name': request.user.full_name or request.user.email,
+            'gift_name': gift.gift_name,
+            'gift_emoji': gift.gift_emoji,
+            'coin_value': gift.coin_value,
+            'total_gifts_coins': stream.total_gifts_coins,
+            'created_at': gift.created_at.isoformat(),
+        }, status=status.HTTP_201_CREATED)
+
+
+class LiveStreamLikeView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, id):
+        from .models import LiveStream
+        stream = get_object_or_404(LiveStream, id=id)
+        LiveStream.objects.filter(id=stream.id).update(likes_count=F('likes_count') + 1)
+        stream.refresh_from_db()
+        return Response({'likes_count': stream.likes_count})
+
+
+class LiveStreamEndView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id):
+        from .models import LiveStream
+        from django.utils import timezone
+        stream = get_object_or_404(LiveStream, id=id)
+        if stream.host_id != request.user.id and not request.user.is_staff:
+            return Response({'error': 'Only the host can end this live stream.'}, status=status.HTTP_403_FORBIDDEN)
+        stream.is_live = False
+        stream.ended_at = timezone.now()
+        stream.save(update_fields=['is_live', 'ended_at'])
+        return Response({'status': 'ended', 'id': str(stream.id)})

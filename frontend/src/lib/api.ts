@@ -605,3 +605,37 @@ export const uploadApi = {
   },
 }
 
+// ==========================================
+// 11. TIKTOK-STYLE LIVE STREAM & GIFTS API
+// ==========================================
+export const liveApi = {
+  getStreams: async () => {
+    const res = await api.get('/feed/live/')
+    return res.data
+  },
+  startLive: async (data: { title: string; category?: string }) => {
+    const res = await api.post('/feed/live/', data)
+    return res.data
+  },
+  getStreamDetail: async (id: string, join = false) => {
+    const res = await api.get(`/feed/live/${id}/`, { params: join ? { join: '1' } : undefined })
+    return res.data
+  },
+  sendComment: async (id: string, text: string) => {
+    const res = await api.post(`/feed/live/${id}/comment/`, { text })
+    return res.data
+  },
+  sendGift: async (id: string, data: { gift_name: string; gift_emoji: string; coin_value: number }) => {
+    const res = await api.post(`/feed/live/${id}/gift/`, data)
+    return res.data
+  },
+  sendLike: async (id: string) => {
+    const res = await api.post(`/feed/live/${id}/like/`)
+    return res.data
+  },
+  endLive: async (id: string) => {
+    const res = await api.post(`/feed/live/${id}/end/`)
+    return res.data
+  },
+}
+

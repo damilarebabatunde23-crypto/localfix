@@ -19,6 +19,8 @@ import ScrollProgressBar from '@/components/ui/ScrollProgressBar'
 import HomePage from '@/pages/HomePage'
 import ExploreMapPage from '@/pages/ExploreMapPage'
 import VideoFeedPage from '@/pages/VideoFeedPage'
+import LiveStreamPage from '@/pages/LiveStreamPage'
+import { registerNotificationServiceWorker, requestBrowserNotificationPermission } from '@/lib/notifications'
 import MarketplacePage from '@/pages/MarketplacePage'
 import AuthPage from '@/pages/AuthPage'
 import WorkerProfilePage from '@/pages/WorkerProfilePage'
@@ -52,9 +54,11 @@ export default function App() {
     else root.classList.remove('dark')
   }, [theme])
 
-  // Automatically let device acquire GPS on startup (no manual selection required)
+  // Automatically let device acquire GPS & register Service Worker for WhatsApp-style push alerts
   useEffect(() => {
     useAppStore.getState().requestGPSLocation().catch(() => {})
+    registerNotificationServiceWorker()
+    requestBrowserNotificationPermission()
   }, [])
 
   // Reload the saved profile from the database whenever the site opens, so name,
@@ -98,6 +102,7 @@ export default function App() {
           <Route path="/services" element={<HomePage />} />
           <Route path="/map" element={<ExploreMapPage />} />
           <Route path="/feed" element={<VideoFeedPage />} />
+          <Route path="/live" element={<LiveStreamPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/marketplace/:id" element={<MarketplacePage />} />
           <Route path="/login" element={<AuthPage />} />

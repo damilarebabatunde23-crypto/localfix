@@ -23,7 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
 import { authApi, chatApi } from '@/lib/api'
-import { resolveNotificationTarget } from '@/lib/notifications'
+import { resolveNotificationTarget, showSystemNotification } from '@/lib/notifications'
 import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -33,6 +33,7 @@ const PRIMARY_NAV = [
   { label: 'Map', path: '/map' },
   { label: 'Live Tracker', path: '/tracking' },
   { label: 'Feed', path: '/feed' },
+  { label: 'Live', path: '/live' },
   { label: 'Marketplace', path: '/marketplace' },
 ]
 
@@ -96,7 +97,21 @@ export default function Navbar() {
       let unreadNotifs = 0
       if (notifRes.status === 'fulfilled') {
         const list = Array.isArray(notifRes.value) ? notifRes.value : (notifRes.value?.results || [])
-        setNotifications(list)
+        setNotifications((prev) => {
+          // Trigger WhatsApp-style OS push notification for any brand-new unread alert
+          if (prev.length > 0 && list.length > 0) {
+            const knownIds = new Set(prev.map((x: any) => String(x.id)))
+            const newest = list.find((n: any) => !n.is_read && !knownIds.has(String(n.id)))
+            if (newest) {
+              showSystemNotification(
+                newest.title || 'LocalFix Notification',
+                newest.body || 'You have a new alert on LocalFix.',
+                resolveNotificationTarget(newest)
+              )
+            }
+          }
+          return list
+        })
         unreadNotifs = list.filter((n: any) => !n.is_read).length
       }
 

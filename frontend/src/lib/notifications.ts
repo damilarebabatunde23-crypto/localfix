@@ -40,6 +40,57 @@ export function resolveNotificationTarget(notif: any): string {
   if (type === 'security' || text.includes('blocked') || text.includes('verified') || text.includes('profile')) {
     return '/profile'
   }
+  if (text.includes('live') || text.includes('gift')) {
+    return '/live'
+  }
 
   return '/'
+}
+
+/**
+ * Registers the LocalFix Service Worker so WhatsApp-style OS notifications work
+ * even when the tab is minimized or in the background.
+ */
+export async function registerNotificationServiceWorker(): Promise<void> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
+  try {
+    await navigator.serviceWorker.register('/sw.js')
+  } catch {
+    // Ignore registration errors in unsupported contexts
+  }
+}
+
+export async function requestBrowserNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+  if (Notification.permission === 'granted') return 'granted'
+  if (Notification.permission === 'denied') return 'denied'
+  try {
+    return await Notification.requestPermission()
+  } catch {
+    return 'denied'
+  }
+}
+
+export async function showSystemNotification(title: string, body: string, url = '/'): Promise<void> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return
+  if (Notification.permission !== 'granted') return
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready
+      await reg.showNotification(title, {
+        body,
+        icon: '/logo.jpg',
+        badge: '/logo.jpg',
+        data: { url },
+      })
+      return
+    }
+    const n = new Notification(title, { body, icon: '/logo.jpg' })
+    n.onclick = () => {
+      window.focus()
+      window.location.href = url
+    }
+  } catch {
+    // Fallback ignored
+  }
 }

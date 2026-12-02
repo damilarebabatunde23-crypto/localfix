@@ -84,7 +84,39 @@ class ConversationListCreateView(APIView):
 
     def get(self, request):
         conversations = Conversation.objects.filter(participants=request.user).prefetch_related('participants', 'messages')
-        serializer = ConversationSerializer(conversations, many=True, context={'request': request})
+        
+        # Deduplicate conversations by counterpart so each person only appears ONCE
+        seen_counterparts = {}
+        to_delete_convs = []
+
+        for conv in conversations:
+            other = conv.participants.exclude(id=request.user.id).first()
+            if not other:
+                # Malformed conversation with no counterpart - mark for cleanup if empty
+                if conv.messages.count() == 0:
+                    to_delete_convs.append(conv.id)
+                continue
+            
+            other_id = str(other.id)
+            if other_id in seen_counterparts:
+                # Merge messages from this duplicate conversation into the primary conversation
+                primary_conv = seen_counterparts[other_id]
+                for msg in conv.messages.all():
+                    msg.conversation = primary_conv
+                    msg.save()
+                to_delete_convs.append(conv.id)
+            else:
+                seen_counterparts[other_id] = conv
+
+        if to_delete_convs:
+            Conversation.objects.filter(id__in=to_delete_convs).delete()
+
+        # Fetch clean unique conversations
+        clean_conversations = Conversation.objects.filter(
+            id__in=[c.id for c in seen_counterparts.values()]
+        ).prefetch_related('participants', 'messages').order_by('-updated_at')
+
+        serializer = ConversationSerializer(clean_conversations, many=True, context={'request': request})
         return Response(serializer.data)
 
     def post(self, request):
@@ -110,10 +142,24 @@ class ConversationListCreateView(APIView):
                 return Response({'error': 'Cannot start a conversation with yourself.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Check if conversation already exists between these two
-        conv = Conversation.objects.filter(participants=request.user).filter(participants=recipient).first()
+        convs = Conversation.objects.filter(participants=request.user).filter(participants=recipient)
+        conv = convs.first()
         if not conv:
             conv = Conversation.objects.create(booking_id=booking_id)
             conv.participants.add(request.user, recipient)
+        else:
+            # If duplicates exist in DB, consolidate them immediately
+            if convs.count() > 1:
+                duplicates = convs.exclude(id=conv.id)
+                for dup in duplicates:
+                    for msg in dup.messages.all():
+                        msg.conversation = conv
+                        msg.save()
+                duplicates.delete()
+
+            if booking_id and not conv.booking_id:
+                conv.booking_id = booking_id
+                conv.save(update_fields=['booking'])
 
         serializer = ConversationSerializer(conv, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -329,8 +375,59 @@ class EndCallView(APIView):
         if request.user != call.caller and request.user != call.recipient:
             return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
 
+        prev_status = call.status
         new_status = request.data.get('status', 'ended')
-        call.status = new_status if new_status in ['rejected', 'ended'] else 'ended'
+        call.status = new_status if new_status in ['rejected', 'ended', 'missed'] else 'ended'
         call.save()
+
+        # Log the call event directly into the chat conversation so both parties see Missed / Received / Declined calls
+        try:
+            conv = call.conversation
+            if not conv:
+                conv = Conversation.objects.filter(participants=call.caller).filter(participants=call.recipient).first()
+                if not conv:
+                    conv = Conversation.objects.create()
+                    conv.participants.add(call.caller, call.recipient)
+
+            kind_label = 'Video Call' if call.call_type == 'video' else 'Voice Call'
+            if prev_status == 'accepted':
+                elapsed_secs = max(1, int((timezone.now() - call.updated_at).total_seconds()))
+                mins, secs = divmod(elapsed_secs, 60)
+                dur = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
+                content = f"[CALL:RECEIVED:{call.call_type}] Received {kind_label} · {dur}"
+            elif call.status == 'rejected':
+                content = f"[CALL:MISSED:{call.call_type}] Declined {kind_label}"
+            else:
+                content = f"[CALL:MISSED:{call.call_type}] Missed {kind_label}"
+
+            # Avoid duplicate call log for the same call within 10s
+            recent_dup = Message.objects.filter(
+                conversation=conv,
+                message_type='call',
+                content=content,
+                created_at__gte=timezone.now() - timedelta(seconds=10),
+            ).exists()
+            if not recent_dup:
+                Message.objects.create(
+                    conversation=conv,
+                    sender=call.caller,
+                    content=content,
+                    message_type='call',
+                )
+                conv.updated_at = timezone.now()
+                conv.save(update_fields=['updated_at'])
+
+            if prev_status != 'accepted':
+                from apps.authentication.models import Notification
+                Notification.objects.create(
+                    user=call.recipient,
+                    title=f"Missed {kind_label}",
+                    body=f"You missed a {kind_label.lower()} from {call.caller.full_name or call.caller.email}. Tap to open chat and call back.",
+                    notification_type='system',
+                    action_url=f"/messages?conversation={conv.id}",
+                )
+        except Exception as exc:
+            print(f"Call log message notice: {exc}")
+
         return Response({'status': call.status})
 
