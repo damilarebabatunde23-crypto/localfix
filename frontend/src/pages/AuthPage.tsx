@@ -1095,7 +1095,7 @@ export default function AuthPage() {
                         <button
                           key="customer"
                           type="button"
-                          onClick={() => setAccountType('customer')}
+                          onClick={() => { setAccountType('customer'); setGoogleRole('customer') }}
                           className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
                             accountType === 'customer'
                               ? 'bg-primary-900/40 border-primary-500 shadow-glow-sm text-white ring-1 ring-primary-500'
@@ -1117,7 +1117,7 @@ export default function AuthPage() {
                         <button
                           key="worker"
                           type="button"
-                          onClick={() => setAccountType('worker')}
+                          onClick={() => { setAccountType('worker'); setGoogleRole('worker') }}
                           className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
                             accountType === 'worker'
                               ? 'bg-primary-900/40 border-primary-500 shadow-glow-sm text-white ring-1 ring-primary-500'

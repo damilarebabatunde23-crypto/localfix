@@ -64,13 +64,43 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def perform_update(self, serializer):
         user = serializer.save()
-        if hasattr(user, 'worker_profile') and user.worker_profile:
+        requested_role = (self.request.data.get('role') or '').strip().lower()
+        custom_profession = (self.request.data.get('profession') or '').strip()
+
+        if requested_role == 'worker' and user.role == 'customer':
+            user.role = 'worker'
+            user.tier = 'Artisan (Pending ID Verification)' if not user.is_verified else 'Verified Artisan'
+            user.save(update_fields=['role', 'tier'])
+
+        if user.role == 'worker' and not hasattr(user, 'worker_profile'):
+            from apps.services.models import WorkerProfile
+            WorkerProfile.objects.get_or_create(
+                user=user,
+                defaults={
+                    'profession': custom_profession or 'Independent Artisan',
+                    'category': None,
+                    'bio': user.bio or f"{custom_profession or 'Independent Artisan'} serving {user.location_name or 'your area'}.",
+                    'years_experience': 3,
+                    'service_area': user.location_name or 'Global',
+                    'service_radius_km': 20,
+                    'latitude': user.latitude if user.latitude is not None else 6.6018,
+                    'longitude': user.longitude if user.longitude is not None else 3.3515,
+                    'callout_rate': 10000.00,
+                    'phone_number': user.phone or '',
+                    'whatsapp_number': user.phone or '',
+                    'is_verified': bool(user.is_verified),
+                    'verification_badge': 'Verified Pro' if user.is_verified else 'Unverified',
+                    'is_online': True,
+                    'is_available': True,
+                },
+            )
+        elif hasattr(user, 'worker_profile') and user.worker_profile:
             wp = user.worker_profile
             updated = False
-            if 'latitude' in serializer.validated_data and user.latitude:
+            if 'latitude' in serializer.validated_data and user.latitude is not None:
                 wp.latitude = user.latitude
                 updated = True
-            if 'longitude' in serializer.validated_data and user.longitude:
+            if 'longitude' in serializer.validated_data and user.longitude is not None:
                 wp.longitude = user.longitude
                 updated = True
             if 'location_name' in serializer.validated_data and user.location_name:
@@ -82,7 +112,6 @@ class ProfileView(generics.RetrieveUpdateAPIView):
             if 'phone' in serializer.validated_data and user.phone:
                 wp.phone_number = user.phone
                 updated = True
-            custom_profession = (self.request.data.get('profession') or '').strip()
             if custom_profession:
                 wp.profession = custom_profession
                 updated = True
@@ -92,7 +121,11 @@ class ProfileView(generics.RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
         # Reject bad / inappropriate / invalid professions before saving
-        if 'profession' in request.data and (instance.role == 'worker' or hasattr(instance, 'worker_profile')):
+        if 'profession' in request.data and (
+            instance.role == 'worker'
+            or request.data.get('role') == 'worker'
+            or hasattr(instance, 'worker_profile')
+        ):
             from .moderation import validate_profession
             ok, err = validate_profession(request.data.get('profession', ''))
             if not ok:
@@ -100,6 +133,7 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
+        instance.refresh_from_db()
         return Response(UserSerializer(instance).data)
 
 class PublicUserProfileView(generics.RetrieveAPIView):

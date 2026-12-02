@@ -638,6 +638,30 @@ export default function ProfilePage() {
                   <span className="px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-yellow-300 font-semibold">
                     {statsDisplay.patronBadge}
                   </span>
+                  {user.role === 'customer' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const prof = window.prompt('Enter your profession / trade (e.g. Electrician, Plumber, Barber, Mechanic):', '')
+                        if (!prof || !prof.trim()) return
+                        toast.loading('Activating your Artisan listing...', { id: 'become-artisan' })
+                        try {
+                          const updated = await authApi.updateProfile({
+                            role: 'worker',
+                            profession: prof.trim(),
+                          })
+                          setUser(mapApiUser(updated))
+                          toast.success(`You are now listed as a live Artisan (${prof.trim()})!`, { id: 'become-artisan', duration: 5000 })
+                        } catch (err: any) {
+                          const msg = err?.response?.data?.detail || err?.response?.data?.profession?.[0] || 'Could not activate artisan profile.'
+                          toast.error(msg, { id: 'become-artisan' })
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold flex items-center gap-1 cursor-pointer transition-all"
+                    >
+                      <span>+ Switch to Artisan / List My Trade</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Spoken Languages Row on Everyone's Profile */}
