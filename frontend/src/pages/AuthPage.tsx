@@ -133,6 +133,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [hasChosenRegisterRole, setHasChosenRegisterRole] = useState(false)
   const [showRoleChooserModal, setShowRoleChooserModal] = useState(initialMode === 'register')
+  const [roleModalStep, setRoleModalStep] = useState<'choose' | 'artisan-role'>('choose')
 
   // Automatically pop up Artisan vs Client chooser whenever user switches to Register mode
   useEffect(() => {
@@ -1751,69 +1752,163 @@ export default function AuthPage() {
               className="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 border border-primary-500/40 shadow-2xl space-y-5"
               style={{ background: '#1A1330' }}
             >
-              <div className="text-center space-y-1.5">
-                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-700/30 text-primary-300 border border-primary-500/35">
-                  Create LocalFix Account
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black text-white">
-                  Choose How You Want to Register
-                </h2>
-                <p className="text-xs text-gray-400">
-                  Select whether you are registering as a Client hiring services or as an Artisan offering your trade.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountType('customer')
-                    setGoogleRole('customer')
-                    setHasChosenRegisterRole(true)
-                    setShowRoleChooserModal(false)
-                  }}
-                  className="p-5 rounded-2xl border border-white/15 hover:border-primary-400 bg-white/5 hover:bg-primary-700/25 text-left transition-all cursor-pointer group space-y-2.5"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-primary-700/30 border border-primary-500/40 flex items-center justify-center text-primary-300 group-hover:scale-105 transition-transform">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-black text-white">Register as Client</div>
-                    <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
-                      Find &amp; hire vetted artisans nearby, track live GPS arrival, and pay safely with Escrow.
+              {roleModalStep === 'choose' ? (
+                <>
+                  <div className="text-center space-y-1.5">
+                    <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-700/30 text-primary-300 border border-primary-500/35">
+                      Create LocalFix Account
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black text-white">
+                      Choose How You Want to Register
+                    </h2>
+                    <p className="text-xs text-gray-400">
+                      Select whether you are registering as a Client hiring services or as an Artisan offering your trade.
                     </p>
                   </div>
-                  <div className="text-xs font-bold text-primary-300 flex items-center gap-1 pt-1">
-                    <span>Continue as Client</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountType('worker')
-                    setGoogleRole('worker')
-                    setHasChosenRegisterRole(true)
-                    setShowRoleChooserModal(false)
-                  }}
-                  className="p-5 rounded-2xl border border-primary-500/40 hover:border-emerald-400 bg-primary-700/15 hover:bg-emerald-600/20 text-left transition-all cursor-pointer group space-y-2.5"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform">
-                    <Briefcase className="w-5 h-5" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountType('customer')
+                        setGoogleRole('customer')
+                        setHasChosenRegisterRole(true)
+                        setShowRoleChooserModal(false)
+                      }}
+                      className="p-5 rounded-2xl border border-white/15 hover:border-primary-400 bg-white/5 hover:bg-primary-700/25 text-left transition-all cursor-pointer group space-y-2.5"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-primary-700/30 border border-primary-500/40 flex items-center justify-center text-primary-300 group-hover:scale-105 transition-transform">
+                        <User className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black text-white">Register as Client</div>
+                        <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                          Find &amp; hire vetted artisans nearby, track live GPS arrival, and pay safely with Escrow.
+                        </p>
+                      </div>
+                      <div className="text-xs font-bold text-primary-300 flex items-center gap-1 pt-1">
+                        <span>Continue as Client</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountType('worker')
+                        setGoogleRole('worker')
+                        setRoleModalStep('artisan-role')
+                      }}
+                      className="p-5 rounded-2xl border border-primary-500/40 hover:border-emerald-400 bg-primary-700/15 hover:bg-emerald-600/20 text-left transition-all cursor-pointer group space-y-2.5"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform">
+                        <Briefcase className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black text-white">Register as Artisan</div>
+                        <p className="text-[11px] text-gray-300 mt-1 leading-relaxed">
+                          Enter your own profession worldwide, get hired by clients, and receive guaranteed payouts.
+                        </p>
+                      </div>
+                      <div className="text-xs font-bold text-emerald-300 flex items-center gap-1 pt-1">
+                        <span>Continue as Artisan</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </button>
                   </div>
-                  <div>
-                    <div className="text-sm font-black text-white">Register as Artisan</div>
-                    <p className="text-[11px] text-gray-300 mt-1 leading-relaxed">
-                      Enter your own profession worldwide, get hired by clients, and receive guaranteed payouts.
+                </>
+              ) : (
+                <div className="space-y-4">
+                  <div className="text-center space-y-1">
+                    <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
+                      Step 2 of 2 · Artisan Role
+                    </span>
+                    <h2 className="text-xl font-black text-white">
+                      What Is Your Artisan Role / Profession?
+                    </h2>
+                    <p className="text-xs text-gray-400">
+                      Type any trade or service you offer worldwide, or tap a common role below.
                     </p>
                   </div>
-                  <div className="text-xs font-bold text-emerald-300 flex items-center gap-1 pt-1">
-                    <span>Continue as Artisan</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-200 mb-1.5">
+                        Your Profession / Role *
+                      </label>
+                      <input
+                        type="text"
+                        autoFocus
+                        value={profession}
+                        onChange={(e) => setProfession(e.target.value)}
+                        placeholder="e.g. Electrician, Plumber, AC Technician, Barber, Mechanic..."
+                        className="w-full px-4 py-3 rounded-xl bg-dark-bg border border-primary-500/45 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-sm font-semibold"
+                      />
+                    </div>
+
+                    {/* Quick tap suggestions */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {['Electrician', 'Plumber', 'AC & Fridge Tech', 'Auto Mechanic', 'Carpenter', 'Solar & Inverter Tech', 'Painter', 'Welder', 'Generator Mechanic', 'Cleaner'].map((roleName) => (
+                        <button
+                          key={roleName}
+                          type="button"
+                          onClick={() => setProfession(roleName)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                            profession.toLowerCase() === roleName.toLowerCase()
+                              ? 'bg-primary-700 text-white border-primary-400'
+                              : 'bg-white/5 text-gray-300 border-white/15 hover:border-primary-400 hover:text-white'
+                          }`}
+                        >
+                          {roleName}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-gray-200 mb-1.5">
+                        Your Callout Amount ({currency || 'USD'})
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="any"
+                        value={calloutRate || ''}
+                        onChange={(e) => setCalloutRate(Number(e.target.value))}
+                        placeholder="Enter your callout amount"
+                        className="w-full px-4 py-2.5 rounded-xl bg-dark-bg border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-sm"
+                      />
+                    </div>
                   </div>
-                </button>
-              </div>
+
+                  <div className="flex items-center gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setRoleModalStep('choose')}
+                      className="px-4 py-3 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/15 text-gray-300 cursor-pointer transition-all"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!profession.trim()) {
+                          toast.error('Please enter your artisan profession / role to continue.')
+                          return
+                        }
+                        setAccountType('worker')
+                        setGoogleRole('worker')
+                        setHasChosenRegisterRole(true)
+                        setShowRoleChooserModal(false)
+                      }}
+                      className="on-brand flex-1 py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 transition-all shadow-glow"
+                      style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    >
+                      <span>Continue as {profession.trim() || 'Artisan'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
         )}
