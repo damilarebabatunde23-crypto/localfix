@@ -126,7 +126,7 @@ const DEMO_USERS = {
 export default function AuthPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { setUser, setAccessToken } = useAppStore()
+  const { setUser, setAccessToken, currency } = useAppStore()
 
   // Determine initial mode from URL
   const initialMode: AuthMode = location.pathname === '/register' ? 'register' : 'login'
@@ -496,6 +496,8 @@ export default function AuthPage() {
         ...data,
         role: data.role || googleRole || accountType || 'customer',
         profession: profession.trim() || undefined,
+        callout_rate: (data.role || googleRole || accountType) === 'worker' && Number(calloutRate) > 0 ? Number(calloutRate) : undefined,
+        currency: currency || undefined,
         location_name: gps.locationName || locationName || 'Ikeja, Lagos',
         latitude: gps.userLocation?.lat,
         longitude: gps.userLocation?.lng,
@@ -1055,10 +1057,46 @@ export default function AuthPage() {
                           Instant email verification & zero passwords. Choose your role and join LocalFix in 5 seconds.
                         </p>
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
+                        {accountType === 'worker' && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <div>
+                              <label className="block text-[10px] font-bold text-primary-200 mb-1">
+                                Your Profession / Trade *
+                              </label>
+                              <input
+                                type="text"
+                                value={profession}
+                                onChange={(e) => setProfession(e.target.value)}
+                                placeholder="e.g. Electrician, Plumber, Barber, Mechanic..."
+                                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold text-primary-200 mb-1">
+                                Your Callout Amount ({currency || 'USD'})
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                step="any"
+                                value={calloutRate || ''}
+                                onChange={(e) => setCalloutRate(Number(e.target.value))}
+                                placeholder="Enter callout amount"
+                                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
+                              />
+                            </div>
+                          </div>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handleRealGoogleSignIn(accountType)}
+                          onClick={() => {
+                            if (accountType === 'worker' && !profession.trim()) {
+                              toast.error('Please enter your profession / trade first before signing up as an Artisan.')
+                              return
+                            }
+                            handleRealGoogleSignIn(accountType)
+                          }}
                           disabled={googleLoading}
                           className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/15 border border-white/20 flex items-center justify-center gap-2.5 transition-all shadow-glow cursor-pointer disabled:opacity-60"
                         >
@@ -1249,18 +1287,18 @@ export default function AuthPage() {
                             </div>
 
                             <div>
-                              <label className="block text-[10px] font-bold text-gray-300 mb-1">Callout Rate (₦)</label>
-                              <div className="relative">
-                                <span className="text-xs text-primary-400 font-bold absolute left-3 top-2.5">₦</span>
-                                <input
-                                  type="number"
-                                  step="500"
-                                  value={calloutRate}
-                                  onChange={(e) => setCalloutRate(Number(e.target.value))}
-                                  placeholder="10000"
-                                  className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                                />
-                              </div>
+                              <label className="block text-[10px] font-bold text-gray-300 mb-1">
+                                Callout Amount ({currency || 'USD'}) *
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                step="any"
+                                value={calloutRate || ''}
+                                onChange={(e) => setCalloutRate(Number(e.target.value))}
+                                placeholder="Enter your own callout amount"
+                                className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
+                              />
                             </div>
                           </div>
 

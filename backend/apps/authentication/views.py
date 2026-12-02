@@ -324,6 +324,9 @@ class GoogleAuthView(APIView):
                 try:
                     from apps.services.models import WorkerProfile
                     custom_profession = (request.data.get('profession') or '').strip()
+                    raw_rate = request.data.get('callout_rate')
+                    resolved_rate = float(raw_rate) if raw_rate and float(raw_rate) > 0 else 10000.00
+                    resolved_curr = (request.data.get('currency') or 'USD').strip().upper()[:10]
                     WorkerProfile.objects.get_or_create(
                         user=user,
                         defaults={
@@ -333,7 +336,8 @@ class GoogleAuthView(APIView):
                             'service_area': location_name or 'Global',
                             'latitude': user.latitude if user.latitude is not None else 6.6018,
                             'longitude': user.longitude if user.longitude is not None else 3.3515,
-                            'callout_rate': 15000.00,
+                            'callout_rate': resolved_rate,
+                            'currency': resolved_curr,
                             'phone_number': user.phone or '',
                             'whatsapp_number': user.phone or '',
                             'years_experience': 3,

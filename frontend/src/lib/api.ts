@@ -148,6 +148,8 @@ export const authApi = {
     avatar_url?: string
     role?: string
     profession?: string
+    callout_rate?: number
+    currency?: string
     location_name?: string
     latitude?: number
     longitude?: number
