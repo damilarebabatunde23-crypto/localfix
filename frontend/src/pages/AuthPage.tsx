@@ -192,6 +192,12 @@ export default function AuthPage() {
   const [profession, setProfession] = useState('')
   const [yearsExperience, setYearsExperience] = useState(3)
   const [calloutRate, setCalloutRate] = useState(10000)
+  const professionRef = useRef(profession)
+  const calloutRateRef = useRef(calloutRate)
+  const accountTypeRef = useRef(accountType)
+  useEffect(() => { professionRef.current = profession }, [profession])
+  useEffect(() => { calloutRateRef.current = calloutRate }, [calloutRate])
+  useEffect(() => { accountTypeRef.current = accountType }, [accountType])
   const [serviceArea, setServiceArea] = useState('Ikeja & Greater Lagos')
   const [specialisms, setSpecialisms] = useState('Emergency Repairs, Quality Workmanship, Safe Installations')
   const [artisanBio, setArtisanBio] = useState('')
@@ -493,11 +499,14 @@ export default function AuthPage() {
     const t = toast.loading('Connecting directly with Google account...')
     try {
       const gps = useAppStore.getState()
+      const resolvedRole = data.role || googleRole || accountTypeRef.current || accountType || 'customer'
+      const resolvedProfession = (professionRef.current || profession || '').trim()
+      const resolvedCallout = Number(calloutRateRef.current || calloutRate) || 0
       const res = await authApi.googleAuth({
         ...data,
-        role: data.role || googleRole || accountType || 'customer',
-        profession: profession.trim() || undefined,
-        callout_rate: (data.role || googleRole || accountType) === 'worker' && Number(calloutRate) > 0 ? Number(calloutRate) : undefined,
+        role: resolvedRole,
+        profession: resolvedProfession || undefined,
+        callout_rate: resolvedRole === 'worker' && resolvedCallout > 0 ? resolvedCallout : undefined,
         currency: currency || undefined,
         location_name: gps.locationName || locationName || 'Ikeja, Lagos',
         latitude: gps.userLocation?.lat,

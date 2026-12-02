@@ -386,12 +386,15 @@ class GoogleAuthView(APIView):
                 user.role = 'worker'
             user.save()
 
-            # If user has worker role, make sure their WorkerProfile exists
-            if user.role == 'worker' and not hasattr(user, 'worker_profile'):
+            # If user has worker role, make sure their WorkerProfile exists AND saves the profession entered at registration
+            if user.role == 'worker':
                 try:
                     from apps.services.models import WorkerProfile
                     custom_profession = (request.data.get('profession') or '').strip()
-                    WorkerProfile.objects.get_or_create(
+                    raw_rate = request.data.get('callout_rate')
+                    resolved_rate = float(raw_rate) if raw_rate and float(raw_rate) > 0 else 10000.00
+                    resolved_curr = (request.data.get('currency') or 'USD').strip().upper()[:10]
+                    wp, created = WorkerProfile.objects.get_or_create(
                         user=user,
                         defaults={
                             'profession': custom_profession or 'Independent Artisan',
@@ -400,7 +403,8 @@ class GoogleAuthView(APIView):
                             'service_area': location_name or 'Global',
                             'latitude': user.latitude if user.latitude is not None else 6.6018,
                             'longitude': user.longitude if user.longitude is not None else 3.3515,
-                            'callout_rate': 15000.00,
+                            'callout_rate': resolved_rate,
+                            'currency': resolved_curr,
                             'phone_number': user.phone or '',
                             'whatsapp_number': user.phone or '',
                             'years_experience': 3,
@@ -410,6 +414,19 @@ class GoogleAuthView(APIView):
                             'is_online': True,
                         }
                     )
+                    if not created:
+                        wp_changed = False
+                        if custom_profession and wp.profession != custom_profession:
+                            wp.profession = custom_profession
+                            wp_changed = True
+                        if raw_rate and float(raw_rate) > 0:
+                            wp.callout_rate = float(raw_rate)
+                            wp_changed = True
+                        if request.data.get('currency'):
+                            wp.currency = resolved_curr
+                            wp_changed = True
+                        if wp_changed:
+                            wp.save()
                 except Exception as e:
                     print(f"Error ensuring WorkerProfile for Google worker: {e}")
 
