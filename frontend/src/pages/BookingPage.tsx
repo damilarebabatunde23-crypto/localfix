@@ -195,14 +195,13 @@ export default function BookingPage() {
     }
   }, [workerId, bookingCode])
 
-  // Pricing calculations — driven by user's own inputted / negotiated callout offer
+  // Pricing calculations — ONLY the Callout Amount (plus Materials only if added in negotiation)
   const parsedOffer = parseFloat(customOfferAmount)
   const baseCallout = Number.isFinite(parsedOffer) && parsedOffer > 0
     ? parsedOffer
     : (worker ? (worker.calloutRate || 0) : 0)
-  const urgencyFee = urgency === 'urgent' ? (selectedCurrency === 'NGN' ? 5000 : 20) : 0
-  const platformFee = Math.round((baseCallout + urgencyFee) * 0.01)
-  const totalAmount = baseCallout + urgencyFee
+  const platformFee = Math.round(baseCallout * 0.01)
+  const totalAmount = baseCallout
 
   const handleDevicePhotosSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -1667,7 +1666,7 @@ export default function BookingPage() {
                     <AlertCircle className="w-3.5 h-3.5" /> Urgent / Same Day
                   </div>
                   <div className="text-xs text-gray-400 mt-0.5">
-                    +{formatCurrency(selectedCurrency === 'NGN' ? 5000 : 20, selectedCurrency)} priority dispatch
+                    No extra fee — priority same-day arrival
                   </div>
                 </button>
               </div>
@@ -1765,21 +1764,19 @@ export default function BookingPage() {
 
             <div className="space-y-2 text-sm text-gray-300">
               <div className="flex justify-between">
-                <span>Base Callout & Diagnostic Fee</span>
+                <span>Callout Amount (Only Fee)</span>
                 <span className="font-semibold text-white">{formatCurrency(baseCallout, selectedCurrency)}</span>
               </div>
-              {urgency === 'urgent' && (
-                <div className="flex justify-between text-amber-300">
-                  <span>Priority Dispatch Fee</span>
-                  <span>+{formatCurrency(urgencyFee, selectedCurrency)}</span>
-                </div>
-              )}
               <div className="flex justify-between text-xs text-gray-400">
-                <span className="flex items-center gap-1">LocalFix Platform Fee (1% — only if job completes; 0% if cancelled)</span>
+                <span>Materials / Items for Fix</span>
+                <span>None yet (add only if needed)</span>
+              </div>
+              <div className="flex justify-between text-xs text-gray-400">
+                <span className="flex items-center gap-1">LocalFix Fee (1% deducted only if job completes; 0% if cancelled)</span>
                 <span>{formatCurrency(platformFee, selectedCurrency)}</span>
               </div>
               <div className="border-t border-white/10 pt-3 flex justify-between items-center text-base font-bold text-white">
-                <span>Total Estimated Cost</span>
+                <span>Total Amount</span>
                 <span className="text-xl text-primary-300">{formatCurrency(totalAmount, selectedCurrency)}</span>
               </div>
             </div>

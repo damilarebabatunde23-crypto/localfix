@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   CheckCircle,
@@ -21,7 +21,7 @@ import {
   Check,
 } from 'lucide-react'
 import { MOCK_WORKERS, formatCurrency } from '@/lib/utils'
-import { escrowApi } from '@/lib/api'
+import { escrowApi, bookingsApi } from '@/lib/api'
 import { useAppStore } from '@/stores/useAppStore'
 import toast from 'react-hot-toast'
 
@@ -39,8 +39,26 @@ const FALLBACK_ESCROW_WORKER = {
 
 export default function EscrowFundPage() {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const bookingRef = searchParams.get('booking') || ''
   const navigate = useNavigate()
   const [worker, setWorker] = useState<any>(() => MOCK_WORKERS.find((w) => w.id === id) ?? FALLBACK_ESCROW_WORKER)
+  const [bookingData, setBookingData] = useState<any>(null)
+
+  useEffect(() => {
+    if (bookingRef) {
+      bookingsApi.getBookingDetail(bookingRef).then((bk) => {
+        if (bk) {
+          setBookingData(bk)
+          if (bk.worker_details) {
+            import('@/lib/utils').then(({ normalizeWorker }) => {
+              setWorker(normalizeWorker(bk.worker_details))
+            })
+          }
+        }
+      }).catch(() => {})
+    }
+  }, [bookingRef])
 
   useEffect(() => {
     if (!id) return
@@ -56,7 +74,15 @@ export default function EscrowFundPage() {
   }, [id])
 
   const { currency } = useAppStore()
-  const activeCurrency = currency || 'USD'
+  const activeCurrency = bookingData?.currency || currency || 'USD'
+  const calloutAmount = bookingData
+    ? Number(bookingData.negotiation_labor_amount || bookingData.agreed_amount || 0)
+    : Number(worker?.calloutRate || 0)
+  const materialsAmount = bookingData ? Number(bookingData.negotiation_materials_amount || 0) : 0
+  const materialsDetails = bookingData?.negotiation_materials_details || ''
+  const totalEscrowAmount = calloutAmount + materialsAmount
+  const platformFeeAmount = Math.round(totalEscrowAmount * 0.01)
+  const netArtisanAmount = Math.max(0, totalEscrowAmount - platformFeeAmount)
   const isAfricaCurrency = ['NGN', 'GHS', 'KES', 'ZAR', 'XOF', 'XAF'].includes(activeCurrency.toUpperCase())
   const [selectedGateway, setSelectedGateway] = useState<'stripe' | 'paystack' | 'flutterwave'>(
     isAfricaCurrency ? 'paystack' : 'stripe'
@@ -84,9 +110,9 @@ export default function EscrowFundPage() {
       // 1. Initialize Worldwide Checkout (Stripe for Europe/US/Global, Paystack/Flutterwave for Africa)
       const checkout = await escrowApi
         .initWorldwideCheckout({
-          amount: 53483.0,
+          amount: totalEscrowAmount,
           currency: activeCurrency,
-          description: `Escrow Vault: ${worker.displayName || 'Verified Artisan'}`,
+          description: `Escrow Vault: ${worker.displayName || 'LocalFix Artisan'}${bookingRef ? ` (#${bookingRef})` : ''}`,
           gateway: selectedGateway,
         })
         .catch(() => null)
@@ -100,15 +126,16 @@ export default function EscrowFundPage() {
       // 2. Lock Escrow Vault directly when in sandbox mode
       const res = await escrowApi.fundVault({
         worker_id: worker.id,
-        total_amount: 53483.00,
-        service_description: '5kVA Inverter Relay & Diagnostic Overhaul',
+        total_amount: totalEscrowAmount,
+        booking_code: bookingRef || undefined,
+        service_description: bookingData?.service_type || `Callout for ${worker.profession || 'Artisan'}`,
         payment_channel: `${selectedGateway}_${paymentChannel}`,
       })
-      toast.success(`${formatCurrency(53483.0, activeCurrency)} locked in Escrow Trust Vault (${selectedGateway.toUpperCase()})!`)
-      navigate(`/escrow/settlement/${res.vault_reference || res.booking_code || 'LX-7829-INV'}`)
+      toast.success(`${formatCurrency(totalEscrowAmount, activeCurrency)} locked in Escrow Trust Vault (${selectedGateway.toUpperCase()})!`)
+      navigate(`/escrow/settlement/${res.vault_reference || res.booking_code || bookingRef}`)
     } catch {
-      toast.success(`${formatCurrency(53483.0, activeCurrency)} locked in Escrow Trust Vault!`)
-      navigate('/escrow/settlement/LX-7829-INV')
+      toast.success(`${formatCurrency(totalEscrowAmount, activeCurrency)} locked in Escrow Trust Vault!`)
+      navigate(`/escrow/settlement/${bookingRef || 'LX-ESCROW'}`)
     } finally {
       setIsAuthorizing(false)
     }
@@ -592,54 +619,40 @@ export default function EscrowFundPage() {
               <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
                 <div>
                   <span className="text-[10px] text-gray-400 uppercase tracking-wider block">BOOKING REF</span>
-                  <span className="text-xs font-mono font-bold text-white">#LX-7829-INV</span>
+                  <span className="text-xs font-mono font-bold text-white">#{bookingRef || 'NEW-BOOKING'}</span>
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                   • Awaiting Payment
                 </span>
               </div>
 
-              <h3 className="text-base font-bold text-white mb-4">Order & Escrow Summary</h3>
+              <h3 className="text-base font-bold text-white mb-4">Order &amp; Escrow Summary</h3>
 
               <div className="space-y-3 text-xs text-gray-300 pb-4 border-b border-white/10">
                 <div className="flex justify-between">
                   <span className="flex items-center gap-1 text-gray-400">
-                    Diagnostic & Callout Fee <HelpCircle className="w-3 h-3" />
+                    Callout Amount <HelpCircle className="w-3 h-3" />
                   </span>
-                  <span className="font-semibold text-white">₦12,000.00</span>
+                  <span className="font-semibold text-white">{formatCurrency(calloutAmount, activeCurrency)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="flex items-center gap-1 text-gray-400">
-                    Labor & Overhaul (Est. 2.5 hrs) <HelpCircle className="w-3 h-3" />
-                  </span>
-                  <span className="font-semibold text-white">₦25,000.00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="flex items-center gap-1 text-gray-400">
-                    100A Pure Copper Contact Relay <HelpCircle className="w-3 h-3" />
-                  </span>
-                  <span className="font-semibold text-white">₦18,500.00</span>
-                </div>
-                <div className="flex justify-between text-gray-400 pt-2 border-t border-white/5">
-                  <span>Subtotal (Worker Agreed Rate)</span>
-                  <span className="font-semibold text-white">₦55,500.00</span>
-                </div>
-                <div className="flex justify-between">
+                {materialsAmount > 0 && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="flex items-center gap-1 text-gray-400">
+                        Materials / Items for Fix
+                      </span>
+                      <span className="font-semibold text-white">{formatCurrency(materialsAmount, activeCurrency)}</span>
+                    </div>
+                    {materialsDetails && (
+                      <p className="text-[11px] text-primary-300">{materialsDetails}</p>
+                    )}
+                  </div>
+                )}
+                <div className="flex justify-between pt-2 border-t border-white/5">
                   <span className="flex items-center gap-1 text-primary-300">
-                    Platform Escrow Fee (1% on completed jobs only)
-                    <span className="text-[9px] px-1 py-0.2 rounded bg-primary-700/40 text-primary-300">INSURED</span>
+                    LocalFix Fee (1% on completed jobs only)
                   </span>
-                  <span className="font-semibold text-white">1% (0% if cancelled)</span>
-                </div>
-                <div className="flex justify-between text-gray-400">
-                  <span>Statutory VAT (7.5% on fee)</span>
-                  <span>₦104.06</span>
-                </div>
-                <div className="flex justify-between text-emerald-400 font-semibold">
-                  <span className="flex items-center gap-1">
-                    Promo (-LOCALFIXIKEJA)
-                  </span>
-                  <span>-₦5,000.00</span>
+                  <span className="font-semibold text-white">0% if cancelled</span>
                 </div>
               </div>
 
@@ -647,22 +660,24 @@ export default function EscrowFundPage() {
               <div className="py-4">
                 <div className="flex justify-between items-baseline mb-1">
                   <span className="text-xs text-gray-400">Total Held in Escrow</span>
-                  <span className="text-[10px] text-gray-400">Tax incl.</span>
+                  <span className="text-[10px] text-emerald-400 font-semibold">No extra charges</span>
                 </div>
-                <div className="text-3xl font-black text-white tracking-tight">₦51,992</div>
+                <div className="text-3xl font-black text-white tracking-tight">
+                  {formatCurrency(totalEscrowAmount, activeCurrency)}
+                </div>
                 <div className="text-[11px] text-gray-400 mt-1">
-                  Artisan Payout upon completion (99%, after 1% platform fee — 0% fee if cancelled)
+                  Artisan receives <strong className="text-primary-300">{formatCurrency(netArtisanAmount, activeCurrency)}</strong> (99%) upon completion — 1% LocalFix fee only if job goes through.
                 </div>
               </div>
 
-              {/* 1% Cancellation / 99% Refund Notice */}
+              {/* 0% Cancellation / 100% Refund Notice */}
               <div className="p-3 rounded-xl bg-primary-900/30 border border-primary-500/20 text-[11px] text-gray-300 mb-4 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-primary-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  Fair Cancellation & Service Guarantee
+                  100% Refund if Cancelled (0% Fee)
                 </div>
                 <p className="text-gray-400 text-[10px] leading-relaxed">
-                  If the artisan is no longer available or fails to attend, only a <strong>1% processing fee</strong> is deducted; the remaining <strong>99%</strong> is automatically returned to your bank account or wallet within 5 minutes.
+                  If this job is cancelled, LocalFix takes <strong>0%</strong> and refunds <strong>100%</strong> of your payment back to you.
                 </p>
               </div>
 
