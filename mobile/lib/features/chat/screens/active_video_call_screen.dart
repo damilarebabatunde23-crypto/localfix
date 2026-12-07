@@ -128,12 +128,12 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
         return;
       }
 
-      // 2. Configure Android native voice communication audio mode BEFORE opening mic
+      // 2. Configure Android native voice communication audio mode BEFORE opening mic (enables hardware AEC!)
       try {
         await Helper.setAndroidAudioConfiguration(
           AndroidAudioConfiguration(
             androidAudioMode: AndroidAudioMode.inCommunication,
-            androidAudioFocusMode: AndroidAudioFocusMode.gain,
+            androidAudioFocusMode: AndroidAudioFocusMode.gainTransient,
             androidAudioStreamType: AndroidAudioStreamType.voiceCall,
             androidAudioAttributesUsageType: AndroidAudioAttributesUsageType.voiceCommunication,
             androidAudioAttributesContentType: AndroidAudioAttributesContentType.speech,
@@ -145,12 +145,21 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
       await _localRenderer.initialize();
       await _remoteRenderer.initialize();
 
-      // 4. Open REAL local microphone (+ front camera if video call)
+      // 4. Open REAL local microphone (+ front camera if video call) with full Android AEC3 + noise suppression
       final mediaConstraints = <String, dynamic>{
         'audio': {
           'echoCancellation': true,
           'noiseSuppression': true,
           'autoGainControl': true,
+          'googEchoCancellation': true,
+          'googEchoCancellation2': true,
+          'googDAEchoCancellation': true,
+          'googNoiseSuppression': true,
+          'googNoiseSuppression2': true,
+          'googAutoGainControl': true,
+          'googAutoGainControl2': true,
+          'googHighpassFilter': true,
+          'googTypingNoiseDetection': true,
         },
         'video': widget.isVideo
             ? {
@@ -189,16 +198,21 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
           final remoteStream = event.streams.first;
           for (final a in remoteStream.getAudioTracks()) {
             a.enabled = true;
+            try {
+              await Helper.setVolume(0.72, a);
+            } catch (_) {}
           }
           _remoteRenderer.srcObject = remoteStream;
         } else {
           final fallbackStream = _remoteRenderer.srcObject ?? await createLocalMediaStream('remote_media');
           await fallbackStream.addTrack(event.track);
+          if (event.track.kind == 'audio') {
+            try {
+              await Helper.setVolume(0.72, event.track);
+            } catch (_) {}
+          }
           _remoteRenderer.srcObject = fallbackStream;
         }
-        try {
-          await Helper.setSpeakerphoneOn(_isSpeakerOn);
-        } catch (_) {}
         if (mounted) {
           setState(() {
             _remoteStreamReady = true;
@@ -211,9 +225,6 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
         if (!mounted) return;
         if (state == RTCIceConnectionState.RTCIceConnectionStateConnected ||
             state == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
-          try {
-            await Helper.setSpeakerphoneOn(_isSpeakerOn);
-          } catch (_) {}
           if (mounted) setState(() => _markConnected());
         } else if (state == RTCIceConnectionState.RTCIceConnectionStateChecking) {
           setState(() => _callStatusText = 'Connecting audio...');
@@ -225,9 +236,6 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
       _peerConnection!.onConnectionState = (RTCPeerConnectionState state) async {
         if (!mounted) return;
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-          try {
-            await Helper.setSpeakerphoneOn(_isSpeakerOn);
-          } catch (_) {}
           if (mounted) setState(() => _markConnected());
         } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
             state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {

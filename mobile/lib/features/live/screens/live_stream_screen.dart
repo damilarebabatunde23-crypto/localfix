@@ -305,9 +305,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
   Future<void> _startViewerWebRtc(int streamId) async {
     try {
       await _remoteRenderer.initialize();
-      try {
-        await Helper.setSpeakerphoneOn(true);
-      } catch (_) {}
+      await _configureAntiEchoAudio(speakerOn: true);
 
       final viewerId = 'v_${DateTime.now().millisecondsSinceEpoch}_${_rng.nextInt(9999)}';
       _viewerPeerId = viewerId;
@@ -689,13 +687,46 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     super.dispose();
   }
 
+  static const Map<String, dynamic> _aecAudioConstraints = {
+    'echoCancellation': true,
+    'noiseSuppression': true,
+    'autoGainControl': true,
+    'googEchoCancellation': true,
+    'googEchoCancellation2': true,
+    'googDAEchoCancellation': true,
+    'googNoiseSuppression': true,
+    'googNoiseSuppression2': true,
+    'googAutoGainControl': true,
+    'googAutoGainControl2': true,
+    'googHighpassFilter': true,
+    'googTypingNoiseDetection': true,
+  };
+
+  Future<void> _configureAntiEchoAudio({bool speakerOn = true}) async {
+    try {
+      await Helper.setAndroidAudioConfiguration(
+        AndroidAudioConfiguration(
+          androidAudioMode: AndroidAudioMode.inCommunication,
+          androidAudioFocusMode: AndroidAudioFocusMode.gainTransient,
+          androidAudioStreamType: AndroidAudioStreamType.voiceCall,
+          androidAudioAttributesUsageType: AndroidAudioAttributesUsageType.voiceCommunication,
+          androidAudioAttributesContentType: AndroidAudioAttributesContentType.speech,
+        ),
+      );
+      await Helper.setSpeakerphoneOn(speakerOn);
+    } catch (_) {}
+  }
+
   Future<void> _startCohostCamera() async {
     _cohostCameraStarted = true;
     try {
       await [Permission.camera, Permission.microphone].request();
+      await _configureAntiEchoAudio(speakerOn: true);
       final stream = await navigator.mediaDevices.getUserMedia({
-        'audio': true,
-        'video': {'facingMode': 'user', 'width': {'ideal': 480}, 'height': {'ideal': 640}},
+        'audio': _aecAudioConstraints,
+        'video': _roomMode == 'voice_stage'
+            ? false
+            : {'facingMode': 'user', 'width': {'ideal': 480}, 'height': {'ideal': 640}},
       });
       _cohostCameraStream = stream;
       _localRenderer.srcObject = stream;
@@ -1234,16 +1265,18 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     try {
       if (_roomMode == 'voice_stage') {
         await [Permission.microphone].request();
+        await _configureAntiEchoAudio(speakerOn: true);
         final stream = await navigator.mediaDevices.getUserMedia({
-          'audio': true,
+          'audio': _aecAudioConstraints,
           'video': false,
         });
         _localStream = stream;
         _camOff = true;
       } else {
         await [Permission.camera, Permission.microphone].request();
+        await _configureAntiEchoAudio(speakerOn: true);
         final stream = await navigator.mediaDevices.getUserMedia({
-          'audio': true,
+          'audio': _aecAudioConstraints,
           'video': {
             'facingMode': 'user',
             'width': {'ideal': 720},
