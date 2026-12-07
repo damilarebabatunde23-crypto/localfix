@@ -252,16 +252,16 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               ),
             ),
 
-          // 2. EXECUTIVE DARK PURPLE / OBSIDIAN CINEMATIC SCRIM
+          // 2. EXECUTIVE DARK CHARCOAL & TRADE BLUE CINEMATIC SCRIM
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF0E081F).withValues(alpha: 0.72),
-                  const Color(0xFF160B33).withValues(alpha: 0.62),
-                  const Color(0xFF080510).withValues(alpha: 0.90),
+                  const Color(0xFF0D1420).withValues(alpha: 0.74),
+                  const Color(0xFF132238).withValues(alpha: 0.62),
+                  const Color(0xFF0A0F17).withValues(alpha: 0.90),
                 ],
               ),
             ),
@@ -389,7 +389,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(20),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF140D28).withValues(alpha: 0.80),
+                                    color: const Color(0xFF141B29).withValues(alpha: 0.84),
                                     borderRadius: BorderRadius.circular(24),
                                     border: Border.all(
                                       color: Colors.white.withValues(alpha: 0.16),
@@ -474,7 +474,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                         const Text(
                                           'SELECT YOUR ROLE',
                                           style: TextStyle(
-                                            color: Color(0xFFC4B5FD),
+                                            color: Color(0xFF7DD3FC),
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.7,
@@ -500,7 +500,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                         const Text(
                                           'YOUR PROFESSION *',
                                           style: TextStyle(
-                                            color: Color(0xFFC4B5FD),
+                                            color: Color(0xFF7DD3FC),
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.7,
@@ -513,7 +513,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                           decoration: InputDecoration(
                                             hintText: 'e.g. Plumber, Electrician, Mechanic...',
                                             hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
-                                            prefixIcon: const Icon(Icons.work_outline_rounded, color: Color(0xFFA78BFA), size: 19),
+                                            prefixIcon: const Icon(Icons.work_outline_rounded, color: Color(0xFFF58220), size: 19),
                                             filled: true,
                                             fillColor: Colors.black.withValues(alpha: 0.35),
                                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -527,7 +527,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                             ),
                                             focusedBorder: OutlineInputBorder(
                                               borderRadius: BorderRadius.circular(14),
-                                              borderSide: const BorderSide(color: Color(0xFFA855F7), width: 1.6),
+                                              borderSide: const BorderSide(color: Color(0xFF2196F3), width: 1.6),
                                             ),
                                           ),
                                         ),
@@ -607,7 +607,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                                   width: 20,
                                                   height: 20,
                                                   child: CircularProgressIndicator(
-                                                    color: Color(0xFF5B13EC),
+                                                    color: Color(0xFF1580D8),
                                                     strokeWidth: 2.4,
                                                   ),
                                                 )
@@ -692,13 +692,13 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                 : Colors.black.withValues(alpha: 0.30),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? const Color(0xFFC084FC) : Colors.white12,
+              color: isSelected ? const Color(0xFF38BDF8) : Colors.white12,
               width: isSelected ? 1.6 : 1,
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: isSelected ? const Color(0xFFE9D5FF) : Colors.white60),
+              Icon(icon, size: 20, color: isSelected ? const Color(0xFF7DD3FC) : Colors.white60),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -744,7 +744,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12.5, color: const Color(0xFFC4B5FD)),
+          Icon(icon, size: 12.5, color: const Color(0xFFF58220)),
           const SizedBox(width: 5),
           Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
         ],

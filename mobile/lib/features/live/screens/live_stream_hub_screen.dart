@@ -133,9 +133,9 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
     final liveNowStreams = visibleStreams;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0816),
+      backgroundColor: const Color(0xFF12161F),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF140E24),
+        backgroundColor: const Color(0xFF1B212E),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),

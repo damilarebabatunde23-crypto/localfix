@@ -50,9 +50,9 @@ class _OnboardingSliderScreenState extends State<OnboardingSliderScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static const Color _brandPurple = Color(0xFF5B13EC);
-  static const Color _brandOrange = Color(0xFFF97316);
-  static const Color _softBlob = Color(0xFFF3F4F6);
+  static const Color _brandPurple = Color(0xFF1580D8);
+  static const Color _brandOrange = Color(0xFFF58220);
+  static const Color _softBlob = Color(0xFFEAF2FA);
 
   final List<_OnboardingSlideData> _slides = const [
     _OnboardingSlideData(

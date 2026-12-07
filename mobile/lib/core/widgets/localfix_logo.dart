@@ -70,7 +70,7 @@ class LocalFixLogo extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: isDark ? const Color(0xFFC084FC) : AppColors.primary,
+              color: isDark ? const Color(0xFF38BDF8) : AppColors.primary,
               fontSize: fontSize,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.8,
