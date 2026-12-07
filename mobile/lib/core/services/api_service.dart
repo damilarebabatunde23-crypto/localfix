@@ -28,6 +28,8 @@ class MobileApiService {
   List<Map<String, dynamic>> cachedStories = [];
   List<Map<String, dynamic>> cachedNotifications = [];
   List<Map<String, dynamic>> cachedConversations = [];
+  List<Map<String, dynamic>> cachedLiveStreams = [];
+  List<Map<String, dynamic>> cachedMarketplaceListings = [];
 
   /// Fire-and-forget ping on app startup so Render wakes up immediately in background.
   Future<void> warmUpServer() async {
@@ -211,7 +213,22 @@ class MobileApiService {
 
   Future<bool> deleteFeedPost({required int postId, required String email}) async {
     final res = await _request('DELETE', '/feed/$postId/?email=${Uri.encodeComponent(email)}');
-    return res['success'] == true;
+    if (res['success'] == true) {
+      cachedFeedPosts.removeWhere((p) => (p['id'] as num?)?.toInt() == postId);
+      cachedReels.clear();
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> deleteReel({required int reelId, required String email}) async {
+    final res = await _request('DELETE', '/reels/$reelId/?email=${Uri.encodeComponent(email)}');
+    if (res['success'] == true) {
+      cachedReels.removeWhere((r) => (r['id'] as num?)?.toInt() == reelId);
+      cachedFeedPosts.clear();
+      return true;
+    }
+    return false;
   }
 
   Future<Map<String, dynamic>> createFeedPost({
@@ -219,6 +236,7 @@ class MobileApiService {
     required String authorEmail,
     required String authorAvatar,
     required String badgeTitle,
+    required String profession,
     required String location,
     required String text,
     String imageUrl = '',
@@ -231,6 +249,7 @@ class MobileApiService {
         'author_email': authorEmail,
         'author_avatar': authorAvatar,
         'badge_title': badgeTitle,
+        'profession': profession,
         'location': location,
         'text': text,
         'image_url': imageUrl,
@@ -285,6 +304,7 @@ class MobileApiService {
     required String title,
     required String caption,
     required String category,
+    String profession = '',
     required double priceUsd,
     String thumbnailUrl = '',
     String videoUrl = '',
@@ -296,7 +316,8 @@ class MobileApiService {
         'creator_avatar': creatorAvatar,
         'title': title,
         'caption': caption,
-        'trade_tag': category.toUpperCase(),
+        'trade_tag': (profession.isNotEmpty ? profession : category).toUpperCase(),
+        'profession': profession.isNotEmpty ? profession : category,
         'price_usd': priceUsd,
         'thumbnail_url': thumbnailUrl,
         'video_url': videoUrl,
@@ -569,9 +590,10 @@ class MobileApiService {
 
   // ---- REAL PERSISTENT NOTIFICATIONS ----
 
-  Future<Map<String, dynamic>> fetchNotifications(String email) async {
+  Future<Map<String, dynamic>> fetchNotifications(String email, {bool isForeground = false}) async {
     if (email.isEmpty) return {'unread_count': 0, 'notifications': <Map<String, dynamic>>[]};
-    final res = await _request('GET', '/notifications/?email=${Uri.encodeComponent(email)}');
+    final activeFlag = isForeground ? '&active=1' : '';
+    final res = await _request('GET', '/notifications/?email=${Uri.encodeComponent(email)}$activeFlag');
     if (res['success'] == true && res['notifications'] is List) {
       cachedNotifications = (res['notifications'] as List).whereType<Map<String, dynamic>>().toList();
       return {
@@ -590,6 +612,351 @@ class MobileApiService {
     });
     return (res['unread_count'] as num?)?.toInt() ?? 0;
   }
+
+  // ---- REAL-TIME PRESENCE (ONLINE / OFFLINE + LAST SEEN) ----
+
+  Future<void> updatePresence({
+    required String email,
+    required bool isOnline,
+  }) async {
+    if (email.isEmpty) return;
+    try {
+      await _request('POST', '/presence/', body: {
+        'email': email,
+        'is_online': isOnline,
+      });
+    } catch (_) {}
+  }
+
+  // ---- REAL-TIME LIVE STREAMS (DISCOVERY, HOSTING, VIEWER SYNC) ----
+
+  Future<List<Map<String, dynamic>>> fetchLiveStreams({String? viewerEmail}) async {
+    final query = (viewerEmail != null && viewerEmail.isNotEmpty)
+        ? '?viewerEmail=${Uri.encodeComponent(viewerEmail)}'
+        : '';
+    final res = await _request('GET', '/live/$query');
+    if (res['success'] == true && res['streams'] is List) {
+      cachedLiveStreams = (res['streams'] as List).whereType<Map<String, dynamic>>().toList();
+      return cachedLiveStreams;
+    }
+    return cachedLiveStreams;
+  }
+
+  Future<Map<String, dynamic>> startLiveStream({
+    required String hostEmail,
+    required String hostName,
+    String hostAvatar = '',
+    String hostRole = 'Member',
+    String hostTrade = 'Verified Member',
+    String hostCity = '',
+    required String title,
+    String fixerGroup = 'All Fixers',
+    String roomMode = 'video', // 'video' | 'multiplayer' | 'voice_stage'
+  }) =>
+      _request('POST', '/live/start/', body: {
+        'host_email': hostEmail,
+        'host_name': hostName,
+        'host_avatar': hostAvatar,
+        'host_role': hostRole,
+        'host_trade': hostTrade,
+        'host_city': hostCity,
+        'title': title,
+        'fixer_group': fixerGroup,
+        'room_mode': roomMode,
+      });
+
+  Future<Map<String, dynamic>?> fetchLiveStreamDetail(int streamId) async {
+    final res = await _request('GET', '/live/$streamId/');
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> heartbeatLiveStream(int streamId) async {
+    final res = await _request('POST', '/live/$streamId/heartbeat/');
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> joinLiveStream(int streamId, {required String viewerName}) async {
+    final res = await _request('POST', '/live/$streamId/join/', body: {
+      'viewer_name': viewerName,
+    });
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<void> leaveLiveStream(int streamId, {String viewerName = '', String viewerEmail = ''}) async {
+    try {
+      await _request('POST', '/live/$streamId/leave/', body: {
+        if (viewerName.isNotEmpty) 'viewer_name': viewerName,
+        if (viewerEmail.isNotEmpty) 'viewer_email': viewerEmail,
+      });
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> inviteOnlineToLive({
+    required int streamId,
+    required String senderEmail,
+    required String senderName,
+    required String targetEmail,
+    required String targetName,
+  }) async {
+    final res = await _request('POST', '/live/$streamId/invite/', body: {
+      'sender_email': senderEmail,
+      'sender_name': senderName,
+      'target_email': targetEmail,
+      'target_name': targetName,
+    });
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> interactLiveStream(
+    int streamId, {
+    required String action, // 'comment' | 'like' | 'gift' | 'share'
+    required String userName,
+    String text = '',
+    int count = 1,
+    String giftName = '',
+    String giftEmoji = '',
+    int coins = 0,
+    String tier = 'standard',
+    String target = 'host',
+  }) async {
+    final res = await _request('POST', '/live/$streamId/interact/', body: {
+      'action': action,
+      'user_name': userName,
+      if (text.isNotEmpty) 'text': text,
+      if (action == 'like') 'count': count,
+      if (action == 'gift') ...{
+        'gift_name': giftName,
+        'gift_emoji': giftEmoji,
+        'coins': coins,
+        'tier': tier,
+        'target': target,
+      },
+    });
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> requestLiveGuest({
+    required int streamId,
+    required String email,
+    required String name,
+    String avatar = '',
+    required String mode, // 'talk' | 'battle'
+  }) async {
+    final res = await _request('POST', '/live/$streamId/guest/request/', body: {
+      'email': email,
+      'name': name,
+      'avatar': avatar,
+      'mode': mode,
+    });
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> respondLiveGuest({
+    required int streamId,
+    required String action, // 'accept' | 'decline' | 'remove' | 'invite' | 'mute' | 'start_battle' | 'set_room_mode'
+    String guestEmail = '',
+    String guestName = '',
+    String guestAvatar = '',
+    String mode = 'talk',
+    bool? muted,
+    String? roomMode,
+  }) async {
+    final res = await _request('POST', '/live/$streamId/guest/respond/', body: {
+      'action': action,
+      if (guestEmail.isNotEmpty) 'guest_email': guestEmail,
+      if (guestName.isNotEmpty) 'guest_name': guestName,
+      if (guestAvatar.isNotEmpty) 'guest_avatar': guestAvatar,
+      'mode': mode,
+      if (muted != null) 'muted': muted,
+      if (roomMode != null && roomMode.isNotEmpty) 'room_mode': roomMode,
+    });
+    if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
+      return res['stream'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> fetchWallet({required String email}) =>
+      _request('GET', '/wallet/?email=${Uri.encodeComponent(email)}');
+
+  Future<Map<String, dynamic>> requestWithdrawal({
+    required String email,
+    required int amountCoins,
+    required String payoutMethod,
+    required String bankName,
+    required String accountNumber,
+    required String accountName,
+  }) =>
+      _request('POST', '/wallet/withdraw/', body: {
+        'email': email,
+        'amount_coins': amountCoins,
+        'payout_method': payoutMethod,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'account_name': accountName,
+      });
+
+  Future<void> endLiveStream(int streamId) async {
+    try {
+      await _request('POST', '/live/$streamId/end/');
+    } catch (_) {}
+  }
+
+  // ---- 1-TO-MANY WEBRTC LIVE VIDEO SIGNALING ----
+
+  Future<Map<String, dynamic>?> sendLiveWebRtcOffer({
+    required int streamId,
+    required String viewerId,
+    required String viewerEmail,
+    required String viewerName,
+    required Map<String, dynamic> offer,
+  }) async {
+    final res = await _request('POST', '/live/$streamId/webrtc/offer/', body: {
+      'viewer_id': viewerId,
+      'viewer_email': viewerEmail,
+      'viewer_name': viewerName,
+      'offer': offer,
+    });
+    if (res['success'] == true && res['peer'] is Map<String, dynamic>) {
+      return res['peer'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchLiveWebRtcPeers(int streamId) async {
+    final res = await _request('GET', '/live/$streamId/webrtc/peers/');
+    if (res['success'] == true && res['peers'] is List) {
+      return (res['peers'] as List).whereType<Map<String, dynamic>>().toList();
+    }
+    return [];
+  }
+
+  Future<void> sendLiveWebRtcAnswer({
+    required int streamId,
+    required String viewerId,
+    required Map<String, dynamic> answer,
+  }) async {
+    try {
+      await _request('POST', '/live/$streamId/webrtc/answer/', body: {
+        'viewer_id': viewerId,
+        'answer': answer,
+      });
+    } catch (_) {}
+  }
+
+  Future<void> sendLiveWebRtcIce({
+    required int streamId,
+    required String viewerId,
+    required String role, // 'host' | 'viewer'
+    required Map<String, dynamic> candidate,
+  }) async {
+    try {
+      await _request('POST', '/live/$streamId/webrtc/ice/', body: {
+        'viewer_id': viewerId,
+        'role': role,
+        'candidate': candidate,
+      });
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> fetchLiveWebRtcPeerDetail(int streamId, String viewerId) async {
+    final res = await _request('GET', '/live/$streamId/webrtc/peer/${Uri.encodeComponent(viewerId)}/');
+    if (res['success'] == true && res['peer'] is Map<String, dynamic>) {
+      return res['peer'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  // ---- REAL MARKETPLACE (BUY, SELL & RENT + VERIFIED SELLER PRIORITY) ----
+
+  Future<List<Map<String, dynamic>>> fetchMarketplaceListings({
+    String? listingType, // 'sale' | 'rent'
+    String? category,
+  }) async {
+    final params = <String>[];
+    if (listingType != null && listingType.isNotEmpty) {
+      params.add('listing_type=${Uri.encodeComponent(listingType)}');
+    }
+    if (category != null && category.isNotEmpty && category != 'All') {
+      params.add('category=${Uri.encodeComponent(category)}');
+    }
+    final query = params.isNotEmpty ? '?${params.join('&')}' : '';
+    final res = await _request('GET', '/marketplace/$query');
+    if (res['success'] == true && res['listings'] is List) {
+      final list = (res['listings'] as List).whereType<Map<String, dynamic>>().toList();
+      if (params.isEmpty) cachedMarketplaceListings = list;
+      return list;
+    }
+    return cachedMarketplaceListings;
+  }
+
+  Future<Map<String, dynamic>> createMarketplaceListing({
+    required String sellerEmail,
+    required String sellerName,
+    String sellerAvatar = '',
+    String sellerRole = 'Member',
+    required String listingType, // 'sale' | 'rent'
+    required String title,
+    String description = '',
+    required String category,
+    required String condition,
+    required double priceUsd,
+    String rentUnit = 'day',
+    double depositUsd = 0,
+    String location = 'Global',
+    String imageUrl = '',
+  }) =>
+      _request('POST', '/marketplace/', body: {
+        'seller_email': sellerEmail,
+        'seller_name': sellerName,
+        'seller_avatar': sellerAvatar,
+        'seller_role': sellerRole,
+        'listing_type': listingType,
+        'title': title,
+        'description': description,
+        'category': category,
+        'condition': condition,
+        'price_usd': priceUsd,
+        'rent_unit': rentUnit,
+        'deposit_usd': depositUsd,
+        'location': location,
+        'image_url': imageUrl,
+      });
+
+  Future<bool> deleteMarketplaceListing({required int listingId, required String email}) async {
+    final res = await _request('DELETE', '/marketplace/$listingId/?email=${Uri.encodeComponent(email)}');
+    return res['success'] == true;
+  }
+
+  Future<Map<String, dynamic>> requestMarketplaceRental({
+    required int listingId,
+    required String renterEmail,
+    required String renterName,
+    required int durationCount,
+  }) =>
+      _request('POST', '/marketplace/$listingId/rent/', body: {
+        'renter_email': renterEmail,
+        'renter_name': renterName,
+        'duration_count': durationCount,
+      });
 
   // ---- REAL 2-WAY WEBRTC AUDIO & VIDEO CALL SIGNALING ----
 

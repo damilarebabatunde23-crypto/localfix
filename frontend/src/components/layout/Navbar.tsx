@@ -200,8 +200,8 @@ export default function Navbar() {
             {/* ── Logo ── */}
             <Link to="/" className="flex items-center gap-2 flex-shrink-0 group mr-1 sm:mr-2">
               <div className={cn(
-                'w-9 h-9 rounded-xl overflow-hidden border flex-shrink-0',
-                isDark ? 'border-primary-500/30 bg-[#1E1636]' : 'border-primary-400/40 bg-white'
+                'w-9 h-9 rounded-xl overflow-hidden border-[1.5px] bg-transparent flex-shrink-0',
+                isDark ? 'border-white/35' : 'border-primary-500/50'
               )}>
                 <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
               </div>

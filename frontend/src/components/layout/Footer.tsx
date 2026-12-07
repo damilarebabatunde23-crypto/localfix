@@ -165,10 +165,10 @@ export default function Footer() {
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
               <div
-                className="w-11 h-11 rounded-2xl overflow-hidden border flex items-center justify-center shadow-lg"
+                className="w-11 h-11 rounded-2xl overflow-hidden border-[1.5px] flex items-center justify-center bg-transparent"
                 style={{
-                  borderColor: isDark ? 'rgba(139,92,246,0.3)' : 'rgba(91,19,236,0.25)',
-                  background: isDark ? '#1E1636' : '#ffffff',
+                  borderColor: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(91,19,236,0.45)',
+                  background: 'transparent',
                 }}
               >
                 <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover" />
