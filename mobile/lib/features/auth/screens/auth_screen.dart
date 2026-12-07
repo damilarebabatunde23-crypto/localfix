@@ -1,12 +1,18 @@
 import 'dart:async';
-import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:video_player/video_player.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
-import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/localfix_logo.dart';
+
+class _FixerBgScene {
+  final String assetPath;
+  final String label;
+  const _FixerBgScene(this.assetPath, this.label);
+}
 
 class AuthScreen extends StatefulWidget {
   final VoidCallback onAuthSuccess;
@@ -22,396 +28,99 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
+class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
   final AppSettings _settings = AppSettings();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: const ['email', 'profile'],
     serverClientId: MobileApiService.googleClientId,
   );
-  bool _isSignUp = true; // Default to real Registration so new users can sign up immediately
-  bool _obscurePassword = true;
-  bool _isSubmitting = false;
+
+  bool _isSignUp = true;
   bool _isGoogleLoading = false;
   String? _errorMessage;
   String _selectedRole = 'Customer';
 
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _professionController = TextEditingController();
-  final TextEditingController _calloutRateController = TextEditingController();
 
-  late final AnimationController _bgMotionController;
-  late final AnimationController _orbController;
-  Timer? _sceneTimer;
-  int _sceneIndex = 0;
-
-  final List<String> _backgroundScenes = const [
-    'assets/images/tech_work.jpg',
-    'assets/images/solar_work.jpg',
-    'assets/images/electrician_work.jpg',
-    'assets/images/welder_work.jpg',
+  // Animated Background Video + Cinematic Multi-Fixer Motion Showcase
+  static const List<_FixerBgScene> _fixerScenes = [
+    _FixerBgScene('assets/images/fixer_kitchen.jpg', 'Appliance & Kitchen Fixer'),
+    _FixerBgScene('assets/images/electrician_work.jpg', 'Electrical & Wiring Pro'),
+    _FixerBgScene('assets/images/plumber_work.jpg', 'Plumbing & Pipe Specialist'),
+    _FixerBgScene('assets/images/solar_work.jpg', 'Solar & Inverter Engineer'),
+    _FixerBgScene('assets/images/welder_work.jpg', 'Metal & Welding Craftsman'),
+    _FixerBgScene('assets/images/tech_work.jpg', 'Electronics & Smart Tech'),
   ];
+
+  static const List<String> _quickTrades = [
+    'Plumber',
+    'Electrician',
+    'Solar Tech',
+    'Mechanic',
+    'Carpenter',
+    'AC Tech',
+  ];
+
+  int _sceneIndex = 0;
+  Timer? _sceneTimer;
+  late final AnimationController _kenBurnsCtrl;
+  VideoPlayerController? _bgVideoCtrl;
+  bool _bgVideoReady = false;
 
   @override
   void initState() {
     super.initState();
-    _bgMotionController = AnimationController(
+    _kenBurnsCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
+      duration: const Duration(seconds: 6),
     )..repeat(reverse: true);
 
-    _orbController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat();
-
-    _sceneTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+    _sceneTimer = Timer.periodic(const Duration(milliseconds: 4500), (_) {
       if (mounted) {
-        setState(() {
-          _sceneIndex = (_sceneIndex + 1) % _backgroundScenes.length;
-        });
+        setState(() => _sceneIndex = (_sceneIndex + 1) % _fixerScenes.length);
       }
     });
+
+    _initBackgroundVideo();
+  }
+
+  Future<void> _initBackgroundVideo() async {
+    try {
+      final ctrl = VideoPlayerController.networkUrl(
+        Uri.parse('https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4'),
+      );
+      _bgVideoCtrl = ctrl;
+      await ctrl.initialize();
+      await ctrl.setLooping(true);
+      await ctrl.setVolume(0.0);
+      await ctrl.play();
+      if (mounted) setState(() => _bgVideoReady = true);
+    } catch (_) {
+      // Seamless fallback to the 60fps bundled multi-fixer cinematic motion reel
+    }
   }
 
   @override
   void dispose() {
     _sceneTimer?.cancel();
-    _bgMotionController.dispose();
-    _orbController.dispose();
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
+    _kenBurnsCtrl.dispose();
+    _bgVideoCtrl?.dispose();
     _professionController.dispose();
-    _calloutRateController.dispose();
     super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim().toLowerCase();
-    final password = _passwordController.text;
-
-    if (_isSignUp && name.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your full name.');
-      return;
-    }
-    final profession = _professionController.text.trim();
-    final calloutRate = double.tryParse(_calloutRateController.text.trim()) ?? 0.0;
-    if (_isSignUp && _selectedRole == 'Artisan' && profession.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your artisan profession / trade.');
-      return;
-    }
-    if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
-      setState(() => _errorMessage = 'Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setState(() => _errorMessage = 'Password must be at least 6 characters.');
-      return;
-    }
-
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
-
-    final res = _isSignUp
-        ? await MobileApiService().register(
-            name: name,
-            email: email,
-            password: password,
-            role: _selectedRole,
-            trade: _selectedRole == 'Artisan' ? profession : null,
-            calloutRate: _selectedRole == 'Artisan' && calloutRate > 0 ? calloutRate : null,
-            currencyCode: _settings.currentCountry.currencyCode,
-            city: _settings.userCity,
-            countryCode: _settings.currentCountry.code,
-          )
-        : await MobileApiService().login(
-            email: email,
-            password: password,
-          );
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    if (res['success'] == true && res['user'] is Map<String, dynamic>) {
-      _settings.applyServerUser(
-        res['user'] as Map<String, dynamic>,
-        token: res['token']?.toString(),
-      );
-      if (_isSignUp && _selectedRole == 'Artisan' && profession.isNotEmpty) {
-        _settings.updateProfile(
-          trade: profession,
-          calloutRate: calloutRate > 0 ? calloutRate : null,
-        );
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isSignUp ? 'Account created! Welcome, ${_settings.userName}.' : 'Welcome back, ${_settings.userName}!',
-          ),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-      widget.onAuthSuccess();
-    } else {
-      setState(() {
-        _errorMessage = (res['error'] ?? 'Authentication failed. Please try again.').toString();
-      });
-    }
-  }
-
-  Future<Map<String, String>?> _showGoogleRolePickerPopup() async {
-    final isDark = _settings.isDarkMode;
-    bool artisanSelected = _selectedRole == 'Artisan';
-    final profCtrl = TextEditingController(text: _professionController.text);
-    final calloutCtrl = TextEditingController(text: _calloutRateController.text);
-    const quickRoles = [
-      'Electrician',
-      'Plumber',
-      'AC & Fridge Tech',
-      'Auto Mechanic',
-      'Carpenter',
-      'Solar Tech',
-      'Painter',
-      'Welder',
-    ];
-
-    return showModalBottomSheet<Map<String, String>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardBg(isDark),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).viewInsets.bottom + 22),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderCol(isDark),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Choose How You Want to Register',
-                    style: TextStyle(
-                      color: AppColors.textPrimaryCol(isDark),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap Customer to hire, or tap Artisan and enter your profession immediately.',
-                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => Navigator.pop(ctx, {'role': 'Customer', 'profession': '', 'callout': ''}),
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: AppColors.clayCard(isDark: isDark, radius: 18),
-                            child: Column(
-                              children: [
-                                const CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: AppColors.primary,
-                                  child: Icon(Icons.person_rounded, color: Colors.white, size: 22),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Customer',
-                                  style: TextStyle(
-                                    color: AppColors.textPrimaryCol(isDark),
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Client / Hire Pros',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setModalState(() => artisanSelected = true),
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: artisanSelected
-                                  ? AppColors.fbGreen.withValues(alpha: 0.14)
-                                  : AppColors.cardBg(isDark),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: artisanSelected ? AppColors.fbGreen : AppColors.borderCol(isDark),
-                                width: artisanSelected ? 2 : 1,
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                const CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: AppColors.fbGreen,
-                                  child: Icon(Icons.handyman_rounded, color: Colors.white, size: 22),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Artisan',
-                                  style: TextStyle(
-                                    color: AppColors.textPrimaryCol(isDark),
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  artisanSelected ? '✓ Enter trade below' : 'Pro / Offer Trade',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: artisanSelected ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
-                                    fontSize: 11,
-                                    fontWeight: artisanSelected ? FontWeight.w700 : FontWeight.normal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (artisanSelected) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      'Enter Your Profession / Trade Immediately *',
-                      style: TextStyle(
-                        color: AppColors.fbGreen,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: profCtrl,
-                      autofocus: true,
-                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, fontWeight: FontWeight.w600),
-                      decoration: InputDecoration(
-                        hintText: 'e.g. Electrician, Plumber, Barber, Mechanic...',
-                        hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark)),
-                        filled: true,
-                        fillColor: AppColors.inputBg(isDark),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: quickRoles
-                          .map(
-                            (r) => GestureDetector(
-                              onTap: () => setModalState(() => profCtrl.text = r),
-                              child: Chip(
-                                label: Text(r, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                                backgroundColor: AppColors.primary.withValues(alpha: 0.14),
-                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: calloutCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5),
-                      decoration: InputDecoration(
-                        labelText: 'Your Callout Amount (${_settings.currentCountry.currencyCode})',
-                        hintText: 'Enter your own callout rate',
-                        filled: true,
-                        fillColor: AppColors.inputBg(isDark),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        onPressed: () {
-                          if (profCtrl.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please enter your artisan profession first.')),
-                            );
-                            return;
-                          }
-                          Navigator.pop(ctx, {
-                            'role': 'Artisan',
-                            'profession': profCtrl.text.trim(),
-                            'callout': calloutCtrl.text.trim(),
-                          });
-                        },
-                        child: const Text(
-                          'Continue as Artisan →',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _handleRealGoogleSignIn() async {
     if (_isGoogleLoading) return;
 
-    // Pop up role chooser so user selects Customer or Artisan (+ profession immediately) before Google sign-in
-    final picked = await _showGoogleRolePickerPopup();
-    if (picked == null || !mounted) return;
-    final chosenRole = picked['role'] ?? 'Customer';
-    final chosenProfession = (picked['profession'] ?? '').trim();
-    final chosenCallout = double.tryParse(picked['callout'] ?? '') ?? 0.0;
-    if (chosenProfession.isNotEmpty) _professionController.text = chosenProfession;
-    if (chosenCallout > 0) _calloutRateController.text = chosenCallout.toString();
+    final chosenProfession = _professionController.text.trim();
+    if (_isSignUp && chosenProfession.length < 2) {
+      setState(() {
+        _errorMessage = 'Please enter your profession before signing up (e.g. Plumber, Electrician, Tailor, Mechanic).';
+      });
+      return;
+    }
 
     setState(() {
-      _selectedRole = chosenRole;
       _isGoogleLoading = true;
       _errorMessage = null;
     });
@@ -421,7 +130,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       final account = await _googleSignIn.signIn();
       if (account == null) {
         if (mounted) setState(() => _isGoogleLoading = false);
-        return; // User cancelled Google picker
+        return;
       }
 
       final auth = await account.authentication;
@@ -431,8 +140,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
         final res = await MobileApiService().googleAuth(
           idToken: idToken,
           role: _selectedRole,
-          trade: _selectedRole == 'Artisan' ? chosenProfession : null,
-          calloutRate: _selectedRole == 'Artisan' && chosenCallout > 0 ? chosenCallout : null,
+          trade: chosenProfession.isNotEmpty ? chosenProfession : null,
           currencyCode: _settings.currentCountry.currencyCode,
           city: _settings.userCity,
           countryCode: _settings.currentCountry.code,
@@ -446,12 +154,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
             res['user'] as Map<String, dynamic>,
             token: res['token']?.toString(),
           );
-          if (_selectedRole == 'Artisan' && chosenProfession.isNotEmpty) {
-            _settings.updateProfile(
-              trade: chosenProfession,
-              calloutRate: chosenCallout > 0 ? chosenCallout : null,
-            );
+          if (chosenProfession.isNotEmpty) {
+            _settings.updateProfile(trade: chosenProfession);
           }
+          unawaited(_settings.captureDeviceGpsLocation(openSettingsIfOff: false));
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Signed in with Google as ${_settings.userEmail}'),
@@ -467,7 +173,6 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           return;
         }
       } else {
-        // Signed in natively with Google account even if idToken wasn't returned
         if (!mounted) return;
         setState(() => _isGoogleLoading = false);
         _settings.login(
@@ -475,9 +180,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           name: account.displayName ?? account.email.split('@').first,
           role: _selectedRole,
         );
+        if (chosenProfession.isNotEmpty) {
+          _settings.updateProfile(trade: chosenProfession);
+        }
         if (account.photoUrl != null && account.photoUrl!.isNotEmpty) {
           _settings.updateProfile(avatarUrl: account.photoUrl!);
         }
+        unawaited(_settings.captureDeviceGpsLocation(openSettingsIfOff: false));
         widget.onAuthSuccess();
       }
     } catch (e) {
@@ -486,7 +195,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
         _isGoogleLoading = false;
         if (e.toString().contains('sign_in_failed') || e.toString().contains('10')) {
           _errorMessage =
-              'Google Sign-In requires adding SHA-1 (1A:54:77:A8:85:D8:4B:70:BC:0C:E0:80:0A:A7:8C:AA:CF:5B:E3:D4) + package com.localfix.mobile to your Google Cloud OAuth Client, or sign up with Email above.';
+              'Google Sign-In configuration error (code 10). Verify SHA-1 & package com.localfix.mobile in Google Cloud OAuth.';
         } else {
           _errorMessage = 'Google Sign-In cancelled or failed. Please try again.';
         }
@@ -494,223 +203,124 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     }
   }
 
-  void _showForgotPasswordDialog() {
-    final resetEmailController = TextEditingController();
-    final isDark = _settings.isDarkMode;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.cardBg(isDark),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(
-          'Reset Password',
-          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter your registered email address to receive a secure password reset link.',
-              style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: AppColors.inputBg(isDark),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.borderCol(isDark)),
-              ),
-              child: TextField(
-                controller: resetEmailController,
-                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5),
-                decoration: InputDecoration(
-                  hintText: 'name@example.com',
-                  hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark)),
-                  border: InputBorder.none,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondaryCol(isDark))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Password reset instructions sent to your email.'),
-                  backgroundColor: AppColors.primary,
-                ),
-              );
-            },
-            child: const Text('Send Link', style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = _settings.isDarkMode;
+    final currentScene = _fixerScenes[_sceneIndex];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.fbDarkBg : const Color(0xFF2E1065),
+      backgroundColor: const Color(0xFF090612),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Animated Ken Burns Video-Like Background Motion
-          AnimatedBuilder(
-            animation: _bgMotionController,
-            builder: (context, child) {
-              final scale = 1.08 + (_bgMotionController.value * 0.14);
-              final dx = (_bgMotionController.value - 0.5) * 26;
-              return Transform.translate(
-                offset: Offset(dx, 0),
-                child: Transform.scale(
-                  scale: scale,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 1200),
-                    child: SizedBox.expand(
-                      key: ValueKey(_sceneIndex),
-                      child: appImage(
-                        _backgroundScenes[_sceneIndex],
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+          // 1. LIVE FULL-SCREEN BACKGROUND VIDEO / MULTI-FIXER MOTION REEL
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 1100),
+            switchInCurve: Curves.easeInOut,
+            switchOutCurve: Curves.easeInOut,
+            child: AnimatedBuilder(
+              key: ValueKey(_sceneIndex),
+              animation: _kenBurnsCtrl,
+              builder: (_, child) {
+                final scale = 1.04 + (_kenBurnsCtrl.value * 0.10);
+                final dx = (_kenBurnsCtrl.value - 0.5) * 16;
+                return Transform.translate(
+                  offset: Offset(dx, 0),
+                  child: Transform.scale(scale: scale, child: child),
+                );
+              },
+              child: SizedBox.expand(
+                child: Image.asset(
+                  currentScene.assetPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFF140B29)),
                 ),
-              );
-            },
-          ),
-
-          // 2. Royal Purple Ambient Gradient Scrim
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [
-                        const Color(0xFF0E0A1A).withValues(alpha: 0.78),
-                        const Color(0xFF3B0764).withValues(alpha: 0.76),
-                        const Color(0xFF0E0A1A).withValues(alpha: 0.90),
-                      ]
-                    : [
-                        const Color(0xFF4C1D95).withValues(alpha: 0.62),
-                        const Color(0xFF5B13EC).withValues(alpha: 0.55),
-                        const Color(0xFFF4F1FA).withValues(alpha: 0.88),
-                      ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
               ),
             ),
           ),
 
-          // 3. Floating Animated Translucent Clay/Glass Orbs
-          AnimatedBuilder(
-            animation: _orbController,
-            builder: (context, _) {
-              final t = _orbController.value * 2 * math.pi;
-              return Stack(
-                children: [
-                  Positioned(
-                    top: 60 + math.sin(t) * 18,
-                    left: -35 + math.cos(t) * 14,
-                    child: Container(
-                      width: 160,
-                      height: 160,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            const Color(0xFFC084FC).withValues(alpha: 0.45),
-                            const Color(0xFF5B13EC).withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 80 + math.cos(t) * 20,
-                    right: -40 + math.sin(t) * 16,
-                    child: Container(
-                      width: 210,
-                      height: 210,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            const Color(0xFFA855F7).withValues(alpha: 0.40),
-                            const Color(0xFF5B13EC).withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+          // Live looping background repair video overlay (blends softly when buffered)
+          if (_bgVideoReady && _bgVideoCtrl != null && _sceneIndex % 2 == 1)
+            Opacity(
+              opacity: 0.45,
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _bgVideoCtrl!.value.size.width,
+                  height: _bgVideoCtrl!.value.size.height,
+                  child: VideoPlayer(_bgVideoCtrl!),
+                ),
+              ),
+            ),
+
+          // 2. EXECUTIVE DARK PURPLE / OBSIDIAN CINEMATIC SCRIM
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF0E081F).withValues(alpha: 0.72),
+                  const Color(0xFF160B33).withValues(alpha: 0.62),
+                  const Color(0xFF080510).withValues(alpha: 0.90),
                 ],
-              );
-            },
+              ),
+            ),
           ),
 
-          // 4. Foreground Scrollable Glassmorphic + Claymorphic Auth Card
+          // 3. FOREGROUND PROFESSIONAL GLASSMORPHIC AUTH UI
           SafeArea(
             child: Column(
               children: [
-                // Top Bar with Back + Theme Toggle
+                // Top Bar: Back + Live Fixer Showcase Pill
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       if (widget.onBack != null)
-                        GestureDetector(
+                        InkWell(
                           onTap: widget.onBack,
+                          borderRadius: BorderRadius.circular(14),
                           child: Container(
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                              color: Colors.black.withValues(alpha: 0.40),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.white24),
                             ),
-                            child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+                            child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 17),
                           ),
                         )
                       else
                         const SizedBox(width: 40),
-                      GestureDetector(
-                        onTap: () => _settings.toggleDarkMode(),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 450),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          key: ValueKey(currentScene.label),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: Colors.black.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                            border: Border.all(color: Colors.white24),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                                color: Colors.white,
-                                size: 16,
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF34D399),
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 7),
                               Text(
-                                isDark ? 'Light' : 'Dark',
+                                currentScene.label,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -723,386 +333,336 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 ),
 
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-                    child: Column(
-                      children: [
-                        // Professional Brand Logo Badge
-                        const LocalFixLogo(size: 68),
-                        const SizedBox(height: 10),
-                        const Text(
-                          'localfix',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.0,
-                            shadows: [Shadow(color: Colors.black38, blurRadius: 10)],
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Global Verified Trades & Escrow Vault',
-                          style: TextStyle(
-                            color: Color(0xFFEDE9FE),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-
-                        // Glassmorphic + Claymorphic Main Auth Container
-                        AppColors.glassClayContainer(
-                          isDark: isDark,
-                          radius: 28,
-                          blur: 18,
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Clay Segmented Switcher (Log In vs Create Account)
-                              Container(
-                                height: 46,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.inputBg(isDark),
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: GestureDetector(
-                                        onTap: () => setState(() => _isSignUp = false),
-                                        child: AnimatedContainer(
-                                          duration: const Duration(milliseconds: 220),
-                                          decoration: !_isSignUp
-                                              ? AppColors.clayButton(radius: 20)
-                                              : const BoxDecoration(),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            'Log In',
-                                            style: TextStyle(
-                                              color: !_isSignUp ? Colors.white : AppColors.textSecondaryCol(isDark),
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13.5,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: GestureDetector(
-                                        onTap: () => setState(() => _isSignUp = true),
-                                        child: AnimatedContainer(
-                                          duration: const Duration(milliseconds: 220),
-                                          decoration: _isSignUp
-                                              ? AppColors.clayButton(radius: 20)
-                                              : const BoxDecoration(),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            'Create Account',
-                                            style: TextStyle(
-                                              color: _isSignUp ? Colors.white : AppColors.textSecondaryCol(isDark),
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13.5,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              // Role Picker on Sign Up
-                              if (_isSignUp) ...[
-                                Row(
-                                  children: [
-                                    _buildRolePill('Customer', 'Hire & Pay Safely', Icons.person_rounded, isDark),
-                                    const SizedBox(width: 10),
-                                    _buildRolePill('Artisan', 'Get Hired & Paid', Icons.handyman_rounded, isDark),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-
-                              if (_isSignUp && _selectedRole == 'Artisan') ...[
-                                Text(
-                                  'Your Profession / Trade *',
-                                  style: TextStyle(
-                                    color: AppColors.fbGreen,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Glowing New Purple LocalFix Brand Logo
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(alpha: 0.55),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 8),
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                _buildTextField(
-                                  controller: _professionController,
-                                  hint: 'e.g. Electrician, Plumber, Barber, Mechanic...',
-                                  icon: Icons.handyman_rounded,
-                                  isDark: isDark,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Your Callout Amount (${_settings.currentCountry.currencyCode})',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondaryCol(isDark),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                _buildTextField(
-                                  controller: _calloutRateController,
-                                  hint: 'Enter your own callout fee',
-                                  icon: Icons.payments_outlined,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  isDark: isDark,
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-
-                              if (_isSignUp) ...[
-                                Text(
-                                  'Full Name',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondaryCol(isDark),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                _buildTextField(
-                                  controller: _nameController,
-                                  hint: 'e.g. John Doe',
-                                  icon: Icons.badge_outlined,
-                                  isDark: isDark,
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-
-                              Text(
-                                'Email Address',
-                                style: TextStyle(
-                                  color: AppColors.textSecondaryCol(isDark),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              _buildTextField(
-                                controller: _emailController,
-                                hint: 'name@example.com',
-                                icon: Icons.email_outlined,
-                                keyboardType: TextInputType.emailAddress,
-                                isDark: isDark,
-                              ),
-                              const SizedBox(height: 12),
-
-                              Text(
-                                'Password',
-                                style: TextStyle(
-                                  color: AppColors.textSecondaryCol(isDark),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              _buildTextField(
-                                controller: _passwordController,
-                                hint: 'Enter your password',
-                                icon: Icons.lock_outline_rounded,
-                                obscureText: _obscurePassword,
-                                isDark: isDark,
-                                suffix: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                    color: AppColors.textSecondaryCol(isDark),
-                                    size: 18,
-                                  ),
-                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                                ),
-                              ),
-
-                              if (!_isSignUp) ...[
-                                const SizedBox(height: 6),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: _showForgotPasswordDialog,
-                                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(50, 28)),
-                                    child: const Text(
-                                      'Forgot Password?',
-                                      style: TextStyle(
-                                        color: AppColors.primaryAccent,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-
-                              if (_errorMessage != null) ...[
-                                const SizedBox(height: 10),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.fbLoveRed.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: AppColors.fbLoveRed.withValues(alpha: 0.45)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.error_outline_rounded, color: AppColors.fbLoveRed, size: 16),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          _errorMessage!,
-                                          style: const TextStyle(
-                                            color: AppColors.fbLoveRed,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-
-                              const SizedBox(height: 14),
-
-                              // Claymorphic Primary Submit CTA
-                              GestureDetector(
-                                onTap: _isSubmitting ? null : _submit,
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 50,
-                                  decoration: AppColors.clayButton(radius: 26),
-                                  alignment: Alignment.center,
-                                  child: _isSubmitting
-                                      ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                        )
-                                      : Text(
-                                          _isSignUp ? 'Create Free Account' : 'Log In to LocalFix',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              // OR Divider
-                              Row(
-                                children: [
-                                  Expanded(child: Divider(color: AppColors.dividerCol(isDark))),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                                    child: Text(
-                                      'OR',
-                                      style: TextStyle(
-                                        color: AppColors.textSecondaryCol(isDark),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(child: Divider(color: AppColors.dividerCol(isDark))),
                                 ],
                               ),
+                              child: const LocalFixLogo(size: 68, isDark: true),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              _isSignUp ? 'Join LocalFix Pro' : 'Welcome Back',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.6,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              _isSignUp
+                                  ? 'Hire verified fixers or grow your trade with escrow-protected jobs.'
+                                  : 'Sign in securely with Google to access your LocalFix workspace.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFFD8D0F0),
+                                fontSize: 13,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
 
-                              const SizedBox(height: 14),
-
-                              // Real Native Google OAuth Sign-In Button (uses your Google Client ID)
-                              GestureDetector(
-                                onTap: _isGoogleLoading ? null : _handleRealGoogleSignIn,
+                            // Frosted Glassmorphic Auth Card
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                                 child: Container(
                                   width: double.infinity,
-                                  height: 48,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  padding: const EdgeInsets.all(20),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF281F47) : Colors.white,
+                                    color: const Color(0xFF140D28).withValues(alpha: 0.80),
                                     borderRadius: BorderRadius.circular(24),
                                     border: Border.all(
-                                      color: isDark ? Colors.white24 : const Color(0xFFDADCE0),
+                                      color: Colors.white.withValues(alpha: 0.16),
                                       width: 1.2,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
+                                        color: Colors.black.withValues(alpha: 0.45),
+                                        blurRadius: 30,
+                                        offset: const Offset(0, 14),
                                       ),
                                     ],
                                   ),
-                                  child: _isGoogleLoading
-                                      ? const Center(
-                                          child: SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2.5),
-                                          ),
-                                        )
-                                      : Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // Executive Segmented Switcher
+                                      Container(
+                                        height: 44,
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.35),
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(color: Colors.white12),
+                                        ),
+                                        child: Row(
                                           children: [
-                                            const _GoogleLogoMark(size: 20),
-                                            const SizedBox(width: 12),
-                                            Flexible(
-                                              child: Text(
-                                                _isSignUp ? 'Sign up with Google' : 'Continue with Google',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  color: isDark ? Colors.white : const Color(0xFF3C4043),
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  letterSpacing: 0.1,
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () => setState(() {
+                                                  _isSignUp = false;
+                                                  _errorMessage = null;
+                                                }),
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(milliseconds: 200),
+                                                  decoration: BoxDecoration(
+                                                    gradient: !_isSignUp ? AppColors.primaryGradient : null,
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    'Log In',
+                                                    style: TextStyle(
+                                                      color: !_isSignUp ? Colors.white : Colors.white60,
+                                                      fontWeight: FontWeight.w800,
+                                                      fontSize: 13.5,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () => setState(() {
+                                                  _isSignUp = true;
+                                                  _errorMessage = null;
+                                                }),
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(milliseconds: 200),
+                                                  decoration: BoxDecoration(
+                                                    gradient: _isSignUp ? AppColors.primaryGradient : null,
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    'Sign Up',
+                                                    style: TextStyle(
+                                                      color: _isSignUp ? Colors.white : Colors.white60,
+                                                      fontWeight: FontWeight.w800,
+                                                      fontSize: 13.5,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ],
                                         ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                                      ),
 
-                        const SizedBox(height: 16),
+                                      if (_isSignUp) ...[
+                                        const SizedBox(height: 18),
+                                        const Text(
+                                          'SELECT YOUR ROLE',
+                                          style: TextStyle(
+                                            color: Color(0xFFC4B5FD),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.7,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            _buildRoleCard(
+                                              role: 'Customer',
+                                              subtitle: 'Hire & track fixers',
+                                              icon: Icons.person_outline_rounded,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            _buildRoleCard(
+                                              role: 'Artisan',
+                                              subtitle: 'Fixer / Technician',
+                                              icon: Icons.handyman_rounded,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 16),
+                                        const Text(
+                                          'YOUR PROFESSION *',
+                                          style: TextStyle(
+                                            color: Color(0xFFC4B5FD),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.7,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        TextField(
+                                          controller: _professionController,
+                                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                                          decoration: InputDecoration(
+                                            hintText: 'e.g. Plumber, Electrician, Mechanic...',
+                                            hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                                            prefixIcon: const Icon(Icons.work_outline_rounded, color: Color(0xFFA78BFA), size: 19),
+                                            filled: true,
+                                            fillColor: Colors.black.withValues(alpha: 0.35),
+                                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                              borderSide: const BorderSide(color: Colors.white24),
+                                            ),
+                                            enabledBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                              borderSide: const BorderSide(color: Colors.white24),
+                                            ),
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                              borderSide: const BorderSide(color: Color(0xFFA855F7), width: 1.6),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: _quickTrades.map((t) {
+                                            return GestureDetector(
+                                              onTap: () => setState(() => _professionController.text = t),
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withValues(alpha: 0.08),
+                                                  borderRadius: BorderRadius.circular(12),
+                                                  border: Border.all(color: Colors.white12),
+                                                ),
+                                                child: Text(
+                                                  t,
+                                                  style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w700),
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ],
 
-                        // Security & Escrow Footer Note
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.shield_outlined, color: AppColors.fbGreen, size: 14),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Protected by 256-bit encryption & Escrow custody',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isDark ? Colors.white70 : const Color(0xFF4C1D95),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                      if (_errorMessage != null) ...[
+                                        const SizedBox(height: 14),
+                                        Container(
+                                          width: double.infinity,
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.fbLoveRed.withValues(alpha: 0.16),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: AppColors.fbLoveRed.withValues(alpha: 0.5)),
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Icon(Icons.error_outline_rounded, color: Color(0xFFFCA5A5), size: 16),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  _errorMessage!,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFFECACA),
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    height: 1.35,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+
+                                      const SizedBox(height: 20),
+
+                                      // High-Contrast Official Google Button
+                                      SizedBox(
+                                        width: double.infinity,
+                                        height: 52,
+                                        child: ElevatedButton(
+                                          onPressed: _isGoogleLoading ? null : _handleRealGoogleSignIn,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.white,
+                                            foregroundColor: const Color(0xFF0F172A),
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          child: _isGoogleLoading
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: CircularProgressIndicator(
+                                                    color: Color(0xFF5B13EC),
+                                                    strokeWidth: 2.4,
+                                                  ),
+                                                )
+                                              : Row(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  children: [
+                                                    const _GoogleLogoMark(size: 20),
+                                                    const SizedBox(width: 12),
+                                                    Text(
+                                                      _isSignUp ? 'Sign up with Google' : 'Continue with Google',
+                                                      style: const TextStyle(
+                                                        fontSize: 14.5,
+                                                        fontWeight: FontWeight.w800,
+                                                        letterSpacing: -0.1,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 12),
+                                      const Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.lock_outline_rounded, size: 13, color: Colors.white54),
+                                          SizedBox(width: 5),
+                                          Text(
+                                            'Instant & secure Google authentication',
+                                            style: TextStyle(color: Colors.white60, fontSize: 11.5, fontWeight: FontWeight.w500),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
+
+                            const SizedBox(height: 18),
+
+                            // Trust Badges Strip
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 14,
+                              runSpacing: 8,
+                              children: [
+                                _buildTrustBadge(Icons.verified_user_outlined, 'Verified Fixers'),
+                                _buildTrustBadge(Icons.shield_outlined, 'Escrow Protected'),
+                                _buildTrustBadge(Icons.public_rounded, 'Global GPS'),
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -1114,43 +674,57 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildRolePill(String role, String desc, IconData icon, bool isDark) {
+  Widget _buildRoleCard({
+    required String role,
+    required String subtitle,
+    required IconData icon,
+  }) {
     final isSelected = _selectedRole == role;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedRole = role),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppColors.primary.withValues(alpha: isDark ? 0.30 : 0.12)
-                : AppColors.inputBg(isDark),
-            borderRadius: BorderRadius.circular(18),
+                ? AppColors.primary.withValues(alpha: 0.32)
+                : Colors.black.withValues(alpha: 0.30),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? AppColors.primary : AppColors.borderCol(isDark),
-              width: isSelected ? 2 : 1,
+              color: isSelected ? const Color(0xFFC084FC) : Colors.white12,
+              width: isSelected ? 1.6 : 1,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Icon(icon, color: isSelected ? AppColors.primaryAccent : AppColors.textSecondaryCol(isDark), size: 20),
-              const SizedBox(height: 4),
-              Text(
-                role,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isSelected ? AppColors.primaryAccent : AppColors.textPrimaryCol(isDark),
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
+              Icon(icon, size: 20, color: isSelected ? const Color(0xFFE9D5FF) : Colors.white60),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      role == 'Artisan' ? 'Fixer' : role,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                desc,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 10.5),
               ),
             ],
           ),
@@ -1159,34 +733,21 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    required bool isDark,
-    bool obscureText = false,
-    TextInputType keyboardType = TextInputType.text,
-    Widget? suffix,
-  }) {
+  Widget _buildTrustBadge(IconData icon, String label) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.inputBg(isDark),
+        color: Colors.black.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderCol(isDark)),
+        border: Border.all(color: Colors.white12),
       ),
-      child: TextField(
-        controller: controller,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
-          prefixIcon: Icon(icon, color: AppColors.primaryAccent, size: 19),
-          suffixIcon: suffix,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.5, color: const Color(0xFFC4B5FD)),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
       ),
     );
   }
@@ -1198,48 +759,41 @@ class _GoogleLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _GoogleGPainter(),
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _GoogleLogoPainter()),
     );
   }
 }
 
-class _GoogleGPainter extends CustomPainter {
+class _GoogleLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.21;
-    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final double w = size.width;
+    final double h = size.height;
+    final double stroke = w * 0.21;
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, w - stroke, h - stroke);
 
-    final red = Paint()
-      ..color = const Color(0xFFEA4335)
+    final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    final yellow = Paint()
-      ..color = const Color(0xFFFBBC05)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    final green = Paint()
-      ..color = const Color(0xFF34A853)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    final blue = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
 
-    canvas.drawArc(rect, -math.pi * 0.85, math.pi * 0.62, false, red);
-    canvas.drawArc(rect, math.pi * 0.72, math.pi * 0.45, false, yellow);
-    canvas.drawArc(rect, math.pi * 0.16, math.pi * 0.58, false, green);
-    canvas.drawArc(rect, -math.pi * 0.02, math.pi * 0.26, false, blue);
+    paint.color = const Color(0xFFEA4335);
+    canvas.drawArc(rect, -2.45, 1.85, false, paint);
+    paint.color = const Color(0xFFFBBC05);
+    canvas.drawArc(rect, 2.35, 1.50, false, paint);
+    paint.color = const Color(0xFF34A853);
+    canvas.drawArc(rect, 0.72, 1.65, false, paint);
+    paint.color = const Color(0xFF4285F4);
+    canvas.drawArc(rect, -0.05, 0.80, false, paint);
 
     final barPaint = Paint()
       ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawLine(
-      Offset(size.width * 0.52, size.height * 0.50),
-      Offset(size.width * 0.96, size.height * 0.50),
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.50, h * 0.41, w * 0.46, stroke * 0.92),
       barPaint,
     );
   }
