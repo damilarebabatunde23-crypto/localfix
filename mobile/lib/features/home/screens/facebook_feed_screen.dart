@@ -5,6 +5,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_video_player.dart';
 import '../../../core/widgets/threaded_comments_sheet.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 import '../../chat/models/chat_model.dart';
 import '../widgets/story_viewer_sheet.dart';
 
@@ -859,6 +860,30 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
+                    if (isArtisan && post.authorEmail.toLowerCase() != _settings.userEmail.toLowerCase()) ...[
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            UserProfileSheet.showBookArtisanDialog(
+                              context,
+                              artisanName: post.authorName,
+                              artisanEmail: post.authorEmail,
+                              artisanTrade: post.badgeTitle,
+                              artisanCity: post.location,
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.fbGreen,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                          label: const Text('Book Artisan', style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {
@@ -1281,6 +1306,42 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                     ),
                   ),
                 ),
+                if (post.authorRole.toLowerCase() == 'artisan' &&
+                    post.authorEmail.toLowerCase() != _settings.userEmail.toLowerCase())
+                  Flexible(
+                    child: InkWell(
+                      onTap: () => UserProfileSheet.showBookArtisanDialog(
+                        context,
+                        artisanName: post.authorName,
+                        artisanEmail: post.authorEmail,
+                        artisanTrade: post.badgeTitle,
+                        artisanCity: post.location,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: AppColors.fbGreen,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.calendar_month_rounded, color: Colors.white, size: 14),
+                            SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Book',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 Flexible(
                   child: InkWell(
                     onTap: () {

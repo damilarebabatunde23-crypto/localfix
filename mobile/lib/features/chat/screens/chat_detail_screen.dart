@@ -10,6 +10,7 @@ import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_video_player.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 import '../models/chat_model.dart';
 
 class ChatDetailScreen extends StatefulWidget {
@@ -46,15 +47,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   int _recordSeconds = 0;
   String? _playingMessageId;
   bool _isAudioPlaying = false;
+  late ChatUser _peer;
 
   Timer? _pollTimer;
   Timer? _recordTimer;
+  int _pollTick = 0;
 
   @override
   void initState() {
     super.initState();
+    _peer = widget.conversation.counterpart;
     _fetchMessages(scroll: true);
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) => _fetchMessages(scroll: false));
+    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      _pollTick++;
+      _fetchMessages(scroll: false);
+      if (_pollTick % 3 == 0) _refreshPeerPresence();
+    });
     _audioPlayer.onPlayerComplete.listen((_) {
       if (mounted) {
         setState(() {
@@ -81,6 +89,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     if (!mounted) return;
     setState(() => _isLoading = false);
     if (scroll) _scrollToBottom();
+  }
+
+  Future<void> _refreshPeerPresence() async {
+    final targetEmail = _peer.email.toLowerCase();
+    if (targetEmail.isEmpty || targetEmail == _settings.userEmail.toLowerCase()) return;
+    final users = await _chatRepo.refreshRealUsers();
+    if (!mounted) return;
+    final match = users.where((u) => u.email.toLowerCase() == targetEmail);
+    if (match.isNotEmpty) {
+      setState(() => _peer = match.first);
+    }
   }
 
   void _scrollToBottom() {
@@ -434,7 +453,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = _settings.isDarkMode;
-    final peer = widget.conversation.counterpart;
+    final peer = _peer;
     final isSelfChat = peer.email.toLowerCase() == _settings.userEmail.toLowerCase() && _settings.userEmail.isNotEmpty;
     final messages = widget.conversation.messages;
 
@@ -447,21 +466,56 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.iconCol(isDark), size: 20),
           onPressed: widget.onBack,
         ),
-        title: Row(
+        title: GestureDetector(
+          onTap: isSelfChat
+              ? null
+              : () => UserProfileSheet.show(
+                    context,
+                    name: peer.name,
+                    email: peer.email,
+                    avatar: peer.avatar ?? '',
+                    role: peer.accountRole,
+                    trade: peer.role,
+                    city: peer.city,
+                    isVerified: peer.isVerified,
+                    isCompanyVerified: peer.isCompanyVerified,
+                    followersCount: peer.followersCount,
+                    isFollowing: peer.isFollowing,
+                  ),
+          child: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.primary,
-              backgroundImage: (peer.avatar != null && peer.avatar!.startsWith('http'))
-                  ? appImageProvider(peer.avatar!)
-                  : null,
-              onBackgroundImageError: (peer.avatar != null && peer.avatar!.startsWith('http')) ? (_, __) {} : null,
-              child: (peer.avatar == null || !peer.avatar!.startsWith('http'))
-                  ? Text(
-                      peer.name.isNotEmpty ? peer.name[0].toUpperCase() : 'U',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                    )
-                  : null,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: AppColors.primary,
+                  backgroundImage: (peer.avatar != null && peer.avatar!.startsWith('http'))
+                      ? appImageProvider(peer.avatar!)
+                      : null,
+                  onBackgroundImageError: (peer.avatar != null && peer.avatar!.startsWith('http')) ? (_, __) {} : null,
+                  child: (peer.avatar == null || !peer.avatar!.startsWith('http'))
+                      ? Text(
+                          peer.name.isNotEmpty ? peer.name[0].toUpperCase() : 'U',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                        )
+                      : null,
+                ),
+                if (!isSelfChat)
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: peer.isTrulyOnline ? AppColors.fbGreen : const Color(0xFF9CA3AF),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.cardBg(isDark), width: 1.8),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -493,15 +547,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     ],
                   ),
                   Text(
-                    isSelfChat ? 'Saved notes, images & voice notes' : (peer.email.isNotEmpty ? peer.email : peer.role),
+                    isSelfChat ? 'Saved notes, images & voice notes' : peer.presenceLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
+                    style: TextStyle(
+                      color: isSelfChat
+                          ? AppColors.textSecondaryCol(isDark)
+                          : (peer.isTrulyOnline ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark)),
+                      fontSize: 11.5,
+                      fontWeight: peer.isTrulyOnline ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
             ),
           ],
+        ),
         ),
         actions: [
           if (!isSelfChat) ...[

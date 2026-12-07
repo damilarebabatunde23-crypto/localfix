@@ -1,0 +1,629 @@
+import 'package:flutter/material.dart';
+import '../localization/app_settings.dart';
+import '../services/api_service.dart';
+import '../theme/app_colors.dart';
+import 'app_image.dart';
+import '../../features/chat/models/chat_model.dart';
+
+/// Universal profile viewer sheet usable from ANY screen in LocalFix
+/// (Home, Watch, Live, Chat, Marketplace, Map, Comments).
+/// Displays live profile info, Follow, Message, Book Artisan (with instant booking dialog), and all their posts.
+class UserProfileSheet {
+  static Future<void> show(
+    BuildContext context, {
+    required String name,
+    String email = '',
+    String avatar = '',
+    String role = 'Artisan',
+    String trade = 'Verified Fixer',
+    String city = 'Global',
+    bool isVerified = false,
+    bool isCompanyVerified = false,
+    int followersCount = 0,
+    bool isFollowing = false,
+    ValueChanged<ChatUser>? onMessageUser,
+  }) async {
+    final settings = AppSettings();
+    final isDark = settings.isDarkMode;
+    final cleanEmail = email.trim().toLowerCase();
+    final isMe = cleanEmail.isNotEmpty && cleanEmail == settings.userEmail.trim().toLowerCase();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => _UserProfileSheetBody(
+        initialName: name,
+        email: cleanEmail,
+        initialAvatar: avatar,
+        initialRole: role,
+        initialTrade: trade,
+        initialCity: city,
+        initialIsVerified: isVerified,
+        initialIsCompany: isCompanyVerified,
+        initialFollowersCount: followersCount,
+        initialIsFollowing: isFollowing,
+        isMe: isMe,
+        onMessageUser: onMessageUser,
+      ),
+    );
+  }
+
+  /// Opens the instant Book Artisan / Request Service dialog from anywhere.
+  static Future<void> showBookArtisanDialog(
+    BuildContext context, {
+    required String artisanName,
+    required String artisanEmail,
+    String artisanTrade = 'Verified Fixer',
+    String artisanCity = 'Global',
+  }) async {
+    final settings = AppSettings();
+    final isDark = settings.isDarkMode;
+    final issueCtrl = TextEditingController();
+    final budgetCtrl = TextEditingController(text: '50');
+    final locationCtrl = TextEditingController(
+      text: settings.userCity.isNotEmpty ? settings.userCity : artisanCity,
+    );
+    String urgency = 'Today (Express)';
+    bool submitting = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 14, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.borderCol(isDark),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Book $artisanName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimaryCol(isDark),
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            '$artisanTrade · Escrow Protected',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textSecondaryCol(isDark),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: issueCtrl,
+                  maxLines: 3,
+                  style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5),
+                  decoration: InputDecoration(
+                    labelText: 'What needs to be fixed? *',
+                    hintText: 'Describe the repair, appliance, wiring, or job details...',
+                    filled: true,
+                    fillColor: AppColors.inputBg(isDark),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: locationCtrl,
+                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: 'Job Location',
+                          prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
+                          filled: true,
+                          fillColor: AppColors.inputBg(isDark),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 120,
+                      child: TextField(
+                        controller: budgetCtrl,
+                        keyboardType: TextInputType.number,
+                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: 'Budget (${settings.currentCountry.symbol})',
+                          filled: true,
+                          fillColor: AppColors.inputBg(isDark),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: ['Today (Express)', 'Tomorrow', 'This Weekend'].map((slot) {
+                    final selected = urgency == slot;
+                    return GestureDetector(
+                      onTap: () => setSheetState(() => urgency = slot),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: selected ? AppColors.primary : AppColors.inputBg(isDark),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          slot,
+                          style: TextStyle(
+                            color: selected ? Colors.white : AppColors.textSecondaryCol(isDark),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: submitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_circle_rounded, size: 18),
+                    label: Text(
+                      submitting ? 'Sending Booking Request...' : 'Confirm & Send Booking Request',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                    ),
+                    onPressed: submitting
+                        ? null
+                        : () async {
+                            final desc = issueCtrl.text.trim();
+                            if (desc.isEmpty) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please describe what you need fixed.'),
+                                  backgroundColor: AppColors.fbLoveRed,
+                                ),
+                              );
+                              return;
+                            }
+                            setSheetState(() => submitting = true);
+                            final budget = budgetCtrl.text.trim();
+                            final loc = locationCtrl.text.trim();
+                            final sym = settings.currentCountry.symbol;
+                            if (artisanEmail.isNotEmpty && settings.userEmail.isNotEmpty) {
+                              await MobileApiService().sendChatMessage(
+                                senderEmail: settings.userEmail,
+                                senderName: settings.userName,
+                                receiverEmail: artisanEmail,
+                                receiverName: artisanName,
+                                text: '📅 NEW BOOKING REQUEST\n'
+                                    '• Service: $desc\n'
+                                    '• Schedule: $urgency\n'
+                                    '• Location: $loc\n'
+                                    '• Proposed Budget: $sym$budget (Escrow Protected)',
+                              );
+                            }
+                            if (!ctx.mounted) return;
+                            Navigator.pop(ctx);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('📅 Booking request sent to $artisanName! Check Messenger for their reply.'),
+                                backgroundColor: AppColors.fbGreen,
+                              ),
+                            );
+                          },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserProfileSheetBody extends StatefulWidget {
+  final String initialName;
+  final String email;
+  final String initialAvatar;
+  final String initialRole;
+  final String initialTrade;
+  final String initialCity;
+  final bool initialIsVerified;
+  final bool initialIsCompany;
+  final int initialFollowersCount;
+  final bool initialIsFollowing;
+  final bool isMe;
+  final ValueChanged<ChatUser>? onMessageUser;
+
+  const _UserProfileSheetBody({
+    required this.initialName,
+    required this.email,
+    required this.initialAvatar,
+    required this.initialRole,
+    required this.initialTrade,
+    required this.initialCity,
+    required this.initialIsVerified,
+    required this.initialIsCompany,
+    required this.initialFollowersCount,
+    required this.initialIsFollowing,
+    required this.isMe,
+    this.onMessageUser,
+  });
+
+  @override
+  State<_UserProfileSheetBody> createState() => _UserProfileSheetBodyState();
+}
+
+class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
+  final AppSettings _settings = AppSettings();
+  late String _name;
+  late String _avatar;
+  late String _role;
+  late String _trade;
+  late String _city;
+  late String _bio;
+  late bool _isVerified;
+  late bool _isCompany;
+  late int _followersCount;
+  late bool _isFollowing;
+  bool _loading = true;
+  List<Map<String, dynamic>> _posts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _name = widget.initialName;
+    _avatar = widget.initialAvatar;
+    _role = widget.initialRole;
+    _trade = widget.initialTrade;
+    _city = widget.initialCity;
+    _bio = '';
+    _isVerified = widget.initialIsVerified;
+    _isCompany = widget.initialIsCompany;
+    _followersCount = widget.initialFollowersCount;
+    _isFollowing = widget.initialIsFollowing;
+    _loadProfileAndPosts();
+  }
+
+  Future<void> _loadProfileAndPosts() async {
+    if (widget.email.isEmpty) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    try {
+      final results = await Future.wait([
+        MobileApiService().getProfile(widget.email),
+        MobileApiService().fetchFeed(email: _settings.userEmail, authorEmail: widget.email),
+      ]);
+      if (!mounted) return;
+      final profRes = results[0] as Map<String, dynamic>;
+      final posts = results[1] as List<Map<String, dynamic>>;
+      final u = (profRes['user'] is Map<String, dynamic>) ? profRes['user'] as Map<String, dynamic> : profRes;
+      setState(() {
+        if ((u['name'] ?? '').toString().isNotEmpty) _name = u['name'].toString();
+        if ((u['avatar_url'] ?? '').toString().isNotEmpty) _avatar = u['avatar_url'].toString();
+        if ((u['role'] ?? '').toString().isNotEmpty) _role = u['role'].toString();
+        if ((u['trade'] ?? '').toString().isNotEmpty) _trade = u['trade'].toString();
+        if ((u['city'] ?? '').toString().isNotEmpty) _city = u['city'].toString();
+        if ((u['bio'] ?? '').toString().isNotEmpty) _bio = u['bio'].toString();
+        if (u['is_verified'] == true) _isVerified = true;
+        if (u['is_company_verified'] == true) _isCompany = true;
+        if (u['followers_count'] is num) _followersCount = (u['followers_count'] as num).toInt();
+        _posts = posts;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggleFollow() async {
+    if (_settings.userEmail.isEmpty || widget.email.isEmpty || widget.isMe) return;
+    setState(() {
+      _isFollowing = !_isFollowing;
+      _followersCount = (_followersCount + (_isFollowing ? 1 : -1)).clamp(0, 999999);
+    });
+    await MobileApiService().toggleFollow(
+      followerEmail: _settings.userEmail,
+      followingEmail: widget.email,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = _settings.isDarkMode;
+    final isArtisan = _role.toLowerCase() == 'artisan' ||
+        _role.toLowerCase() == 'fixer' ||
+        (_trade.isNotEmpty && _trade.toLowerCase() != 'customer' && _trade.toLowerCase() != 'member');
+
+    final chatUser = ChatUser(
+      id: widget.email.isNotEmpty ? widget.email : _name,
+      name: _name,
+      email: widget.email,
+      role: _trade,
+      accountRole: _role,
+      avatar: _avatar.startsWith('http') ? _avatar : null,
+      isOnline: true,
+      city: _city,
+      isVerified: _isVerified,
+      isCompanyVerified: _isCompany,
+      isFollowing: _isFollowing,
+      followersCount: _followersCount,
+    );
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.76,
+      minChildSize: 0.45,
+      maxChildSize: 0.94,
+      expand: false,
+      builder: (_, scrollCtrl) => ListView(
+        controller: scrollCtrl,
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+        children: [
+          Center(
+            child: Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.borderCol(isDark),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: AppColors.primary,
+                backgroundImage: _avatar.startsWith('http') ? appImageProvider(_avatar) : null,
+                onBackgroundImageError: _avatar.startsWith('http') ? (_, __) {} : null,
+                child: !_avatar.startsWith('http')
+                    ? Text(
+                        _name.isNotEmpty ? _name[0].toUpperCase() : 'U',
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimaryCol(isDark),
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        if (_isVerified) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.verified_rounded,
+                            color: _isCompany ? const Color(0xFFF59E0B) : AppColors.primaryAccent,
+                            size: 17,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: (isArtisan ? AppColors.primary : AppColors.fbBlue).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        isArtisan ? '🔧 ARTISAN PRO · $_trade' : '💼 CUSTOMER',
+                        style: TextStyle(
+                          color: isArtisan ? AppColors.primaryAccent : AppColors.fbBlue,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_city.isNotEmpty ? _city : "Global"} · $_followersCount followers',
+                      style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_bio.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              _bio,
+              style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (!widget.isMe)
+            Row(
+              children: [
+                if (isArtisan) ...[
+                  Expanded(
+                    flex: 3,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        UserProfileSheet.showBookArtisanDialog(
+                          context,
+                          artisanName: _name,
+                          artisanEmail: widget.email,
+                          artisanTrade: _trade,
+                          artisanCity: _city,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.fbGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.calendar_month_rounded, size: 17),
+                      label: const Text('Book Artisan', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (widget.onMessageUser != null) ...[
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.onMessageUser!(chatUser);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.chat_rounded, size: 16),
+                      label: const Text('Chat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                OutlinedButton(
+                  onPressed: _toggleFollow,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _isFollowing ? AppColors.textSecondaryCol(isDark) : AppColors.primaryAccent,
+                    side: BorderSide(color: _isFollowing ? AppColors.borderCol(isDark) : AppColors.primaryAccent),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text(
+                    _isFollowing ? 'Following' : '+ Follow',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 16),
+          Text(
+            'POSTS BY ${_name.toUpperCase()} (${_posts.length})',
+            style: TextStyle(
+              color: AppColors.textSecondaryCol(isDark),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            )
+          else if (_posts.isEmpty)
+            Text(
+              'No public posts yet.',
+              style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
+            )
+          else
+            ..._posts.map((p) {
+              final txt = (p['text'] ?? '').toString();
+              final img = (p['image_url'] ?? '').toString();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.inputBg(isDark),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (txt.isNotEmpty)
+                      Text(
+                        txt,
+                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13, height: 1.4),
+                      ),
+                    if (img.startsWith('http')) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: appImage(img, width: double.infinity, height: 150, fit: BoxFit.cover),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}

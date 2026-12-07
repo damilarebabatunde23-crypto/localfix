@@ -9,6 +9,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/services/gift_sound_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 import '../../chat/models/chat_model.dart';
 
 class _LiveGiftOption {
@@ -2198,13 +2199,21 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                     Row(
                       children: [
                         GestureDetector(
-                          onTap: _openWalletWithdrawSheet,
+                          onTap: () => UserProfileSheet.show(
+                            context,
+                            name: _hostName.isNotEmpty ? _hostName : _settings.userName,
+                            email: (_isViewerMode ? (widget.watchingStream?['host_email'] ?? '') : _settings.userEmail).toString(),
+                            avatar: _hostAvatar,
+                            role: (_isViewerMode ? (widget.watchingStream?['host_role'] ?? 'Artisan') : _settings.userRole).toString(),
+                            trade: (_isViewerMode ? (widget.watchingStream?['host_trade'] ?? _fixerGroup) : _settings.userTrade).toString(),
+                            city: (_isViewerMode ? (widget.watchingStream?['host_city'] ?? 'Global') : _settings.userCity).toString(),
+                          ),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.black54,
                               borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.5)),
+                              border: Border.all(color: Colors.white24),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -2219,10 +2228,26 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '${_hostName.isNotEmpty ? _hostName : _settings.userName} · 🪙 $_totalGiftCoins · Wallet',
+                                  _hostName.isNotEmpty ? _hostName : _settings.userName,
                                   style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
                                 ),
                               ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: _openWalletWithdrawSheet,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.6)),
+                            ),
+                            child: Text(
+                              '🪙 $_totalGiftCoins',
+                              style: const TextStyle(color: Color(0xFFFDE047), fontSize: 11, fontWeight: FontWeight.w900),
                             ),
                           ),
                         ),

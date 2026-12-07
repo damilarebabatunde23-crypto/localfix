@@ -6,6 +6,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_video_player.dart';
 import '../../../core/widgets/threaded_comments_sheet.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 
 class _LiveReel {
   final int id;
@@ -415,13 +416,34 @@ class _ShortVideoFeedScreenState extends State<ShortVideoFeedScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      reel.creatorName,
-                      style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      reel.location,
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    GestureDetector(
+                      onTap: () => UserProfileSheet.show(
+                        context,
+                        name: reel.creatorName,
+                        email: reel.creatorEmail,
+                        role: 'Artisan',
+                        trade: reel.tradeTag,
+                        city: reel.location,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            reel.creatorName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              decoration: TextDecoration.underline,
+                              decorationColor: Colors.white38,
+                            ),
+                          ),
+                          Text(
+                            '${reel.location} · Tap to view profile',
+                            style: const TextStyle(color: Colors.white70, fontSize: 11),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -435,13 +457,19 @@ class _ShortVideoFeedScreenState extends State<ShortVideoFeedScreen> {
                       children: [
                         Expanded(
                           child: GestureDetector(
-                            onTap: widget.onBookDirectService,
+                            onTap: () => UserProfileSheet.showBookArtisanDialog(
+                              context,
+                              artisanName: reel.creatorName,
+                              artisanEmail: reel.creatorEmail,
+                              artisanTrade: reel.tradeTag,
+                              artisanCity: reel.location,
+                            ),
                             child: Container(
                               height: 36,
                               decoration: AppColors.clayButton(radius: 18),
                               alignment: Alignment.center,
                               child: const Text(
-                                'Book Pro',
+                                '📅 Book Artisan',
                                 style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                               ),
                             ),

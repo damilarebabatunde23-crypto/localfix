@@ -181,6 +181,12 @@ class MobileApiService {
     return cachedUsers;
   }
 
+  Future<Map<String, dynamic>> getProfile(String email) => _request(
+        'GET',
+        '/profile/',
+        headers: email.isNotEmpty ? {'X-User-Email': email} : null,
+      );
+
   Future<bool> updateProfile(Map<String, dynamic> profileData, {String? email}) async {
     final res = await _request(
       'PATCH',
