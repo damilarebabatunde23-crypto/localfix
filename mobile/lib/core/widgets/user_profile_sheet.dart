@@ -22,6 +22,8 @@ class UserProfileSheet {
     bool isCompanyVerified = false,
     int followersCount = 0,
     bool isFollowing = false,
+    bool isOnline = false,
+    String statusLabel = '',
     ValueChanged<ChatUser>? onMessageUser,
   }) async {
     final settings = AppSettings();
@@ -47,6 +49,8 @@ class UserProfileSheet {
         initialIsCompany: isCompanyVerified,
         initialFollowersCount: followersCount,
         initialIsFollowing: isFollowing,
+        initialIsOnline: isOnline,
+        initialStatusLabel: statusLabel,
         isMe: isMe,
         onMessageUser: onMessageUser,
       ),
@@ -292,6 +296,8 @@ class _UserProfileSheetBody extends StatefulWidget {
   final bool initialIsCompany;
   final int initialFollowersCount;
   final bool initialIsFollowing;
+  final bool initialIsOnline;
+  final String initialStatusLabel;
   final bool isMe;
   final ValueChanged<ChatUser>? onMessageUser;
 
@@ -306,6 +312,8 @@ class _UserProfileSheetBody extends StatefulWidget {
     required this.initialIsCompany,
     required this.initialFollowersCount,
     required this.initialIsFollowing,
+    required this.initialIsOnline,
+    required this.initialStatusLabel,
     required this.isMe,
     this.onMessageUser,
   });
@@ -321,9 +329,14 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
   late String _role;
   late String _trade;
   late String _city;
+  late String _exactAddress;
+  late String _phone;
   late String _bio;
+  late List<String> _languages;
   late bool _isVerified;
   late bool _isCompany;
+  late bool _isOnline;
+  late String _statusLabel;
   late int _followersCount;
   late bool _isFollowing;
   bool _loading = true;
@@ -337,9 +350,14 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
     _role = widget.initialRole;
     _trade = widget.initialTrade;
     _city = widget.initialCity;
+    _exactAddress = '';
+    _phone = '';
     _bio = '';
+    _languages = [];
     _isVerified = widget.initialIsVerified;
     _isCompany = widget.initialIsCompany;
+    _isOnline = widget.initialIsOnline;
+    _statusLabel = widget.initialStatusLabel;
     _followersCount = widget.initialFollowersCount;
     _isFollowing = widget.initialIsFollowing;
     _loadProfileAndPosts();
@@ -365,9 +383,33 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
         if ((u['role'] ?? '').toString().isNotEmpty) _role = u['role'].toString();
         if ((u['trade'] ?? '').toString().isNotEmpty) _trade = u['trade'].toString();
         if ((u['city'] ?? '').toString().isNotEmpty) _city = u['city'].toString();
+        if ((u['exact_address'] ?? '').toString().isNotEmpty) _exactAddress = u['exact_address'].toString();
+        if ((u['phone'] ?? '').toString().isNotEmpty) _phone = u['phone'].toString();
         if ((u['bio'] ?? '').toString().isNotEmpty) _bio = u['bio'].toString();
+        if (u['spoken_languages'] is List) {
+          _languages = (u['spoken_languages'] as List).map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+        }
         if (u['is_verified'] == true) _isVerified = true;
         if (u['is_company_verified'] == true) _isCompany = true;
+        if (u['is_online'] == true) {
+          _isOnline = true;
+          _statusLabel = 'Online now';
+        } else if ((u['last_seen_at'] ?? '').toString().isNotEmpty && _statusLabel.isEmpty) {
+          final dt = DateTime.tryParse(u['last_seen_at'].toString())?.toLocal();
+          if (dt != null) {
+            final diff = DateTime.now().difference(dt);
+            if (diff.inMinutes < 3) {
+              _isOnline = true;
+              _statusLabel = 'Online now';
+            } else if (diff.inMinutes < 60) {
+              _statusLabel = 'Active ${diff.inMinutes}m ago';
+            } else if (diff.inHours < 24) {
+              _statusLabel = 'Active ${diff.inHours}h ago';
+            } else {
+              _statusLabel = 'Active ${diff.inDays}d ago';
+            }
+          }
+        }
         if (u['followers_count'] is num) _followersCount = (u['followers_count'] as num).toInt();
         _posts = posts;
         _loading = false;
@@ -500,13 +542,66 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
               ),
             ],
           ),
-          if (_bio.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              _bio,
-              style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
+          const SizedBox(height: 12),
+          // Facebook-Style Status + Full "About / Intro" Details Card
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.inputBg(isDark),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.borderCol(isDark)),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: _isOnline ? AppColors.fbGreen : Colors.grey,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      _statusLabel.isNotEmpty
+                          ? _statusLabel
+                          : (_isOnline ? 'Online now · Available for jobs' : 'Offline · Send a message or book'),
+                      style: TextStyle(
+                        color: _isOnline ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _buildInfoRow(Icons.handyman_rounded, 'Trade / Profession: $_trade', isDark),
+                _buildInfoRow(
+                  Icons.location_on_rounded,
+                  'Location: ${_exactAddress.isNotEmpty ? _exactAddress : (_city.isNotEmpty ? _city : "Global")}',
+                  isDark,
+                ),
+                if (_phone.isNotEmpty) _buildInfoRow(Icons.phone_rounded, 'Phone: $_phone', isDark),
+                if (widget.email.isNotEmpty) _buildInfoRow(Icons.email_outlined, 'Email: ${widget.email}', isDark),
+                if (_languages.isNotEmpty)
+                  _buildInfoRow(Icons.translate_rounded, 'Languages: ${_languages.join(", ")}', isDark),
+                if (_bio.isNotEmpty) _buildInfoRow(Icons.info_outline_rounded, _bio, isDark),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildStatPill('${_posts.length}', 'Posts', isDark),
+                    _buildStatPill('$_followersCount', 'Followers', isDark),
+                    _buildStatPill('4.9 ⭐', 'Rating', isDark),
+                    _buildStatPill(_isVerified ? 'Verified' : 'Member', 'Status', isDark),
+                  ],
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
           if (!widget.isMe)
             Row(
@@ -684,6 +779,34 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String text, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: AppColors.primaryAccent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12.5, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatPill(String val, String label, bool isDark) {
+    return Column(
+      children: [
+        Text(val, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, fontWeight: FontWeight.w900)),
+        Text(label, style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 10)),
+      ],
     );
   }
 

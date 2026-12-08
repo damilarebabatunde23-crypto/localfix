@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'core/theme/app_colors.dart';
 import 'core/localization/app_settings.dart';
 import 'core/services/api_service.dart';
@@ -362,8 +363,16 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
   }
 
   bool _isTrackingBookedArtisan = false;
+  final List<ScreenView> _screenHistory = [];
+  DateTime? _lastBackPressAt;
 
   void _navigateTo(ScreenView screen) {
+    if (_currentScreen != screen &&
+        _currentScreen != ScreenView.onboardingSlider &&
+        _currentScreen != ScreenView.auth) {
+      _screenHistory.add(_currentScreen);
+      if (_screenHistory.length > 20) _screenHistory.removeAt(0);
+    }
     setState(() {
       _currentScreen = screen;
       _showSwitcherModal = false;
@@ -377,23 +386,76 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
   }
 
   void _switchTab(int index) {
+    final target = switch (index) {
+      0 => ScreenView.facebookHome,
+      1 => ScreenView.videoFeed,
+      2 => ScreenView.artisanLocationTracker,
+      3 => ScreenView.marketplace,
+      4 => ScreenView.escrowNotifications,
+      _ => ScreenView.menu,
+    };
+    if (_currentScreen != target) {
+      _screenHistory.add(_currentScreen);
+      if (_screenHistory.length > 20) _screenHistory.removeAt(0);
+    }
     setState(() {
       _activeTabIndex = index;
-      if (index == 0) _currentScreen = ScreenView.facebookHome;
-      if (index == 1) _currentScreen = ScreenView.videoFeed;
-      if (index == 2) _currentScreen = ScreenView.artisanLocationTracker;
-      if (index == 3) _currentScreen = ScreenView.marketplace;
-      if (index == 4) _currentScreen = ScreenView.escrowNotifications;
-      if (index == 5) _currentScreen = ScreenView.menu;
+      _currentScreen = target;
     });
   }
 
   void _openChatWithUser(ChatUser user) {
     final conv = _chatRepo.getOrCreateConversation(user);
+    if (_currentScreen != ScreenView.chatDetail) {
+      _screenHistory.add(_currentScreen);
+      if (_screenHistory.length > 20) _screenHistory.removeAt(0);
+    }
     setState(() {
       _selectedConversation = conv;
       _currentScreen = ScreenView.chatDetail;
     });
+  }
+
+  void _handleSystemBack() {
+    if (_showSwitcherModal) {
+      setState(() => _showSwitcherModal = false);
+      return;
+    }
+    if (_screenHistory.isNotEmpty) {
+      final prev = _screenHistory.removeLast();
+      setState(() {
+        _currentScreen = prev;
+        if (prev == ScreenView.facebookHome) _activeTabIndex = 0;
+        if (prev == ScreenView.videoFeed) _activeTabIndex = 1;
+        if (prev == ScreenView.artisanLocationTracker) _activeTabIndex = 2;
+        if (prev == ScreenView.marketplace) _activeTabIndex = 3;
+        if (prev == ScreenView.escrowNotifications) _activeTabIndex = 4;
+        if (prev == ScreenView.menu) _activeTabIndex = 5;
+      });
+      return;
+    }
+    if (_currentScreen != ScreenView.facebookHome &&
+        _currentScreen != ScreenView.onboardingSlider &&
+        _currentScreen != ScreenView.auth) {
+      setState(() {
+        _currentScreen = ScreenView.facebookHome;
+        _activeTabIndex = 0;
+      });
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt != null && now.difference(_lastBackPressAt!).inSeconds < 2) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPressAt = now;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Press back again to exit LocalFix'),
+        duration: Duration(seconds: 2),
+        backgroundColor: AppColors.primary,
+      ),
+    );
   }
 
   @override
@@ -411,7 +473,12 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
 
         final isDark = AppSettings().isDarkMode;
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _handleSystemBack();
+          },
+          child: Scaffold(
           backgroundColor: AppColors.scaffoldBg(isDark),
           body: Stack(
             children: [
@@ -501,8 +568,9 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
                 ),
             ],
           ),
-          // 3. 6-Icon Bottom Navigation Bar (Purple & White, Light/Dark aware)
+          // 3. 6-Icon Bottom Navigation Bar (Light/Dark aware)
           bottomNavigationBar: isMainTab ? _buildFacebookBottomNavBar(isDark) : null,
+        ),
         );
       },
     );

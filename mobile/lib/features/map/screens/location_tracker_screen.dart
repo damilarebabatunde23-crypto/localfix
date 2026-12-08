@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 import '../../chat/models/chat_model.dart';
 
 /// Real Worldwide Employer & Employee Live GPS Tracker.
@@ -39,7 +40,8 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
 
   List<ChatUser> _allUsers = [];
   ChatUser? _selectedUser;
-  int _filterMode = 0; // 0: All Worldwide, 1: My Team (Employer), 2: Following
+  int _filterMode = 0; // 0: All, 1: My Team, 2: Following
+  bool _isWorldwideMap = false; // false = 📍 Nearby, true = 🌍 Worldwide
   String _transportMode = 'car'; // 'car' | 'bike' | 'leg'
   bool _isLoading = true;
 
@@ -351,9 +353,77 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                     ),
                   ),
 
-                  // Employer Filter Tabs: All Worldwide | My Team | Following
+                  // Map Scope Toggle: 📍 Nearby vs 🌍 Worldwide
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 4, 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _isWorldwideMap = false);
+                              if (_settings.userLatitude != null && _settings.userLongitude != null) {
+                                _moveMapTo(_settings.userLatitude!, _settings.userLongitude!, zoom: 13.5);
+                              } else if (_selectedUser != null && _selectedUser!.hasExactGps) {
+                                _moveMapTo(_selectedUser!.latitude!, _selectedUser!.longitude!, zoom: 13.5);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: !_isWorldwideMap ? AppColors.primary : AppColors.inputBg(isDark),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: !_isWorldwideMap ? AppColors.primary : AppColors.borderCol(isDark),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '📍 Nearby Map',
+                                style: TextStyle(
+                                  color: !_isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _isWorldwideMap = true);
+                              _moveMapTo(15.0, 12.0, zoom: 2.2);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _isWorldwideMap ? AppColors.brandOrange : AppColors.inputBg(isDark),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: _isWorldwideMap ? AppColors.brandOrange : AppColors.borderCol(isDark),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '🌍 Worldwide (${_allUsers.length})',
+                                style: TextStyle(
+                                  color: _isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Employer Filter Tabs: All | My Team | Following
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 4, 2),
                     child: Row(
                       children: [
                         _buildFilterChip('All (${_allUsers.length})', 0, isDark),
@@ -884,7 +954,24 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          GestureDetector(
+            onTap: () => UserProfileSheet.show(
+              context,
+              name: user.name,
+              email: user.email,
+              avatar: user.avatar ?? '',
+              role: user.accountRole,
+              trade: user.role,
+              city: user.city,
+              isVerified: user.isVerified,
+              isCompanyVerified: user.isCompanyVerified,
+              followersCount: user.followersCount,
+              isFollowing: user.isFollowing,
+              isOnline: user.isTrulyOnline,
+              statusLabel: user.presenceLabel,
+              onMessageUser: widget.onChatWithArtisan,
+            ),
+            child: Row(
             children: [
               Stack(
                 clipBehavior: Clip.none,
@@ -958,15 +1045,34 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                       ],
                     ),
                     Text(
-                      '${user.role} · ${_formatDistanceFromMe(user)}',
+                      '${user.role} · ${_formatDistanceFromMe(user)} · Tap for Profile',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                      style: TextStyle(color: AppColors.primaryAccent, fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brandOrange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  minimumSize: Size.zero,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () => UserProfileSheet.showBookArtisanDialog(
+                  context,
+                  artisanName: user.name,
+                  artisanEmail: user.email,
+                  artisanTrade: user.role,
+                  artisanCity: user.city,
+                ),
+                child: const Text('📅 Book', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+              ),
             ],
+          ),
           ),
           const SizedBox(height: 8),
           Container(
