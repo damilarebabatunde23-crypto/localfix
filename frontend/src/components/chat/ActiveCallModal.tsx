@@ -510,7 +510,7 @@ export default function ActiveCallModal() {
         className="fixed top-16 sm:top-20 right-3 sm:right-6 z-50 rounded-2xl p-2.5 sm:p-3 shadow-2xl flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none"
         style={{
           background: 'rgba(30,22,54, 0.98)',
-          border: '1.5px solid rgba(139,92,246, 0.4)',
+          border: '1.5px solid rgba(56, 189, 248, 0.4)',
           boxShadow: '0 12px 35px rgba(0,0,0,0.6)',
         }}
         onClick={toggleCallMinimize}
@@ -524,7 +524,7 @@ export default function ActiveCallModal() {
             alt={activeCall.contact.name}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-primary-400"
           />
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
+          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
         </div>
         <div>
           <div className="text-xs font-bold text-white flex items-center gap-1">
@@ -563,8 +563,8 @@ export default function ActiveCallModal() {
         } rounded-none sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl`}
         style={{
           background: '#18132b',
-          border: '1.5px solid rgba(139,92,246, 0.3)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(91,19,236, 0.35)',
+          border: '1.5px solid rgba(56, 189, 248, 0.3)',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(21, 128, 216, 0.35)',
         }}
       >
         {/* Top Header */}
@@ -802,7 +802,7 @@ export default function ActiveCallModal() {
                   className="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden border-4 border-primary-400 shadow-2xl transition-transform duration-300"
                   style={{
                     transform: `scale(${1 + (micLevel / 100) * 0.15})`,
-                    boxShadow: `0 0 ${20 + micLevel}px rgba(139,92,246, ${0.4 + micLevel / 200})`,
+                    boxShadow: `0 0 ${20 + micLevel}px rgba(56, 189, 248, ${0.4 + micLevel / 200})`,
                   }}
                 >
                   <img

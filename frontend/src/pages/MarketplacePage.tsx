@@ -41,7 +41,7 @@ const CONDITION_COLORS: Record<string, string> = {
   like_new: '#1D4ED8',
   fair: '#92400E',
   fairly_used: '#92400E',
-  refurbished: '#5B13EC',
+  refurbished: '#1580D8',
   used: '#374151',
 }
 
@@ -272,7 +272,7 @@ export default function MarketplacePage() {
     <div className="min-h-dvh bg-dark-bg">
       {/* Safety notice banner */}
       <div className="px-3 sm:px-4 py-3"
-        style={{ background: 'rgba(91,19,236,0.1)', borderBottom: '1px solid rgba(139,92,246,0.12)' }}>
+        style={{ background: 'rgba(21, 128, 216,0.1)', borderBottom: '1px solid rgba(56, 189, 248,0.12)' }}>
         <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3">
           <div className="flex items-start gap-3 flex-1 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-primary-700/30 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -282,7 +282,7 @@ export default function MarketplacePage() {
               <div className="flex flex-wrap items-center gap-2 mb-0.5">
                 <span className="text-white font-bold text-sm">LocalFix Marketplace Safety Notice</span>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold text-primary-300"
-                  style={{ background: 'rgba(91,19,236,0.3)', border: '1px solid rgba(91,19,236,0.4)' }}>
+                  style={{ background: 'rgba(21, 128, 216,0.3)', border: '1px solid rgba(21, 128, 216,0.4)' }}>
                   P2P Direct Trade
                 </span>
               </div>
@@ -308,7 +308,7 @@ export default function MarketplacePage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search tools, spare parts, building materials, pre-owned appliances..."
               className="w-full pl-10 pr-10 py-3 rounded-xl text-sm outline-none"
-              style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(139,92,246,0.2)', color: '#e2e0ff' }}
+              style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
             />
             <button className="absolute right-3 top-1/2 -translate-y-1/2" aria-label="Voice search">
               <Mic className="w-4 h-4 text-gray-500" />
@@ -316,7 +316,7 @@ export default function MarketplacePage() {
           </div>
           <button
             onClick={() => setPostModalOpen(true)}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-[#5B13EC] hover:bg-[#4C1D95] text-white flex-shrink-0 transition-all cursor-pointer"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-[#1580D8] hover:bg-[#4C1D95] text-white flex-shrink-0 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Post an Item for Sale
@@ -333,7 +333,7 @@ export default function MarketplacePage() {
                 'flex-shrink-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-medium transition-all',
                 selectedCategory === cat ? 'bg-primary-700 text-white' : 'text-gray-400 hover:text-gray-200'
               )}
-              style={{ background: selectedCategory === cat ? undefined : 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}
+              style={{ background: selectedCategory === cat ? undefined : 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}
             >
               {cat}
             </button>
@@ -353,7 +353,7 @@ export default function MarketplacePage() {
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all',
                 f.active ? 'bg-primary-700 text-white' : 'text-gray-400 hover:text-gray-200'
               )}
-              style={{ background: f.active ? undefined : 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}
+              style={{ background: f.active ? undefined : 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}
             >
               {f.icon && <span>{f.icon}</span>}
               {f.label}
@@ -364,13 +364,13 @@ export default function MarketplacePage() {
             <button
               key={c}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs text-gray-400 hover:text-gray-200 transition-all"
-              style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}
+              style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}
             >
               {c}
             </button>
           ))}
           <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs text-gray-400"
-            style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}>
+            style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
             <Filter className="w-3 h-3" /> All Sellers
           </button>
           <div className="ml-auto flex items-center gap-2">
@@ -405,11 +405,11 @@ export default function MarketplacePage() {
               </div>
               <div className="flex items-center gap-2">
                 <button className="p-2 rounded-xl text-gray-400 hover:text-white transition-colors"
-                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}>
+                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
                   <Grid className="w-4 h-4" />
                 </button>
                 <button className="p-2 rounded-xl text-gray-400 hover:text-white transition-colors"
-                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}>
+                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
                   <Map className="w-4 h-4" />
                 </button>
               </div>
@@ -501,8 +501,8 @@ export default function MarketplacePage() {
                   {/* CTA */}
                   {item.status === 'available' ? (
                     <button
-                      className="w-full py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:bg-[#5B13EC] bg-[#7C3AED]"
-                      style={{ border: '1px solid rgba(139,92,246,0.3)' }}
+                      className="w-full py-2.5 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:bg-[#1580D8] bg-[#2196F3]"
+                      style={{ border: '1px solid rgba(56, 189, 248,0.3)' }}
                       onClick={(e) => {
                         e.stopPropagation()
                         useChatStore.getState().openChat({
@@ -520,7 +520,7 @@ export default function MarketplacePage() {
                   ) : (
                     <button
                       className="w-full py-2.5 rounded-xl text-xs font-semibold text-gray-300 flex items-center justify-center gap-1.5"
-                      style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}
+                      style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}
                     >
                       Join Backup Queue
                     </button>
@@ -532,7 +532,7 @@ export default function MarketplacePage() {
             {/* Load more */}
             <button
               className="w-full py-3 rounded-xl text-sm font-semibold text-gray-300 flex items-center justify-center gap-2 transition-all hover:bg-white/5"
-              style={{ background: 'rgba(26,19,48,0.4)', border: '1px solid rgba(139,92,246,0.15)' }}
+              style={{ background: 'rgba(26,19,48,0.4)', border: '1px solid rgba(56, 189, 248,0.15)' }}
             >
               Load More Neighborhood Listings
               <ChevronDown className="w-4 h-4" />
@@ -557,7 +557,7 @@ export default function MarketplacePage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(139,92,246,0.1)' }}>
+              <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(56, 189, 248,0.1)' }}>
                 <button className="w-full py-2 rounded-xl text-xs font-medium text-error hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5"
                   style={{ border: '1px solid rgba(239,68,68,0.3)' }}>
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -578,11 +578,11 @@ export default function MarketplacePage() {
               {/* Saved items */}
               <div className="flex gap-2 mb-3">
                 <button className="flex-1 py-1.5 rounded-xl text-xs font-medium text-primary-300"
-                  style={{ background: 'rgba(91,19,236,0.2)', border: '1px solid rgba(91,19,236,0.3)' }}>
+                  style={{ background: 'rgba(21, 128, 216,0.2)', border: '1px solid rgba(21, 128, 216,0.3)' }}>
                   Saved Items ({MY_SAVED.length})
                 </button>
                 <button className="flex-1 py-1.5 rounded-xl text-xs font-medium text-gray-400 hover:text-gray-200 transition-colors"
-                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(139,92,246,0.15)' }}>
+                  style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
                   My Listings (1)
                 </button>
               </div>
@@ -618,7 +618,7 @@ export default function MarketplacePage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button className="py-1.5 rounded-lg text-[11px] font-medium text-primary-300 transition-colors hover:bg-primary-700/20"
-                    style={{ border: '1px solid rgba(91,19,236,0.3)' }}>
+                    style={{ border: '1px solid rgba(21, 128, 216,0.3)' }}>
                     Edit Price
                   </button>
                   <button className="py-1.5 rounded-lg text-[11px] font-medium text-green-400"
@@ -680,7 +680,7 @@ export default function MarketplacePage() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               className="glass-panel w-full max-w-lg rounded-3xl p-6 relative"
-              style={{ border: '1px solid rgba(139,92,246,0.3)', background: 'rgba(14,10,26,0.95)' }}
+              style={{ border: '1px solid rgba(56, 189, 248,0.3)', background: 'rgba(14,10,26,0.95)' }}
             >
               <button
                 onClick={() => setPostModalOpen(false)}

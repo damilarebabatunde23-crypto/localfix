@@ -531,7 +531,7 @@ export default function ProfilePage() {
             <button
               onClick={() => navigate('/login')}
               className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
-              style={{ background: '#5B13EC', color: '#FFFFFF' }}
+              style={{ background: '#1580D8', color: '#FFFFFF' }}
             >
               Sign In
             </button>
@@ -667,7 +667,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={() => setIsVerifyModalOpen(true)}
                       className="on-brand px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition-all hover:brightness-110"
-                      style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                      style={{ background: '#1580D8', color: '#FFFFFF' }}
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>{user.verificationStatus === 'rejected' ? 'Re-submit Country ID Verification' : 'Verify Your Account (Submit Country ID)'}</span>
@@ -760,7 +760,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => setIsEditModalOpen(true)}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow"
-                style={{ background: '#5B13EC' }}
+                style={{ background: '#1580D8' }}
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -995,7 +995,7 @@ export default function ProfilePage() {
                   type="button"
                   onClick={() => navigate('/feed')}
                   className="on-brand px-3.5 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-all"
-                  style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                  style={{ background: '#1580D8', color: '#FFFFFF' }}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>New Feed Post</span>
@@ -1357,7 +1357,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => setTab('wallet')}
                       className="w-full py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
-                      style={{ background: '#5B13EC' }}
+                      style={{ background: '#1580D8' }}
                     >
                       Withdraw to Commercial Bank (GTB)
                     </button>
@@ -1494,7 +1494,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => navigate('/services')}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-glow-sm"
-                      style={{ background: '#5B13EC' }}
+                      style={{ background: '#1580D8' }}
                     >
                       Find Artisans Nearby →
                     </button>
@@ -1541,7 +1541,7 @@ export default function ProfilePage() {
                       <button
                         onClick={handleInstantTransfer}
                         className="px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow cursor-pointer"
-                        style={{ background: '#5B13EC' }}
+                        style={{ background: '#1580D8' }}
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" />
                         Withdraw to Bank
@@ -1939,7 +1939,7 @@ export default function ProfilePage() {
                     onClick={handleInstantTransfer}
                     disabled={isTransferring}
                     className="w-full py-3.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
-                    style={{ background: '#5B13EC' }}
+                    style={{ background: '#1580D8' }}
                   >
                     {isTransferring ? 'Processing 2FA Transfer...' : 'Initiate Instant Transfer (2FA)'}
                   </button>
@@ -2108,7 +2108,7 @@ export default function ProfilePage() {
                         }
                       }}
                       className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2"
-                      style={{ background: '#5B13EC' }}
+                      style={{ background: '#1580D8' }}
                     >
                       <User className="w-4 h-4" />
                       <span>View Public Artisan Profile</span>
@@ -2117,7 +2117,7 @@ export default function ProfilePage() {
                     <Link
                       to="/services"
                       className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2"
-                      style={{ background: '#5B13EC' }}
+                      style={{ background: '#1580D8' }}
                     >
                       <Briefcase className="w-4 h-4" />
                       <span>Explore Verified Artisans & Post a Job</span>
@@ -2166,7 +2166,7 @@ export default function ProfilePage() {
                 <button
                   onClick={() => navigate('/services')}
                   className="px-5 py-3 rounded-xl text-xs font-bold text-white shadow-glow inline-flex items-center gap-2 cursor-pointer"
-                  style={{ background: '#5B13EC' }}
+                  style={{ background: '#1580D8' }}
                 >
                   <Wrench className="w-4 h-4" />
                   <span>Book Equipment Inspection</span>
@@ -2849,7 +2849,7 @@ export default function ProfilePage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="glass-panel max-w-lg w-full rounded-3xl border border-primary-500/30 text-white shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden"
-              style={{ background: '#1A1330' }}
+              style={{ background: '#1B212E' }}
             >
               <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-white/10 flex-shrink-0">
                 <div className="flex items-center gap-2">
@@ -3164,7 +3164,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     className="on-brand flex-1 py-3 rounded-xl text-sm font-black text-white shadow-lg flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
-                    style={{ background: '#5B13EC', color: '#FFFFFF', boxShadow: '0 6px 20px rgba(91,19,236,0.55)' }}
+                    style={{ background: '#1580D8', color: '#FFFFFF', boxShadow: '0 6px 20px rgba(21, 128, 216,0.55)' }}
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
@@ -3185,7 +3185,7 @@ export default function ProfilePage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 16 }}
               className="glass-panel rounded-3xl p-6 sm:p-7 max-w-lg w-full max-h-[90dvh] overflow-y-auto border border-primary-500/40 shadow-2xl"
-              style={{ background: '#1A1330' }}
+              style={{ background: '#1B212E' }}
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5">
@@ -3360,7 +3360,7 @@ export default function ProfilePage() {
                     type="submit"
                     disabled={isSubmittingVerify || isUploadingIdDoc}
                     className="on-brand flex-1 py-3 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60"
-                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    style={{ background: '#1580D8', color: '#FFFFFF' }}
                   >
                     {isSubmittingVerify ? 'Submitting...' : 'Submit for Verification'}
                   </button>

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/widgets/localfix_logo.dart';
+import '../../../core/widgets/legal_policies_sheet.dart';
 
 class _FixerBgScene {
   final String assetPath;
@@ -659,6 +660,20 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                                 _buildTrustBadge(Icons.shield_outlined, 'Escrow Protected'),
                                 _buildTrustBadge(Icons.public_rounded, 'Global GPS'),
                               ],
+                            ),
+                            const SizedBox(height: 12),
+                            GestureDetector(
+                              onTap: () => LegalPoliciesSheet.show(context),
+                              child: const Text(
+                                'Terms of Service · Privacy Policy · Escrow Refund Policy',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white60,
+                                  fontSize: 11,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: Colors.white38,
+                                ),
+                              ),
                             ),
                           ],
                         ),

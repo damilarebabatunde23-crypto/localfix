@@ -194,7 +194,7 @@ export default function WorkerProfilePage() {
         <p className="text-sm text-gray-400 max-w-sm mb-6">This artisan has not registered yet or is pending verification.</p>
         <button
           onClick={() => navigate('/workers')}
-          className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
         >
           Browse Verified Artisans
         </button>
@@ -238,7 +238,7 @@ export default function WorkerProfilePage() {
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
             {/* Clickable High-Resolution Avatar with Zoom Preview Trigger */}
             <div className="relative group flex-shrink-0 cursor-pointer" onClick={() => setIsAvatarModalOpen(true)}>
-              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-2 border-primary-500/50 shadow-glow relative bg-[#1E1636]">
+              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-2 border-primary-500/50 shadow-glow relative bg-[#242B3A]">
                 <img
                   src={worker.avatar}
                   alt={worker.displayName}
@@ -420,7 +420,7 @@ export default function WorkerProfilePage() {
           <button
             onClick={() => navigate(`/book/${worker.id}`)}
             className="col-span-2 sm:col-span-2 py-4 rounded-2xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow cursor-pointer"
-            style={{ background: '#5B13EC' }}
+            style={{ background: '#1580D8' }}
           >
             <Calendar className="w-4 h-4" />
             <span>Book Artisan (Escrow/Direct)</span>
@@ -788,7 +788,7 @@ export default function WorkerProfilePage() {
                     navigate(`/book/${worker.id}`)
                   }}
                   className="flex-1 py-3 rounded-xl text-xs font-bold text-white shadow-glow"
-                  style={{ background: '#5B13EC' }}
+                  style={{ background: '#1580D8' }}
                 >
                   Book {worker.displayName.split(' ')[0]} Now
                 </button>

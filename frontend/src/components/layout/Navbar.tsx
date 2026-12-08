@@ -176,11 +176,11 @@ export default function Navbar() {
     ? 'rgba(14,10,26,0.92)'
     : 'rgba(255,255,255,0.92)'
   const navbarBorder = isDark
-    ? '1px solid rgba(139,92,246,0.12)'
-    : '1px solid rgba(91,19,236,0.12)'
+    ? '1px solid rgba(56, 189, 248,0.12)'
+    : '1px solid rgba(21, 128, 216,0.12)'
   const navbarShadow = isDark
-    ? '0 2px 20px rgba(91,19,236,0.15)'
-    : '0 2px 20px rgba(91,19,236,0.08)'
+    ? '0 2px 20px rgba(21, 128, 216,0.15)'
+    : '0 2px 20px rgba(21, 128, 216,0.08)'
 
   return (
     <>
@@ -254,8 +254,8 @@ export default function Navbar() {
                       className="absolute top-full left-0 mt-1.5 w-48 rounded-xl overflow-hidden z-50"
                       style={{
                         background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(139,92,246,0.18)' : '1px solid rgba(91,19,236,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.4)' : '0 16px 40px rgba(91,19,236,0.12)',
+                        border: isDark ? '1px solid rgba(56, 189, 248,0.18)' : '1px solid rgba(21, 128, 216,0.15)',
+                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.4)' : '0 16px 40px rgba(21, 128, 216,0.12)',
                       }}
                     >
                       {MORE_NAV.map((link) => (
@@ -300,16 +300,16 @@ export default function Navbar() {
                 )}
                 title="Change Global Currency"
               >
-                <option value="USD" className="bg-[#1E1636] text-white">$ USD</option>
-                <option value="EUR" className="bg-[#1E1636] text-white">€ EUR</option>
-                <option value="GBP" className="bg-[#1E1636] text-white">£ GBP</option>
-                <option value="NGN" className="bg-[#1E1636] text-white">₦ NGN</option>
-                <option value="GHS" className="bg-[#1E1636] text-white">GH₵ GHS</option>
-                <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
-                <option value="ZAR" className="bg-[#1E1636] text-white">R ZAR</option>
-                <option value="CAD" className="bg-[#1E1636] text-white">$ CAD</option>
-                <option value="AUD" className="bg-[#1E1636] text-white">$ AUD</option>
-                <option value="AED" className="bg-[#1E1636] text-white">AED</option>
+                <option value="USD" className="bg-[#242B3A] text-white">$ USD</option>
+                <option value="EUR" className="bg-[#242B3A] text-white">€ EUR</option>
+                <option value="GBP" className="bg-[#242B3A] text-white">£ GBP</option>
+                <option value="NGN" className="bg-[#242B3A] text-white">₦ NGN</option>
+                <option value="GHS" className="bg-[#242B3A] text-white">GH₵ GHS</option>
+                <option value="KES" className="bg-[#242B3A] text-white">KSh KES</option>
+                <option value="ZAR" className="bg-[#242B3A] text-white">R ZAR</option>
+                <option value="CAD" className="bg-[#242B3A] text-white">$ CAD</option>
+                <option value="AUD" className="bg-[#242B3A] text-white">$ AUD</option>
+                <option value="AED" className="bg-[#242B3A] text-white">AED</option>
               </select>
             </div>
 
@@ -402,7 +402,7 @@ export default function Navbar() {
                       transition={{ duration: 0.16 }}
                       className="fixed left-3 right-3 top-[66px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[70]"
                       style={{
-                        background: isDark ? '#1A1330' : '#FFFFFF',
+                        background: isDark ? '#1B212E' : '#FFFFFF',
                         border: isDark ? '1px solid #312654' : '1px solid #E5E7EB',
                         boxShadow: isDark ? '0 20px 50px rgba(0,0,0,0.65)' : '0 20px 50px rgba(15,23,42,0.14)',
                       }}
@@ -422,7 +422,7 @@ export default function Navbar() {
                           {unreadNotifications > 0 && (
                             <span
                               className="on-brand px-2 py-0.5 rounded-full text-[10px] font-bold"
-                              style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                              style={{ background: '#1580D8', color: '#FFFFFF' }}
                             >
                               {unreadNotifications} unread
                             </span>
@@ -562,7 +562,7 @@ export default function Navbar() {
               >
                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
                 {unreadMessages > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#7C3AED] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#2196F3] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
                     {unreadMessages}
                   </span>
                 )}
@@ -581,7 +581,7 @@ export default function Navbar() {
                       ? 'border-primary-500/40 hover:border-primary-400'
                       : 'border-primary-300 hover:border-primary-500 bg-primary-50'
                   )}
-                  style={isDark ? { background: 'rgba(91,19,236,0.6)' } : {}}
+                  style={isDark ? { background: 'rgba(21, 128, 216,0.6)' } : {}}
                 >
                   <img
                     src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.firstName}&backgroundColor=6D28D9`}
@@ -604,8 +604,8 @@ export default function Navbar() {
                       className="absolute top-full right-0 mt-1.5 w-56 rounded-2xl overflow-hidden z-50"
                       style={{
                         background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(139,92,246,0.18)' : '1px solid rgba(91,19,236,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(91,19,236,0.12)',
+                        border: isDark ? '1px solid rgba(56, 189, 248,0.18)' : '1px solid rgba(21, 128, 216,0.15)',
+                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(21, 128, 216,0.12)',
                       }}
                     >
                       {/* User info header */}
@@ -674,7 +674,7 @@ export default function Navbar() {
                 <Link
                   to="/register"
                   className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all"
-                  style={{ background: '#5B13EC' }}
+                  style={{ background: '#1580D8' }}
                 >
                   Get Started
                 </Link>
@@ -704,7 +704,7 @@ export default function Navbar() {
               style={{
                 background: isDark ? 'rgba(14,10,26,0.98)' : 'rgba(255,255,255,0.98)',
                 backdropFilter: 'blur(20px)',
-                borderBottom: isDark ? '1px solid rgba(139,92,246,0.12)' : '1px solid rgba(91,19,236,0.1)',
+                borderBottom: isDark ? '1px solid rgba(56, 189, 248,0.12)' : '1px solid rgba(21, 128, 216,0.1)',
               }}
             >
               <nav aria-label="Mobile navigation" className="max-w-[1400px] mx-auto px-4 pt-3 pb-8 flex flex-col gap-1">
@@ -743,13 +743,13 @@ export default function Navbar() {
                     )}
                     aria-label="Change Global Currency"
                   >
-                    <option value="USD" className="bg-[#1E1636] text-white">$ USD</option>
-                    <option value="EUR" className="bg-[#1E1636] text-white">€ EUR</option>
-                    <option value="GBP" className="bg-[#1E1636] text-white">£ GBP</option>
-                    <option value="NGN" className="bg-[#1E1636] text-white">₦ NGN</option>
-                    <option value="CAD" className="bg-[#1E1636] text-white">$ CAD</option>
-                    <option value="AUD" className="bg-[#1E1636] text-white">$ AUD</option>
-                    <option value="KES" className="bg-[#1E1636] text-white">KSh KES</option>
+                    <option value="USD" className="bg-[#242B3A] text-white">$ USD</option>
+                    <option value="EUR" className="bg-[#242B3A] text-white">€ EUR</option>
+                    <option value="GBP" className="bg-[#242B3A] text-white">£ GBP</option>
+                    <option value="NGN" className="bg-[#242B3A] text-white">₦ NGN</option>
+                    <option value="CAD" className="bg-[#242B3A] text-white">$ CAD</option>
+                    <option value="AUD" className="bg-[#242B3A] text-white">$ AUD</option>
+                    <option value="KES" className="bg-[#242B3A] text-white">KSh KES</option>
                   </select>
                 </div>
                 <button
@@ -796,7 +796,7 @@ export default function Navbar() {
                     </Link>
                     <Link to="/register" onClick={() => setMobileOpen(false)}
                       className="px-4 py-3 rounded-xl text-sm font-bold text-white text-center"
-                      style={{ background: '#5B13EC' }}>
+                      style={{ background: '#1580D8' }}>
                       Create Free Account
                     </Link>
                   </div>

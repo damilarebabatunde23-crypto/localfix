@@ -167,8 +167,8 @@ export default function DisputeMediationPage() {
             <div
               className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               style={{
-                background: 'rgba(91,19,236,0.35)',
-                border: '1px solid rgba(139,92,246,0.3)',
+                background: 'rgba(21, 128, 216,0.35)',
+                border: '1px solid rgba(56, 189, 248,0.3)',
               }}
             >
               <div className="flex items-start gap-4">
@@ -485,7 +485,7 @@ export default function DisputeMediationPage() {
                 onClick={() => handleAction('Request Free Emergency Re-visit')}
                 className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-between transition-all shadow-glow"
                 style={{
-                  background: '#5B13EC',
+                  background: '#1580D8',
                 }}
               >
                 <div className="flex items-center gap-2.5 text-left">

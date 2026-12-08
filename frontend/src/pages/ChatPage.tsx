@@ -357,14 +357,14 @@ export default function ChatPage() {
   )
 
   return (
-    <div className="flex bg-[#0E0A1A] text-white overflow-hidden h-[calc(100dvh-60px)] w-full relative">
+    <div className="flex bg-[#12161F] text-white overflow-hidden h-[calc(100dvh-60px)] w-full relative">
       {/* ======================================================== */}
       {/* 1. LEFT SIDEBAR: Facebook Messenger Conversations List   */}
       {/* ======================================================== */}
       <div
         className={`${
           mobileView === 'threads' ? 'flex' : 'hidden md:flex'
-        } w-full md:w-80 lg:w-96 flex-col border-r border-primary-500/15 flex-shrink-0 bg-[#1A1330]`}
+        } w-full md:w-80 lg:w-96 flex-col border-r border-primary-500/15 flex-shrink-0 bg-[#1B212E]`}
       >
         {/* Top Header */}
         <div className="p-3.5 sm:p-4 border-b border-white/5 flex items-center justify-between">
@@ -463,9 +463,9 @@ export default function ChatPage() {
                 >
                   <div className="relative">
                     <div className="w-12 h-12 rounded-full p-0.5 bg-primary-700 group-hover:scale-105 transition-transform">
-                      <img src={c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}&backgroundColor=6D28D9`} alt={c.name} className="w-full h-full rounded-full object-cover border-2 border-[#1A1330]" />
+                      <img src={c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}&backgroundColor=6D28D9`} alt={c.name} className="w-full h-full rounded-full object-cover border-2 border-[#1B212E]" />
                     </div>
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
+                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
                   </div>
                   <span className="text-[11px] text-gray-300 group-hover:text-white font-medium truncate max-w-[60px] text-center">
                     {c.name.split(' ')[0]}
@@ -514,7 +514,7 @@ export default function ChatPage() {
                       className="w-12 h-12 rounded-full object-cover border border-white/10"
                     />
                     {thread.user.online && (
-                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
+                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
                     )}
                   </div>
 
@@ -545,10 +545,10 @@ export default function ChatPage() {
       <div
         className={`${
           mobileView === 'chat' ? 'flex' : 'hidden md:flex'
-        } flex-1 flex-col h-full bg-[#0E0A1A] relative overflow-hidden`}
+        } flex-1 flex-col h-full bg-[#12161F] relative overflow-hidden`}
       >
         {!activeThread || !currentCounterpart ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400 bg-[#0E0A1A]">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400 bg-[#12161F]">
             <div className="w-16 h-16 rounded-2xl bg-primary-500/10 flex items-center justify-center mb-4 border border-primary-500/20">
               <MessageSquare className="w-8 h-8 text-primary-400" />
             </div>
@@ -556,7 +556,7 @@ export default function ChatPage() {
             <p className="text-xs text-gray-400 max-w-sm mb-6">Explore verified artisans in your area and click "Message" or "Direct Call" to connect in real-time.</p>
             <button
               onClick={() => navigate('/workers')}
-              className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-lg cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-lg cursor-pointer"
             >
               Browse Verified Artisans
             </button>
@@ -567,8 +567,8 @@ export default function ChatPage() {
             <div
               className="px-4 py-3 flex items-center justify-between flex-shrink-0"
               style={{
-                background: '#1A1330',
-                borderBottom: '1px solid rgba(139,92,246, 0.15)',
+                background: '#1B212E',
+                borderBottom: '1px solid rgba(56, 189, 248, 0.15)',
               }}
             >
           <div className="flex items-center gap-3 min-w-0">
@@ -589,7 +589,7 @@ export default function ChatPage() {
                 alt={currentCounterpart.name}
                 className="w-10 h-10 rounded-full object-cover border border-primary-400/40"
               />
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0E0A1A]" />
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#12161F]" />
             </div>
 
             <div className="min-w-0">
@@ -768,7 +768,7 @@ export default function ChatPage() {
                         className="p-1 select-none cursor-pointer"
                         title="Liked"
                       >
-                        <span className="text-5xl filter drop-shadow-[0_4px_14px_rgba(124,58,237,0.7)]">👍</span>
+                        <span className="text-5xl filter drop-shadow-[0_4px_14px_rgba(33, 150, 243,0.7)]">👍</span>
                       </motion.div>
                     ) : (
                       <div
@@ -779,7 +779,7 @@ export default function ChatPage() {
                         }`}
                         style={{
                           background: isMe
-                            ? '#7C3AED'
+                            ? '#2196F3'
                             : 'rgba(255, 255, 255, 0.08)',
                           border: isMe ? 'none' : '1px solid rgba(255, 255, 255, 0.07)',
                         }}
@@ -821,7 +821,7 @@ export default function ChatPage() {
                     {/* Reaction Badges on Message */}
                     {msg.reactions && Object.keys(msg.reactions).length > 0 && (
                       <div
-                        className={`absolute -bottom-2.5 flex items-center gap-1 bg-[#1A1330] px-2 py-0.5 rounded-full border border-primary-500/30 text-xs shadow-md z-10 ${
+                        className={`absolute -bottom-2.5 flex items-center gap-1 bg-[#1B212E] px-2 py-0.5 rounded-full border border-primary-500/30 text-xs shadow-md z-10 ${
                           isMe ? 'right-2' : 'left-2'
                         }`}
                       >
@@ -927,7 +927,7 @@ export default function ChatPage() {
           className="p-2 sm:p-3 pb-3 sm:pb-3 flex items-center gap-1.5 sm:gap-2 flex-shrink-0 safe-area-inset-bottom"
           style={{
             background: 'rgba(23, 18, 38, 0.98)',
-            borderTop: '1px solid rgba(139,92,246, 0.15)',
+            borderTop: '1px solid rgba(56, 189, 248, 0.15)',
           }}
         >
           <input
@@ -1005,7 +1005,7 @@ export default function ChatPage() {
               className="w-full px-4 py-2.5 rounded-full text-sm text-white placeholder-gray-500 outline-none transition-all"
               style={{
                 background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(139,92,246, 0.2)',
+                border: '1px solid rgba(56, 189, 248, 0.2)',
               }}
             />
           </div>
@@ -1022,7 +1022,7 @@ export default function ChatPage() {
           ) : (
             <button
               onClick={() => handleSendMessage()}
-              className="p-2.5 rounded-full bg-[#7C3AED] hover:bg-[#5B13EC] text-white hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer"
+              className="p-2.5 rounded-full bg-[#2196F3] hover:bg-[#1580D8] text-white hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer"
               title="Send message"
             >
               <Send className="w-4 h-4" />
@@ -1048,7 +1048,7 @@ export default function ChatPage() {
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 40, opacity: 0 }}
-              className="fixed lg:static top-[60px] bottom-0 right-0 z-40 w-[min(320px,88vw)] lg:w-80 flex-shrink-0 flex flex-col border-l border-primary-500/15 bg-[#1A1330] overflow-y-auto no-scrollbar p-5 shadow-2xl lg:shadow-none"
+              className="fixed lg:static top-[60px] bottom-0 right-0 z-40 w-[min(320px,88vw)] lg:w-80 flex-shrink-0 flex flex-col border-l border-primary-500/15 bg-[#1B212E] overflow-y-auto no-scrollbar p-5 shadow-2xl lg:shadow-none"
             >
               {/* Mobile close button */}
               <div className="flex justify-end lg:hidden mb-2">
@@ -1071,7 +1071,7 @@ export default function ChatPage() {
                   alt={currentCounterpart.name}
                   className="w-20 h-20 rounded-full object-cover border-2 border-primary-400"
                 />
-                <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#1A1330]" />
+                <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
               </div>
               <h2 className="text-base font-bold text-white">{currentCounterpart.name}</h2>
               <p className="text-xs text-primary-300 font-medium mt-0.5">{currentCounterpart.role || 'Verified Artisan'}</p>

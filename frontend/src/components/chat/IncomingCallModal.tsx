@@ -39,8 +39,8 @@ export default function IncomingCallModal() {
           className="w-full max-w-sm sm:max-w-md rounded-3xl p-6 sm:p-7 flex flex-col items-center text-center shadow-2xl relative overflow-hidden"
           style={{
             background: '#1f1838',
-            border: '1.5px solid rgba(139,92,246, 0.4)',
-            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(91,19,236, 0.4)',
+            border: '1.5px solid rgba(56, 189, 248, 0.4)',
+            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(21, 128, 216, 0.4)',
           }}
         >
           {/* Pulsing ring indicator */}

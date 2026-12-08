@@ -76,17 +76,17 @@ export default function Footer() {
         background: isDark
           ? 'rgba(14,10,26,0.95)'
           : '#F8F7FF',
-        borderColor: isDark ? 'rgba(139,92,246,0.18)' : 'rgba(91,19,236,0.15)',
+        borderColor: isDark ? 'rgba(56, 189, 248,0.18)' : 'rgba(21, 128, 216,0.15)',
         boxShadow: isDark
           ? '0 -10px 40px rgba(0,0,0,0.35)'
-          : '0 -10px 30px rgba(91,19,236,0.06)',
+          : '0 -10px 30px rgba(21, 128, 216,0.06)',
       }}
     >
       {/* ── Top Guarantee & Trust Assurance Strip ── */}
       <div
         className="border-b px-4 py-4"
         style={{
-          borderColor: isDark ? 'rgba(139,92,246,0.12)' : 'rgba(91,19,236,0.12)',
+          borderColor: isDark ? 'rgba(56, 189, 248,0.12)' : 'rgba(21, 128, 216,0.12)',
           background: isDark ? 'rgba(26,19,48,0.4)' : 'rgba(255,255,255,0.6)',
         }}
       >
@@ -167,7 +167,7 @@ export default function Footer() {
               <div
                 className="w-11 h-11 rounded-2xl overflow-hidden border-[1.5px] flex items-center justify-center bg-transparent"
                 style={{
-                  borderColor: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(91,19,236,0.45)',
+                  borderColor: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(21, 128, 216,0.45)',
                   background: 'transparent',
                 }}
               >
@@ -197,9 +197,9 @@ export default function Footer() {
               <span
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border"
                 style={{
-                  background: isDark ? 'rgba(91,19,236,0.2)' : 'rgba(91,19,236,0.08)',
-                  borderColor: isDark ? 'rgba(139,92,246,0.3)' : 'rgba(91,19,236,0.2)',
-                  color: isDark ? '#e9d5ff' : '#5B13EC',
+                  background: isDark ? 'rgba(21, 128, 216,0.2)' : 'rgba(21, 128, 216,0.08)',
+                  borderColor: isDark ? 'rgba(56, 189, 248,0.3)' : 'rgba(21, 128, 216,0.2)',
+                  color: isDark ? '#e9d5ff' : '#1580D8',
                 }}
               >
                 <Wrench className="w-3.5 h-3.5 text-primary-400" />
@@ -257,7 +257,7 @@ export default function Footer() {
         {/* ── Worldwide Hubs Strip ── */}
         <div
           className="mt-10 sm:mt-12 pt-6 pb-4 border-t flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs"
-          style={{ borderColor: isDark ? 'rgba(139,92,246,0.12)' : 'rgba(91,19,236,0.12)' }}
+          style={{ borderColor: isDark ? 'rgba(56, 189, 248,0.12)' : 'rgba(21, 128, 216,0.12)' }}
         >
           <div className="flex flex-wrap items-center gap-2">
             <Globe className="w-4 h-4 text-primary-400 flex-shrink-0" />
@@ -289,7 +289,7 @@ export default function Footer() {
         {/* ── Bottom Legal & Copyright Bar ── */}
         <div
           className="pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-center sm:text-left"
-          style={{ borderColor: isDark ? 'rgba(139,92,246,0.08)' : 'rgba(91,19,236,0.08)' }}
+          style={{ borderColor: isDark ? 'rgba(56, 189, 248,0.08)' : 'rgba(21, 128, 216,0.08)' }}
         >
           <p style={{ color: isDark ? '#A99BD0' : '#4A4160' }}>
             © 2026 LocalFix Platform Technologies Inc. All rights reserved. Worldwide Multi-Currency &amp; P2P Trade Network.

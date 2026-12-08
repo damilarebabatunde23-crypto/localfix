@@ -235,8 +235,8 @@ export default function EscrowSettlementPage() {
             <div
               className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               style={{
-                background: 'rgba(91,19,236,0.35)',
-                border: '1px solid rgba(139,92,246,0.3)',
+                background: 'rgba(21, 128, 216,0.35)',
+                border: '1px solid rgba(56, 189, 248,0.3)',
               }}
             >
               <div>
@@ -557,7 +557,7 @@ export default function EscrowSettlementPage() {
                 disabled={isReleasing || isReleased}
                 className="w-full py-4 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow mt-4"
                 style={{
-                  background: '#5B13EC',
+                  background: '#1580D8',
                 }}
               >
                 {isReleasing ? (
@@ -606,7 +606,7 @@ export default function EscrowSettlementPage() {
               {/* 14-Day Warranty */}
               <div
                 className="p-3.5 rounded-xl text-xs space-y-1.5 mt-3"
-                style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(139,92,246,0.2)' }}
+                style={{ background: 'rgba(21, 128, 216,0.1)', border: '1px solid rgba(56, 189, 248,0.2)' }}
               >
                 <div className="flex items-center gap-1.5 text-primary-300 font-bold">
                   <ShieldCheck className="w-4 h-4 text-primary-400" />

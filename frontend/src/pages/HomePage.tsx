@@ -218,8 +218,8 @@ export default function HomePage() {
         {/* ── Hero Section with Background Image & Subtle Parallax ── */}
         <section
           ref={heroRef}
-          className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 border border-primary-500/30 bg-[#0E0A1A]"
-          style={{ backgroundColor: '#0E0A1A' }}
+          className="hero-banner relative rounded-2xl sm:rounded-3xl overflow-hidden mb-4 mt-4 mx-0 border border-primary-500/30 bg-[#12161F]"
+          style={{ backgroundColor: '#12161F' }}
         >
           {/* Background image with parallax on scroll */}
           <motion.div
@@ -237,7 +237,7 @@ export default function HomePage() {
           <div
             className="absolute inset-0 z-0"
             style={{
-              background: 'linear-gradient(135deg, rgba(14,10,26,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(91,19,236,0.32) 100%)',
+              background: 'linear-gradient(135deg, rgba(14,10,26,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(21, 128, 216,0.32) 100%)',
             }}
           />
           {/* Ambient bottom rim lighting */}
@@ -310,7 +310,7 @@ export default function HomePage() {
                     }
                   }}
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:brightness-110 active:scale-95 flex-shrink-0"
-                  style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
+                  style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)' }}
                 >
                   Find Pro
                 </button>
@@ -533,7 +533,7 @@ export default function HomePage() {
                   <button
                     onClick={() => navigate('/profile')}
                     className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
-                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    style={{ background: '#1580D8', color: '#FFFFFF' }}
                   >
                     Manage My Artisan Profile
                   </button>
@@ -547,7 +547,7 @@ export default function HomePage() {
                   <button
                     onClick={() => navigate('/register')}
                     className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
-                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    style={{ background: '#1580D8', color: '#FFFFFF' }}
                   >
                     + Register as First Artisan
                   </button>
@@ -610,7 +610,7 @@ export default function HomePage() {
                       <div
                         key={s.label}
                         className="text-center rounded-xl py-2"
-                        style={{ background: 'rgba(91,19,236,0.12)' }}
+                        style={{ background: 'rgba(21, 128, 216,0.12)' }}
                       >
                         <div className="text-white text-sm font-bold">{s.value}</div>
                         <div className="text-gray-500 text-[10px]">{s.label}</div>
@@ -640,14 +640,14 @@ export default function HomePage() {
                     <button
                       onClick={() => navigate(`/workers/${worker.id}`)}
                       className="py-2 rounded-xl text-xs font-semibold text-primary-300 transition-all hover:bg-primary-700/20"
-                      style={{ border: '1px solid rgba(91,19,236,0.3)' }}
+                      style={{ border: '1px solid rgba(21, 128, 216,0.3)' }}
                     >
                       View Profile
                     </button>
                     <button
                       onClick={() => navigate(`/book/${worker.id}`)}
                       className="py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110 active:scale-95"
-                      style={{ background: '#5B13EC', boxShadow: '0 4px 12px rgba(91,19,236,0.3)' }}
+                      style={{ background: '#1580D8', boxShadow: '0 4px 12px rgba(21, 128, 216,0.3)' }}
                     >
                       Book Now
                     </button>
@@ -678,7 +678,7 @@ export default function HomePage() {
                 <ScrollReveal variant="scale-up" className="col-span-full p-8 glass-panel rounded-2xl text-center text-gray-400">
                   <p className="text-sm font-semibold text-white mb-1">No community videos uploaded yet</p>
                   <p className="text-xs text-gray-400 mb-4">Be the first artisan or resident to share an on-site fix or DIY clip.</p>
-                  <button onClick={() => navigate('/feed')} className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
+                  <button onClick={() => navigate('/feed')} className="px-4 py-2 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
                     + Share First Video
                   </button>
                 </ScrollReveal>
@@ -741,7 +741,7 @@ export default function HomePage() {
                       key={q}
                       onClick={() => navigate('/assistant')}
                       className="w-full text-left px-3 py-2 rounded-xl text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
-                      style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
+                      style={{ background: 'rgba(21, 128, 216,0.1)', border: '1px solid rgba(21, 128, 216,0.2)' }}
                     >
                       {q}
                     </button>
@@ -750,7 +750,7 @@ export default function HomePage() {
                 <button
                   onClick={() => navigate('/assistant')}
                   className="w-full py-2.5 rounded-xl text-sm font-semibold text-white text-center transition-all hover:brightness-110 active:scale-95"
-                  style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
+                  style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.35)' }}
                 >
                   Diagnose with AI →
                 </button>
@@ -841,7 +841,7 @@ export default function HomePage() {
                   </div>
                   <button
                     className="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white"
-                    style={{ background: 'rgba(91,19,236,0.4)', border: '1px solid rgba(139,92,246,0.3)' }}
+                    style={{ background: 'rgba(21, 128, 216,0.4)', border: '1px solid rgba(56, 189, 248,0.3)' }}
                   >
                     {tool.condition}
                   </button>
@@ -915,14 +915,14 @@ export default function HomePage() {
         whileDrag={{ scale: 1.08, cursor: 'grabbing' }}
         className="on-brand fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full text-white font-bold text-xs shadow-2xl cursor-grab active:cursor-grabbing touch-none select-none border border-primary-300/40"
         style={{
-          background: '#5B13EC',
+          background: '#1580D8',
           color: '#FFFFFF',
-          boxShadow: '0 10px 28px rgba(91, 19, 236, 0.5)',
+          boxShadow: '0 10px 28px rgba(21, 128, 216, 0.5)',
         }}
       >
         <span className="relative w-8 h-8 rounded-full overflow-hidden border border-white/30 bg-white/15 flex items-center justify-center flex-shrink-0">
           <img src="/logo.jpg" alt="LocalFix AI" className="w-full h-full object-cover" />
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#5B13EC]" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1580D8]" />
         </span>
         <span className="hidden sm:inline text-white font-bold">LocalFix AI</span>
       </motion.button>

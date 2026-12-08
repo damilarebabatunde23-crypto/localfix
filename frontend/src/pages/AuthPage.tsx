@@ -653,9 +653,9 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="hero-banner relative min-h-screen text-white overflow-hidden" style={{ backgroundColor: '#0E0A1A' }}>
+    <div className="hero-banner relative min-h-screen text-white overflow-hidden" style={{ backgroundColor: '#12161F' }}>
       {/* ── CINEMATIC FIXER BACKGROUND VIDEO (MAXIMUM VISIBILITY) ── */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#0E0A1A]" aria-hidden>
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#12161F]" aria-hidden>
         <video
           ref={videoRef}
           key={currentScene.id}
@@ -913,7 +913,7 @@ export default function AuthPage() {
 
           {/* ── RIGHT: Auth Card ── */}
           <div className="order-1 lg:order-2 lg:col-span-6 min-w-0 w-full">
-            <div className={`bg-[#0E0A1A]/90 backdrop-blur-2xl rounded-3xl p-4 min-[400px]:p-6 sm:p-8 w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} mx-auto border border-white/20 shadow-2xl transition-all duration-300`}>
+            <div className={`bg-[#12161F]/90 backdrop-blur-2xl rounded-3xl p-4 min-[400px]:p-6 sm:p-8 w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} mx-auto border border-white/20 shadow-2xl transition-all duration-300`}>
 
               {/* Mode Tabs (Login / Register) */}
               {mode !== 'forgot' && (
@@ -962,85 +962,16 @@ export default function AuthPage() {
                       <div id="real-google-btn-login" className="w-full flex justify-center empty:hidden" />
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-px bg-white/10" />
-                      <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">or sign in with password</span>
-                      <div className="flex-1 h-px bg-white/10" />
+                    <div className="p-3 rounded-xl bg-primary-900/30 border border-primary-500/30 text-xs text-primary-200 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span>LocalFix uses Google-only sign in &amp; sign up for verified, passwordless security.</span>
                     </div>
-
-                    <form onSubmit={handleLogin} className="space-y-4">
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-300 mb-1.5">Email or Phone Number</label>
-                        <div className="relative">
-                          <Mail className="w-4 h-4 text-primary-400 absolute left-3.5 top-3.5" />
-                          <input
-                            type="text"
-                            value={identifier}
-                            onChange={(e) => setIdentifier(e.target.value)}
-                            placeholder="name@domain.com or 0803 123 4567"
-                            className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex justify-between items-center mb-1.5">
-                          <label className="text-[11px] font-bold text-gray-300">Password</label>
-                          <button type="button" onClick={() => setMode('forgot')} className="text-[10px] text-primary-400 hover:text-primary-300 transition-colors">
-                            Forgot Password?
-                          </button>
-                        </div>
-                        <div className="relative">
-                          <Lock className="w-4 h-4 text-primary-400 absolute left-3.5 top-3.5" />
-                          <input
-                            type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Enter your password"
-                            className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            required
-                          />
-                          <button type="button" onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-3.5 text-gray-400 hover:text-white">
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-300">
-                          <input type="checkbox" checked={rememberDevice} onChange={(e) => setRememberDevice(e.target.checked)}
-                            className="rounded border-white/20 bg-white/5 text-primary-600 focus:ring-0" />
-                          Remember this device
-                        </label>
-                        <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3" /> Protected
-                        </span>
-                      </div>
-
-                      <button type="submit" disabled={isLoading}
-                        className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: '#5B13EC' }}>
-                        {isLoading ? (
-                          <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Signing In...</>
-                        ) : (
-                          <><span>Sign In to LocalFix</span><ArrowRight className="w-4 h-4" /></>
-                        )}
-                      </button>
-
-                      <button type="button" onClick={handleOtp}
-                        className="w-full py-3 rounded-xl text-xs font-semibold text-gray-300 bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center gap-2 transition-colors">
-                        <MessageSquare className="w-3.5 h-3.5 text-primary-400" />
-                        Send OTP via WhatsApp / SMS
-                      </button>
-                    </form>
 
                     <p className="text-center text-[11px] text-gray-400 pt-1 border-t border-white/10">
                       Don't have an account?{' '}
                       <button onClick={() => { setMode('register'); navigate('/register') }}
                         className="text-primary-400 hover:text-primary-300 font-semibold">
-                        Create one free →
+                        Sign up with Google →
                       </button>
                     </p>
                   </motion.div>
@@ -1050,59 +981,41 @@ export default function AuthPage() {
                 {mode === 'register' && (
                   <motion.div key="register" {...fadeVariants} transition={{ duration: 0.2 }} className="space-y-4">
 
-                    {/* Direct Google Sign-Up Highlight Banner */}
-                    <div className="p-4 rounded-2xl bg-[#1E1636] border border-primary-500/30 space-y-3 shadow-glow-sm">
+                    {/* Direct Google-Only Sign-Up Highlight Banner */}
+                    <div className="p-4 rounded-2xl bg-[#242B3A] border border-primary-500/30 space-y-3 shadow-glow-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold text-primary-300 uppercase tracking-wider flex items-center gap-1.5">
                           <Wrench className="w-3.5 h-3.5 text-primary-400" />
-                          Direct Google Onboarding
+                          Google-Only Onboarding
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-500/20 text-primary-200 border border-primary-500/30 font-bold">
-                          Instant 1-Click
+                          Google Only
                         </span>
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white">Create Account with Google Directly</h4>
+                        <h4 className="text-sm font-bold text-white">Create Account with Google</h4>
                         <p className="text-[11px] text-gray-300 mt-0.5">
-                          Instant email verification & zero passwords. Choose your role and join LocalFix in 5 seconds.
+                          Enter your profession below (any legitimate craft or profession worldwide is welcome), choose your role, and sign up with Google.
                         </p>
                       </div>
                       <div className="space-y-2.5">
-                        {accountType === 'worker' && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                            <div>
-                              <label className="block text-[10px] font-bold text-primary-200 mb-1">
-                                Your Profession / Trade *
-                              </label>
-                              <input
-                                type="text"
-                                value={profession}
-                                onChange={(e) => setProfession(e.target.value)}
-                                placeholder="e.g. Electrician, Plumber, Barber, Mechanic..."
-                                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[10px] font-bold text-primary-200 mb-1">
-                                Your Callout Amount ({currency || 'USD'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                step="any"
-                                value={calloutRate || ''}
-                                onChange={(e) => setCalloutRate(Number(e.target.value))}
-                                placeholder="Enter callout amount"
-                                className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
-                              />
-                            </div>
-                          </div>
-                        )}
+                        <div className="pt-1">
+                          <label className="block text-[10px] font-bold text-primary-200 mb-1">
+                            Your Profession / Craft *
+                          </label>
+                          <input
+                            type="text"
+                            value={profession}
+                            onChange={(e) => setProfession(e.target.value)}
+                            placeholder="e.g. Electrician, Plumber, Tailor, Watchmaker..."
+                            className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
+                          />
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
-                            if (accountType === 'worker' && !profession.trim()) {
-                              toast.error('Please enter your profession / trade first before signing up as an Artisan.')
+                            if (!profession.trim() || profession.trim().length < 2) {
+                              toast.error('Please enter your profession first before signing up.')
                               return
                             }
                             handleRealGoogleSignIn(accountType)
@@ -1116,19 +1029,13 @@ export default function AuthPage() {
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                           </svg>
-                          <span>Sign Up Directly with Google</span>
+                          <span>Sign Up with Google</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary-700/60 text-primary-200 font-mono">1-Click</span>
                         </button>
 
                         {/* Official Google Button Render Container */}
                         <div id="real-google-btn-register" className="w-full flex justify-center empty:hidden" />
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 my-2 text-xs text-gray-500">
-                      <div className="flex-1 h-px bg-white/10" />
-                      <span className="text-[10px] uppercase tracking-wider font-semibold">or register with manual details below</span>
-                      <div className="flex-1 h-px bg-white/10" />
                     </div>
 
                     {/* Account type selector */}
@@ -1186,327 +1093,7 @@ export default function AuthPage() {
                       </div>
                     </div>
 
-                    <form onSubmit={handleRegister} className="space-y-3.5">
-                      {/* Name row */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">First Name *</label>
-                          <div className="relative">
-                            <User className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                            <input
-                              type="text"
-                              value={firstName}
-                              onChange={(e) => setFirstName(e.target.value)}
-                              placeholder="e.g. Babatunde"
-                              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              required
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">Last Name *</label>
-                          <input
-                            type="text"
-                            value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
-                            placeholder="e.g. Ogundimu"
-                            className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            required
-                          />
-                        </div>
-                      </div>
 
-                      {/* Contact row */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">Email Address *</label>
-                          <div className="relative">
-                            <Mail className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                            <input
-                              type="email"
-                              value={identifier}
-                              onChange={(e) => setIdentifier(e.target.value)}
-                              placeholder="name@email.com"
-                              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              required
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">Phone Number</label>
-                          <div className="relative">
-                            <Phone className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                            <input
-                              type="tel"
-                              value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
-                              placeholder="+234 803 123 4567"
-                              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* ── CONDITIONAL: WORKER / EMPLOYEE ONBOARDING PROFILE ── */}
-                      {accountType === 'worker' && (
-                        <div className="p-3.5 rounded-2xl bg-primary-950/40 border border-primary-500/30 space-y-3">
-                          <div className="flex items-center gap-2 pb-2 border-b border-white/10">
-                            <Wrench className="w-4 h-4 text-primary-400" />
-                            <span className="text-xs font-bold text-white">Artisan & Trade Profile</span>
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold ml-auto flex items-center gap-1">
-                              <CheckCircle className="w-2.5 h-2.5" /> Instant Vetted Pro
-                            </span>
-                          </div>
-
-                          {/* Custom Profession Input (Worldwide, No Fixed Categories) */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Your Profession / Trade *</label>
-                            <input
-                              type="text"
-                              required
-                              value={profession}
-                              onChange={(e) => setProfession(e.target.value)}
-                              placeholder="Type any profession (e.g. Solar Tech, Boiler Engineer, Plumber, Carpenter, Locksmith...)"
-                              className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            />
-                            <p className="text-[10px] text-gray-400 mt-1">
-                              Write your exact craft or service in your own words — works for any trade worldwide.
-                            </p>
-                          </div>
-
-                          {/* Experience & Callout Rate */}
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <div>
-                              <label className="block text-[10px] font-bold text-gray-300 mb-1">Experience</label>
-                              <div className="relative">
-                                <Clock className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                                <select
-                                  value={yearsExperience}
-                                  onChange={(e) => setYearsExperience(Number(e.target.value))}
-                                  className="w-full pl-8 pr-2 py-2.5 rounded-xl bg-gray-900 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
-                                >
-                                  <option value={1} className="bg-gray-900 text-white">1 Year</option>
-                                  <option value={2} className="bg-gray-900 text-white">2 Years</option>
-                                  <option value={3} className="bg-gray-900 text-white">3 - 4 Years</option>
-                                  <option value={5} className="bg-gray-900 text-white">5 - 7 Years (Senior)</option>
-                                  <option value={8} className="bg-gray-900 text-white">8 - 10 Years (Master)</option>
-                                  <option value={12} className="bg-gray-900 text-white">10+ Years (Veteran)</option>
-                                </select>
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold text-gray-300 mb-1">
-                                Callout Amount ({currency || 'USD'}) *
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                step="any"
-                                value={calloutRate || ''}
-                                onChange={(e) => setCalloutRate(Number(e.target.value))}
-                                placeholder="Enter your own callout amount"
-                                className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Service Area */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Service Coverage Area</label>
-                            <div className="relative">
-                              <MapPin className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                              <input
-                                type="text"
-                                value={serviceArea}
-                                onChange={(e) => setServiceArea(e.target.value)}
-                                placeholder="e.g. Ikeja, Maryland, Lekki Phase 1"
-                                className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Key Specialisms */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Key Skills & Specialisms</label>
-                            <input
-                              type="text"
-                              value={specialisms}
-                              onChange={(e) => setSpecialisms(e.target.value)}
-                              placeholder="e.g. Inverter Wiring, Fault Diagnosis, Emergency Callout"
-                              className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                            />
-                          </div>
-
-                          {/* Artisan Bio */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Brief Craftsmanship Pitch / Bio</label>
-                            <textarea
-                              rows={2}
-                              value={artisanBio}
-                              onChange={(e) => setArtisanBio(e.target.value)}
-                              placeholder="Describe your quality standards, promptness, and guarantee..."
-                              className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors resize-none"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* ── CONDITIONAL: CUSTOMER / EMPLOYER PROFILE ── */}
-                      {accountType === 'customer' && (
-                        <div className="p-3.5 rounded-2xl bg-primary-950/40 border border-primary-500/30 space-y-3">
-                          <div className="flex items-center gap-2 pb-2 border-b border-white/10">
-                            <Building className="w-4 h-4 text-primary-400" />
-                            <span className="text-xs font-bold text-white">Employer & Property Details</span>
-                            <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold ml-auto flex items-center gap-1">
-                              <ShieldCheck className="w-2.5 h-2.5" /> Escrow Protected
-                            </span>
-                          </div>
-
-                          {/* Client Type */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1.5">Employer Category</label>
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEmployerType('individual')}
-                                className={`p-2.5 rounded-xl border text-left transition-all ${
-                                  employerType === 'individual'
-                                    ? 'bg-primary-800/50 border-primary-400 text-white ring-1 ring-primary-400'
-                                    : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
-                                }`}
-                              >
-                                <div className="text-[11px] font-bold">Homeowner / Resident</div>
-                                <div className="text-[9px] text-gray-400">Personal & family residence</div>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => setEmployerType('commercial')}
-                                className={`p-2.5 rounded-xl border text-left transition-all ${
-                                  employerType === 'commercial'
-                                    ? 'bg-primary-800/50 border-primary-400 text-white ring-1 ring-primary-400'
-                                    : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
-                                }`}
-                              >
-                                <div className="text-[11px] font-bold">Business / Contractor</div>
-                                <div className="text-[9px] text-gray-400">Estate, facility, commercial</div>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Location / Area */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Primary Property Location *</label>
-                            <div className="relative">
-                              <MapPin className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                              <input
-                                type="text"
-                                value={locationName}
-                                onChange={(e) => setLocationName(e.target.value)}
-                                placeholder="e.g. Victoria Island, Lagos or Maitama, Abuja"
-                                className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Needs / Project notes */}
-                          <div>
-                            <label className="block text-[10px] font-bold text-gray-300 mb-1">Maintenance & Project Needs (Optional)</label>
-                            <textarea
-                              rows={2}
-                              value={employerBio}
-                              onChange={(e) => setEmployerBio(e.target.value)}
-                              placeholder="e.g. Regular AC servicing, solar upgrades, emergency plumbing..."
-                              className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors resize-none"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Password row */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">Password *</label>
-                          <div className="relative">
-                            <Lock className="w-3.5 h-3.5 text-primary-400 absolute left-3 top-3" />
-                            <input
-                              type={showPassword ? 'text' : 'password'}
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              placeholder="Min. 8 chars"
-                              className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-2.5 top-2.5 text-gray-400 hover:text-white"
-                            >
-                              {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-gray-300 mb-1">Confirm *</label>
-                          <div className="relative">
-                            <input
-                              type={showConfirmPassword ? 'text' : 'password'}
-                              value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              placeholder="Repeat password"
-                              className={`w-full px-3 pr-8 py-2.5 rounded-xl bg-white/5 border text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors ${
-                                confirmPassword && confirmPassword !== password ? 'border-red-500/60' : 'border-white/10'
-                              }`}
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                              className="absolute right-2.5 top-2.5 text-gray-400 hover:text-white"
-                            >
-                              {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                            </button>
-                          </div>
-                          {confirmPassword && confirmPassword !== password && (
-                            <p className="text-[10px] text-red-400 mt-0.5">Passwords don't match</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Terms */}
-                      <p className="text-[10px] text-gray-500 leading-relaxed">
-                        By creating an account you agree to LocalFix's{' '}
-                        <span className="text-primary-400 cursor-pointer">Terms of Service</span> and{' '}
-                        <span className="text-primary-400 cursor-pointer">Privacy Policy</span> (NDPR & Escrow compliant).
-                      </p>
-
-                      <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: '#5B13EC' }}
-                      >
-                        {isLoading ? (
-                          <>
-                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            <span>Creating Real-life Account...</span>
-                          </>
-                        ) : accountType === 'worker' ? (
-                          <>
-                            <Wrench className="w-4 h-4" />
-                            <span>Register as Verified Artisan & Open Shop</span>
-                          </>
-                        ) : (
-                          <>
-                            <Wrench className="w-4 h-4" />
-                            <span>Register as Protected Employer & Hire Safely</span>
-                          </>
-                        )}
-                      </button>
-                    </form>
 
                     <p className="text-center text-[11px] text-gray-400 pt-1 border-t border-white/10">
                       Already have an account?{' '}
@@ -1545,7 +1132,7 @@ export default function AuthPage() {
 
                       <button type="submit" disabled={isLoading}
                         className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow disabled:opacity-70"
-                        style={{ background: '#5B13EC' }}>
+                        style={{ background: '#1580D8' }}>
                         {isLoading ? (
                           <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending Reset Link...</>
                         ) : (
@@ -1722,7 +1309,7 @@ export default function AuthPage() {
                   <button
                     type="submit"
                     disabled={googleLoading}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#7C3AED] hover:bg-[#5B13EC] transition-colors shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#2196F3] hover:bg-[#1580D8] transition-colors shadow-glow flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {googleLoading ? (
                       'Authenticating with Google...'
@@ -1759,7 +1346,7 @@ export default function AuthPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
               className="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 border border-primary-500/40 shadow-2xl space-y-5"
-              style={{ background: '#1A1330' }}
+              style={{ background: '#1B212E' }}
             >
               <div className="text-center space-y-1.5">
                 <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-700/30 text-primary-300 border border-primary-500/35">
@@ -1889,7 +1476,7 @@ export default function AuthPage() {
                       setShowRoleChooserModal(false)
                     }}
                     className="on-brand w-full py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 transition-all shadow-glow"
-                    style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                    style={{ background: '#1580D8', color: '#FFFFFF' }}
                   >
                     <span>Continue as {profession.trim() || 'Artisan'}</span>
                     <ArrowRight className="w-4 h-4" />

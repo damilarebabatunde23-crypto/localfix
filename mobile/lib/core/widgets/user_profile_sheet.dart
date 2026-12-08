@@ -252,6 +252,17 @@ class UserProfileSheet {
                             final loc = locationCtrl.text.trim();
                             final sym = settings.currentCountry.symbol;
                             if (artisanEmail.isNotEmpty && settings.userEmail.isNotEmpty) {
+                              await MobileApiService().createBooking(
+                                customerEmail: settings.userEmail,
+                                customerName: settings.userName,
+                                artisanEmail: artisanEmail,
+                                artisanName: artisanName,
+                                artisanTrade: artisanTrade,
+                                serviceDescription: desc,
+                                location: loc,
+                                scheduleSlot: urgency,
+                                budgetUsd: double.tryParse(budget) ?? 50.0,
+                              );
                               await MobileApiService().sendChatMessage(
                                 senderEmail: settings.userEmail,
                                 senderName: settings.userName,

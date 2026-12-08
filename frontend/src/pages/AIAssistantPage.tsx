@@ -195,7 +195,7 @@ export default function AIAssistantPage() {
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl overflow-hidden border border-primary-400/50 flex items-center justify-center shadow-glow-sm flex-shrink-0"
-            style={{ background: '#5B13EC' }}
+            style={{ background: '#1580D8' }}
           >
             <img src="/logo.jpg" alt="LocalFix AI" className="w-full h-full object-cover" />
           </div>
@@ -270,8 +270,8 @@ export default function AIAssistantPage() {
             <div
               className={`w-9 h-9 rounded-2xl overflow-hidden flex items-center justify-center flex-shrink-0 shadow-md ${
                 msg.role === 'assistant'
-                  ? 'bg-[#5B13EC] border border-primary-400/40'
-                  : 'bg-[#7C3AED]'
+                  ? 'bg-[#1580D8] border border-primary-400/40'
+                  : 'bg-[#2196F3]'
               }`}
             >
               {msg.role === 'assistant' ? (
@@ -285,8 +285,8 @@ export default function AIAssistantPage() {
             <div
               className={`max-w-[85%] rounded-3xl px-5 py-4 text-sm leading-relaxed shadow-lg ${
                 msg.role === 'user'
-                  ? 'text-white rounded-tr-none bg-[#7C3AED]'
-                  : 'text-white rounded-tl-none bg-[#1A1330] border border-primary-500/25'
+                  ? 'text-white rounded-tr-none bg-[#2196F3]'
+                  : 'text-white rounded-tl-none bg-[#1B212E] border border-primary-500/25'
               }`}
             >
               {msg.role === 'assistant' && (
@@ -398,11 +398,11 @@ export default function AIAssistantPage() {
         {/* Loading bounce indicator */}
         {loading && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#5B13EC] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-[#1580D8] flex items-center justify-center">
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div
-              className="rounded-3xl rounded-tl-none px-5 py-4 bg-[#1A1330] border border-primary-500/25"
+              className="rounded-3xl rounded-tl-none px-5 py-4 bg-[#1B212E] border border-primary-500/25"
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-400">Analyzing diagnosis & finding matching artisans...</span>
@@ -486,8 +486,8 @@ export default function AIAssistantPage() {
             disabled={(!input.trim() && !selectedPhoto) || loading || isUploadingPhoto}
             className="w-12 h-12 rounded-2xl flex items-center justify-center text-white transition-all disabled:opacity-40 cursor-pointer flex-shrink-0"
             style={{
-              background: '#5B13EC',
-              boxShadow: '0 4px 16px rgba(91,19,236,0.4)',
+              background: '#1580D8',
+              boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)',
             }}
           >
             <Send className="w-5 h-5" />

@@ -729,6 +729,7 @@ class MobileApiService {
     int streamId, {
     required String action, // 'comment' | 'like' | 'gift' | 'share'
     required String userName,
+    String userEmail = '',
     String text = '',
     int count = 1,
     String giftName = '',
@@ -740,6 +741,7 @@ class MobileApiService {
     final res = await _request('POST', '/live/$streamId/interact/', body: {
       'action': action,
       'user_name': userName,
+      if (userEmail.isNotEmpty) 'user_email': userEmail,
       if (text.isNotEmpty) 'text': text,
       if (action == 'like') 'count': count,
       if (action == 'gift') ...{
@@ -750,6 +752,9 @@ class MobileApiService {
         'target': target,
       },
     });
+    if (res['insufficient_coins'] == true) {
+      return res;
+    }
     if (res['success'] == true && res['stream'] is Map<String, dynamic>) {
       return res['stream'] as Map<String, dynamic>;
     }
@@ -808,16 +813,86 @@ class MobileApiService {
     required int amountCoins,
     required String payoutMethod,
     required String bankName,
+    String bankCode = '',
     required String accountNumber,
     required String accountName,
+    required String pin,
   }) =>
       _request('POST', '/wallet/withdraw/', body: {
         'email': email,
         'amount_coins': amountCoins,
         'payout_method': payoutMethod,
         'bank_name': bankName,
+        if (bankCode.isNotEmpty) 'bank_code': bankCode,
         'account_number': accountNumber,
         'account_name': accountName,
+        'pin': pin,
+      });
+
+  Future<Map<String, dynamic>> initCoinTopUp({required String email, required int coins}) =>
+      _request('POST', '/wallet/topup/init/', body: {'email': email, 'coins': coins});
+
+  Future<Map<String, dynamic>> verifyCoinTopUp({required String reference}) =>
+      _request('POST', '/wallet/topup/verify/', body: {'reference': reference});
+
+  Future<List<Map<String, dynamic>>> fetchPaystackBanks() async {
+    final res = await _request('GET', '/paystack/banks/');
+    if (res['success'] == true && res['banks'] is List) {
+      return (res['banks'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> resolveBankAccount({
+    required String accountNumber,
+    required String bankCode,
+  }) =>
+      _request('POST', '/paystack/resolve-account/', body: {
+        'account_number': accountNumber,
+        'bank_code': bankCode,
+      });
+
+  Future<List<Map<String, dynamic>>> fetchBookings({required String email}) async {
+    final res = await _request('GET', '/bookings/?email=${Uri.encodeComponent(email)}');
+    if (res['success'] == true && res['bookings'] is List) {
+      return (res['bookings'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> createBooking({
+    required String customerEmail,
+    required String customerName,
+    required String artisanEmail,
+    required String artisanName,
+    required String artisanTrade,
+    required String serviceDescription,
+    required String location,
+    required String scheduleSlot,
+    required double budgetUsd,
+  }) =>
+      _request('POST', '/bookings/', body: {
+        'customer_email': customerEmail,
+        'customer_name': customerName,
+        'artisan_email': artisanEmail,
+        'artisan_name': artisanName,
+        'artisan_trade': artisanTrade,
+        'service_description': serviceDescription,
+        'location': location,
+        'schedule_slot': scheduleSlot,
+        'budget_usd': budgetUsd,
+      });
+
+  Future<Map<String, dynamic>> bookingAction({
+    required int bookingId,
+    required String action,
+    int? rating,
+    String reviewText = '',
+  }) =>
+      _request('POST', '/bookings/$bookingId/action/', body: {
+        'action': action,
+        if (rating != null) 'rating': rating,
+        if (reviewText.isNotEmpty) 'review_text': reviewText,
       });
 
   Future<void> endLiveStream(int streamId) async {

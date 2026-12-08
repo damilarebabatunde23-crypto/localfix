@@ -129,7 +129,7 @@ export default function AppDownloadPage() {
                 type="button"
                 onClick={handleInstallPWA}
                 className="px-6 py-4 rounded-2xl font-bold text-sm text-white shadow-glow transition-all flex items-center gap-2.5 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #5B13EC 0%, #7C3AED 50%, #4F46E5 100%)' }}
+                style={{ background: 'linear-gradient(135deg, #1580D8 0%, #2196F3 50%, #4F46E5 100%)' }}
               >
                 <Smartphone className="w-5 h-5" />
                 <span>Install App on Device</span>
@@ -175,7 +175,7 @@ export default function AppDownloadPage() {
               {/* Decorative phone ambient halo */}
 
               {/* Hardware Phone Shell (always dark like a phone screen) */}
-              <div className="on-brand relative rounded-[50px] p-3.5 bg-[#1A1330] border-[3px] border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
+              <div className="on-brand relative rounded-[50px] p-3.5 bg-[#1B212E] border-[3px] border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)]">
                 {/* Dynamic Island / Speaker Notch */}
                 <div className="absolute top-6 left-1/2 -translate-x-1/2 w-28 h-5 rounded-full bg-black z-30 flex items-center justify-between px-2.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#1A1A1A] border border-white/10" />
@@ -183,7 +183,7 @@ export default function AppDownloadPage() {
                 </div>
 
                 {/* Inner Screen Canvas */}
-                <div className="rounded-[40px] overflow-hidden bg-[#0E0A1A] border border-white/10 relative h-[640px] flex flex-col justify-between select-none" style={{ backgroundColor: '#0E0A1A' }}>
+                <div className="rounded-[40px] overflow-hidden bg-[#12161F] border border-white/10 relative h-[640px] flex flex-col justify-between select-none" style={{ backgroundColor: '#12161F' }}>
                   {/* Top Screen Status Bar */}
                   <div className="pt-8 px-5 pb-2 flex justify-between items-center text-[11px] font-semibold text-gray-300 z-20">
                     <span>9:41</span>
@@ -221,7 +221,7 @@ export default function AppDownloadPage() {
                           </div>
 
                           {/* Radar Circle Mockup */}
-                          <div className="relative w-full h-44 rounded-3xl bg-[#1A1330] border border-white/10 flex items-center justify-center overflow-hidden">
+                          <div className="relative w-full h-44 rounded-3xl bg-[#1B212E] border border-white/10 flex items-center justify-center overflow-hidden">
                             <div className="absolute inset-0 flex items-center justify-center">
                               <div className="w-36 h-36 rounded-full border border-primary-500/20 animate-ping opacity-30" />
                               <div className="w-24 h-24 rounded-full border border-primary-500/40" />
@@ -429,33 +429,33 @@ export default function AppDownloadPage() {
                 >
                   <rect width="200" height="200" fill="#ffffff" />
                   {/* Top-Left Corner Box */}
-                  <rect x="20" y="20" width="50" height="50" fill="#0E0A1A" rx="6" />
+                  <rect x="20" y="20" width="50" height="50" fill="#12161F" rx="6" />
                   <rect x="30" y="30" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="38" y="38" width="14" height="14" fill="#5B13EC" rx="2" />
+                  <rect x="38" y="38" width="14" height="14" fill="#1580D8" rx="2" />
 
                   {/* Top-Right Corner Box */}
-                  <rect x="130" y="20" width="50" height="50" fill="#0E0A1A" rx="6" />
+                  <rect x="130" y="20" width="50" height="50" fill="#12161F" rx="6" />
                   <rect x="140" y="30" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="148" y="38" width="14" height="14" fill="#5B13EC" rx="2" />
+                  <rect x="148" y="38" width="14" height="14" fill="#1580D8" rx="2" />
 
                   {/* Bottom-Left Corner Box */}
-                  <rect x="20" y="130" width="50" height="50" fill="#0E0A1A" rx="6" />
+                  <rect x="20" y="130" width="50" height="50" fill="#12161F" rx="6" />
                   <rect x="30" y="140" width="30" height="30" fill="#ffffff" rx="3" />
-                  <rect x="38" y="148" width="14" height="14" fill="#5B13EC" rx="2" />
+                  <rect x="38" y="148" width="14" height="14" fill="#1580D8" rx="2" />
 
                   {/* Dynamic Pattern Pixels representing LocalFix app URL */}
-                  <rect x="85" y="25" width="12" height="12" fill="#0E0A1A" rx="2" />
-                  <rect x="105" y="25" width="12" height="24" fill="#0E0A1A" rx="2" />
-                  <rect x="85" y="55" width="24" height="12" fill="#5B13EC" rx="2" />
-                  <rect x="25" y="85" width="24" height="12" fill="#0E0A1A" rx="2" />
-                  <rect x="55" y="85" width="12" height="24" fill="#0E0A1A" rx="2" />
+                  <rect x="85" y="25" width="12" height="12" fill="#12161F" rx="2" />
+                  <rect x="105" y="25" width="12" height="24" fill="#12161F" rx="2" />
+                  <rect x="85" y="55" width="24" height="12" fill="#1580D8" rx="2" />
+                  <rect x="25" y="85" width="24" height="12" fill="#12161F" rx="2" />
+                  <rect x="55" y="85" width="12" height="24" fill="#12161F" rx="2" />
                   <rect x="85" y="85" width="30" height="30" fill="#10B981" rx="4" />
-                  <rect x="125" y="85" width="15" height="15" fill="#0E0A1A" rx="2" />
-                  <rect x="150" y="85" width="25" height="12" fill="#5B13EC" rx="2" />
-                  <rect x="85" y="125" width="15" height="25" fill="#0E0A1A" rx="2" />
-                  <rect x="110" y="125" width="25" height="12" fill="#0E0A1A" rx="2" />
-                  <rect x="145" y="125" width="15" height="15" fill="#0E0A1A" rx="2" />
-                  <rect x="125" y="150" width="35" height="25" fill="#5B13EC" rx="3" />
+                  <rect x="125" y="85" width="15" height="15" fill="#12161F" rx="2" />
+                  <rect x="150" y="85" width="25" height="12" fill="#1580D8" rx="2" />
+                  <rect x="85" y="125" width="15" height="25" fill="#12161F" rx="2" />
+                  <rect x="110" y="125" width="25" height="12" fill="#12161F" rx="2" />
+                  <rect x="145" y="125" width="15" height="15" fill="#12161F" rx="2" />
+                  <rect x="125" y="150" width="35" height="25" fill="#1580D8" rx="3" />
                   <rect x="85" y="160" width="25" height="15" fill="#10B981" rx="2" />
                 </svg>
                 <span className="text-[10px] font-bold text-gray-800 uppercase tracking-wider">
@@ -578,7 +578,7 @@ export default function AppDownloadPage() {
               type="button"
               onClick={handleInstallPWA}
               className="px-6 py-3.5 rounded-xl text-xs font-bold text-white shadow-glow flex items-center gap-2 cursor-pointer"
-              style={{ background: '#5B13EC' }}
+              style={{ background: '#1580D8' }}
             >
               <Smartphone className="w-4 h-4" />
               <span>Install to Home Screen</span>

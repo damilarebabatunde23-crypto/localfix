@@ -106,7 +106,7 @@ export default function AdBanner({ slot, adSlotId, className = '' }: AdBannerPro
         disabled={boosting || boosted}
         onClick={handleBoost}
         className="on-brand w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer transition-all hover:brightness-110 disabled:opacity-70"
-        style={{ background: boosted ? '#047857' : '#5B13EC', color: '#FFFFFF' }}
+        style={{ background: boosted ? '#047857' : '#1580D8', color: '#FFFFFF' }}
       >
         {boosted ? (
           <>

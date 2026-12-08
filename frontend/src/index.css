@@ -5,9 +5,9 @@
 
 /* ============================================================
    LocalFix website theme
-   Colors are the exact values used in the LocalFix mobile app
-   (mobile/lib/core/theme/app_colors.dart): solid purple + white,
-   flat cards, no gradients, no glow.
+   Matches the restored Blue + Orange + Charcoal LocalFix logo
+   and mobile app (mobile/lib/core/theme/app_colors.dart):
+   Trade Blue (#1580D8) + Tool Orange (#F58220) + Charcoal (#12161F).
    ============================================================ */
 
 @layer base {
@@ -16,34 +16,35 @@
     --target-size: 24px;
 
     /* Brand (same in both themes) */
-    --lf-primary: #5B13EC;
-    --lf-primary-accent: #7C3AED;
-    --lf-primary-vivid: #8B5CF6;
-    --lf-primary-deep: #4C1D95;
+    --lf-primary: #1580D8;
+    --lf-primary-accent: #2196F3;
+    --lf-primary-vivid: #38BDF8;
+    --lf-primary-deep: #0D47A1;
+    --lf-orange: #F58220;
 
     /* Light theme (app: fbLightBg / fbWhite / fbLightBorder / fbLightText*) */
-    --lf-bg: #F4F1FA;
+    --lf-bg: #F2F5F9;
     --lf-card: #FFFFFF;
-    --lf-input: #EDE8F7;
-    --lf-border: #DDD5F3;
-    --lf-divider: #E6DFF5;
-    --lf-text: #140D26;
-    --lf-text-2: #4A4160;
-    --lf-text-3: #645B7C;
-    --lf-link: #5B13EC;
+    --lf-input: #E8EEF5;
+    --lf-border: #D5DFEC;
+    --lf-divider: #E1E8F2;
+    --lf-text: #121826;
+    --lf-text-2: #475569;
+    --lf-text-3: #64748B;
+    --lf-link: #1580D8;
   }
 
   .dark {
     /* Dark theme (app: fbDarkBg / fbCardBg / fbDivider / fbText*) */
-    --lf-bg: #0E0A1A;
-    --lf-card: #1A1330;
-    --lf-input: #281F47;
-    --lf-border: #312654;
-    --lf-divider: #312654;
-    --lf-text: #F5F3FF;
-    --lf-text-2: #C4B5FD;
-    --lf-text-3: #9486B8;
-    --lf-link: #C4B5FD;
+    --lf-bg: #12161F;
+    --lf-card: #1B212E;
+    --lf-input: #242B3A;
+    --lf-border: #2D3648;
+    --lf-divider: #2D3648;
+    --lf-text: #F4F6FA;
+    --lf-text-2: #B0BAC9;
+    --lf-text-3: #8391A7;
+    --lf-link: #38BDF8;
   }
 
   * {
@@ -111,11 +112,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(91, 19, 236, 0.35);
+    background: rgba(21, 128, 216, 0.38);
     border-radius: 9999px;
   }
   ::selection {
-    background: rgba(91, 19, 236, 0.25);
+    background: rgba(21, 128, 216, 0.25);
   }
 
   input::placeholder,
@@ -176,7 +177,7 @@
   }
   .lf-input:focus {
     border-color: var(--lf-primary);
-    box-shadow: 0 0 0 3px rgba(91, 19, 236, 0.18);
+    box-shadow: 0 0 0 3px rgba(21, 128, 216, 0.18);
   }
 
   .lf-badge {
@@ -184,9 +185,9 @@
   }
   .lf-badge-purple {
     @apply lf-badge;
-    background: rgba(91, 19, 236, 0.14);
+    background: rgba(21, 128, 216, 0.14);
     color: var(--lf-link);
-    border: 1px solid rgba(91, 19, 236, 0.3);
+    border: 1px solid rgba(21, 128, 216, 0.3);
   }
   .lf-badge-green {
     @apply lf-badge;
@@ -231,11 +232,11 @@
 
   .reaction-pill {
     @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs cursor-pointer transition-colors duration-150;
-    background: rgba(91, 19, 236, 0.14);
-    border: 1px solid rgba(91, 19, 236, 0.25);
+    background: rgba(21, 128, 216, 0.14);
+    border: 1px solid rgba(21, 128, 216, 0.25);
   }
   .reaction-pill:hover {
-    background: rgba(91, 19, 236, 0.25);
+    background: rgba(21, 128, 216, 0.25);
   }
 
   .online-dot {
@@ -286,7 +287,7 @@
 
 /* ============================================================
    DARK MODE: keep every text and badge legible on the app's
-   #0E0A1A / #1A1330 surfaces (>= 4.5:1 contrast).
+   #12161F / #1B212E surfaces (>= 4.5:1 contrast).
    ============================================================ */
 .dark .text-gray-300 { color: #DDD5F3; }
 .dark .text-gray-400 { color: #C4B5FD; }
@@ -346,22 +347,22 @@
 :root:not(.dark) .text-blue-400,
 :root:not(.dark) .text-sky-300,
 :root:not(.dark) .text-sky-400 { color: #1E40AF; }
-:root:not(.dark) .lf-badge-purple { background: rgba(91, 19, 236, 0.1); color: #4C1D95; }
+:root:not(.dark) .lf-badge-purple { background: rgba(21, 128, 216, 0.1); color: #4C1D95; }
 :root:not(.dark) .lf-badge-green { background: rgba(16, 185, 129, 0.12); color: #065F46; }
 :root:not(.dark) .lf-badge-orange { background: rgba(249, 115, 22, 0.12); color: #9A3412; }
 
 /* Surfaces & translucent tint badges */
 :root:not(.dark) .bg-dark-bg,
 :root:not(.dark) [class*="bg-dark-bg/"],
-:root:not(.dark) [class*="bg-[#0E0A1A]"] { background-color: var(--lf-bg); }
+:root:not(.dark) [class*="bg-[#12161F]"] { background-color: var(--lf-bg); }
 :root:not(.dark) .bg-dark-card,
 :root:not(.dark) .bg-dark-surface,
 :root:not(.dark) [class*="bg-dark-card/"],
 :root:not(.dark) [class*="bg-dark-surface/"],
-:root:not(.dark) [class*="bg-[#1A1330]"],
-:root:not(.dark) [class*="bg-[#1E1636]"] { background-color: var(--lf-card); }
-:root:not(.dark) [class*="bg-white/"] { background-color: rgba(91, 19, 236, 0.06); }
-:root:not(.dark) [class*="hover:bg-white/"]:hover { background-color: rgba(91, 19, 236, 0.1); }
+:root:not(.dark) [class*="bg-[#1B212E]"],
+:root:not(.dark) [class*="bg-[#242B3A]"] { background-color: var(--lf-card); }
+:root:not(.dark) [class*="bg-white/"] { background-color: rgba(21, 128, 216, 0.06); }
+:root:not(.dark) [class*="hover:bg-white/"]:hover { background-color: rgba(21, 128, 216, 0.1); }
 :root:not(.dark) [class*="bg-primary-900/"],
 :root:not(.dark) [class*="bg-primary-950/"],
 :root:not(.dark) [class*="bg-primary-800/"],
@@ -378,7 +379,7 @@
 :root:not(.dark) [class*="border-white/"] { border-color: var(--lf-border); }
 :root:not(.dark) [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--lf-divider); }
 :root:not(.dark) .glass-panel,
-:root:not(.dark) .lf-card { box-shadow: 0 6px 18px -8px rgba(91, 19, 236, 0.16); }
+:root:not(.dark) .lf-card { box-shadow: 0 6px 18px -8px rgba(21, 128, 216, 0.16); }
 
 /* Inline-style dark surfaces & low-opacity purple/red cards in Light mode */
 :root:not(.dark) [style*="rgb(14, 10, 26)"]:not([style*="gradient"]):not([style*="url("]):not(.hero-banner):not(.on-brand *),
@@ -390,11 +391,11 @@
   background: var(--lf-card) !important;
   border-color: var(--lf-border) !important;
 }
-:root:not(.dark) [style*="background: rgba(91, 19, 236, 0.1"],
-:root:not(.dark) [style*="background: rgba(91, 19, 236, 0.2"],
-:root:not(.dark) [style*="background: rgba(91, 19, 236, 0.3"],
-:root:not(.dark) [style*="background: rgba(139, 92, 246, 0.1"],
-:root:not(.dark) [style*="background: rgba(139, 92, 246, 0.2"] {
+:root:not(.dark) [style*="background: rgba(21, 128, 216, 0.1"],
+:root:not(.dark) [style*="background: rgba(21, 128, 216, 0.2"],
+:root:not(.dark) [style*="background: rgba(21, 128, 216, 0.3"],
+:root:not(.dark) [style*="background: rgba(56, 189, 248, 0.1"],
+:root:not(.dark) [style*="background: rgba(56, 189, 248, 0.2"] {
   background: #EDE8F7 !important;
   border-color: var(--lf-border) !important;
 }
@@ -412,8 +413,8 @@
 :root:not(.dark) select option { background: #FFFFFF; color: #140D26; }
 
 /* Permanently-dark mockups (.on-brand) & video/photo heroes (.hero-banner) keep dark surfaces + white text in Light mode */
-:root:not(.dark) .on-brand [class*="bg-[#1A1330]"] { background-color: #1A1330; }
-:root:not(.dark) .on-brand [class*="bg-[#0E0A1A]"] { background-color: #0E0A1A; }
+:root:not(.dark) .on-brand [class*="bg-[#1B212E]"] { background-color: #1B212E; }
+:root:not(.dark) .on-brand [class*="bg-[#12161F]"] { background-color: #12161F; }
 :root:not(.dark) .on-brand [class*="bg-primary-950/"] { background-color: rgba(30, 10, 71, 0.85); }
 :root:not(.dark) .on-brand [class*="bg-white/"] { background-color: rgba(255, 255, 255, 0.08); }
 :root:not(.dark) .on-brand [class*="border-white/"] { border-color: rgba(255, 255, 255, 0.15); }
@@ -449,7 +450,7 @@
 :root:not(.dark) .hero-banner [class*="bg-primary-6"],
 :root:not(.dark) .hero-banner [class*="bg-primary-5"],
 :root:not(.dark) .hero-banner [class*="bg-dark-bg/"],
-:root:not(.dark) .hero-banner [class*="bg-[#1E1636]"] {
+:root:not(.dark) .hero-banner [class*="bg-[#242B3A]"] {
   background-color: rgba(14, 10, 26, 0.82);
   border-color: rgba(255, 255, 255, 0.16);
 }
@@ -457,13 +458,13 @@
   background-color: #064E3B;
   border-color: #10B981;
 }
-:root:not(.dark) .hero-banner [class*="bg-[#0E0A1A]"] {
+:root:not(.dark) .hero-banner [class*="bg-[#12161F]"] {
   background-color: rgba(14, 10, 26, 0.92);
 }
 
-/* Solid brand buttons, badges & inline solid-purple blocks always use #5B13EC / #047857 + white text */
-:root:not(.dark) [class~="bg-[#5B13EC]"],
-:root:not(.dark) [class~="bg-[#7C3AED]"],
+/* Solid brand buttons, badges & inline solid-purple blocks always use #1580D8 / #047857 + white text */
+:root:not(.dark) [class~="bg-[#1580D8]"],
+:root:not(.dark) [class~="bg-[#2196F3]"],
 :root:not(.dark) [class~="bg-primary-700"],
 :root:not(.dark) [class~="bg-primary-600"],
 :root:not(.dark) [class~="bg-purple-700"],
@@ -474,8 +475,8 @@
 :root:not(.dark) [class~="bg-red-600"] {
   color: #FFFFFF !important;
 }
-:root:not(.dark) [class~="bg-[#5B13EC]"] *,
-:root:not(.dark) [class~="bg-[#7C3AED]"] *,
+:root:not(.dark) [class~="bg-[#1580D8]"] *,
+:root:not(.dark) [class~="bg-[#2196F3]"] *,
 :root:not(.dark) [class~="bg-primary-700"] *,
 :root:not(.dark) [class~="bg-primary-600"] *,
 :root:not(.dark) [class~="bg-purple-700"] *,
@@ -495,10 +496,10 @@
 :root:not(.dark) [class*="bg-black/"]:not([class~="fixed"]):not([class~="inset-0"]):not([class*="hover:"]) * {
   color: #FFFFFF !important;
 }
-:root:not(.dark) [class~="bg-[#7C3AED]"],
+:root:not(.dark) [class~="bg-[#2196F3]"],
 :root:not(.dark) [class~="bg-primary-600"],
 :root:not(.dark) [class~="bg-purple-600"] {
-  background-color: #5B13EC !important;
+  background-color: #1580D8 !important;
 }
 
 /* Amber badge uses dark ink (declared last so bg-black/* parent doesn't turn it white) */

@@ -22,7 +22,7 @@ export default function ScrollProgressBar() {
       className="fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left pointer-events-none"
       style={{
         scaleX,
-        backgroundColor: '#5B13EC',
+        backgroundColor: '#1580D8',
       }}
     />
   )

@@ -282,7 +282,7 @@ export default function LiveStreamPage() {
         {/* Video / Stage Background (Double-tap anywhere to send TikTok Live Likes!) */}
         <div
           onDoubleClick={() => handleTapHeart(true)}
-          className="relative w-full max-w-md h-full bg-gradient-to-b from-[#1A1330] via-[#0E0A1A] to-black overflow-hidden sm:rounded-3xl sm:my-2 sm:h-[calc(100%-16px)] border border-white/10 shadow-2xl select-none"
+          className="relative w-full max-w-md h-full bg-gradient-to-b from-[#1B212E] via-[#12161F] to-black overflow-hidden sm:rounded-3xl sm:my-2 sm:h-[calc(100%-16px)] border border-white/10 shadow-2xl select-none"
         >
           {isHosting ? (
             <video
@@ -293,7 +293,7 @@ export default function LiveStreamPage() {
               className={`w-full h-full object-cover ${camOff ? 'opacity-0' : 'opacity-100'}`}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#2E1065] via-[#1A1330] to-[#0E0A1A]">
+            <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#2E1065] via-[#1B212E] to-[#12161F]">
               <img
                 src={
                   activeStream.host_avatar ||
@@ -444,7 +444,7 @@ export default function LiveStreamPage() {
                     <motion.div
                       animate={{ rotate: [0, -16, 16, -12, 12, 0], y: [0, -14, 0, -8, 0] }}
                       transition={{ duration: 1.2, repeat: 2 }}
-                      className="text-7xl sm:text-8xl drop-shadow-[0_10px_30px_rgba(91,19,236,0.85)] relative z-10"
+                      className="text-7xl sm:text-8xl drop-shadow-[0_10px_30px_rgba(21, 128, 216,0.85)] relative z-10"
                     >
                       {giftBanner.emoji}
                     </motion.div>
@@ -530,7 +530,7 @@ export default function LiveStreamPage() {
                 type="button"
                 onClick={() => setShowGiftTray((v) => !v)}
                 className="on-brand p-2.5 rounded-full text-white shadow-lg cursor-pointer hover:scale-105 transition-transform"
-                style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                style={{ background: '#1580D8', color: '#FFFFFF' }}
                 title="Send Virtual Gift"
               >
                 <Gift className="w-5 h-5" />
@@ -555,7 +555,7 @@ export default function LiveStreamPage() {
                 initial={{ y: 260 }}
                 animate={{ y: 0 }}
                 exit={{ y: 260 }}
-                className="absolute bottom-0 left-0 right-0 z-30 bg-[#1A1330]/98 backdrop-blur-xl border-t border-primary-500/40 rounded-t-3xl p-4 space-y-3"
+                className="absolute bottom-0 left-0 right-0 z-30 bg-[#1B212E]/98 backdrop-blur-xl border-t border-primary-500/40 rounded-t-3xl p-4 space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-white font-bold text-sm">
@@ -614,7 +614,7 @@ export default function LiveStreamPage() {
             type="button"
             onClick={() => setShowGoLiveModal(true)}
             className="on-brand px-5 py-3 rounded-2xl text-xs font-black text-white flex items-center gap-2 shadow-glow cursor-pointer hover:brightness-110 transition-all"
-            style={{ background: '#5B13EC', color: '#FFFFFF' }}
+            style={{ background: '#1580D8', color: '#FFFFFF' }}
           >
             <Video className="w-4 h-4" />
             <span>Go Live Now</span>
@@ -636,7 +636,7 @@ export default function LiveStreamPage() {
               type="button"
               onClick={() => setShowGoLiveModal(true)}
               className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
-              style={{ background: '#5B13EC', color: '#FFFFFF' }}
+              style={{ background: '#1580D8', color: '#FFFFFF' }}
             >
               🔴 Start Live Stream
             </button>
@@ -649,7 +649,7 @@ export default function LiveStreamPage() {
                 onClick={() => openStream(s.id)}
                 className="glass-panel rounded-2xl overflow-hidden border border-white/10 hover:border-primary-500/50 transition-all cursor-pointer group"
               >
-                <div className="h-48 bg-gradient-to-br from-[#2E1065] via-[#1A1330] to-black relative flex flex-col items-center justify-center p-4 text-center">
+                <div className="h-48 bg-gradient-to-br from-[#2E1065] via-[#1B212E] to-black relative flex flex-col items-center justify-center p-4 text-center">
                   <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">
                     ● LIVE
                   </span>
@@ -686,7 +686,7 @@ export default function LiveStreamPage() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
               className="glass-panel max-w-md w-full rounded-3xl p-6 border border-primary-500/40 space-y-4"
-              style={{ background: '#1A1330' }}
+              style={{ background: '#1B212E' }}
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -728,7 +728,7 @@ export default function LiveStreamPage() {
                 type="button"
                 onClick={handleStartLive}
                 className="on-brand w-full py-3.5 rounded-xl text-sm font-black text-white cursor-pointer hover:brightness-110 transition-all shadow-glow"
-                style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                style={{ background: '#1580D8', color: '#FFFFFF' }}
               >
                 🔴 Start Live Broadcast
               </button>

@@ -171,7 +171,7 @@ export default function EscrowFundPage() {
                 onClick={() => setSelectedGateway(gw.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   selectedGateway === gw.id
-                    ? 'bg-[#5B13EC] text-white border-primary-400'
+                    ? 'bg-[#1580D8] text-white border-primary-400'
                     : 'bg-white/5 text-gray-300 border-white/10 hover:text-white'
                 }`}
               >
@@ -556,7 +556,7 @@ export default function EscrowFundPage() {
               {paymentChannel === 'bank' && (
                 <div
                   className="p-4 rounded-2xl space-y-3"
-                  style={{ background: 'rgba(14,10,26,0.9)', border: '1px solid rgba(139,92,246,0.25)' }}
+                  style={{ background: 'rgba(14,10,26,0.9)', border: '1px solid rgba(56, 189, 248,0.25)' }}
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
@@ -688,7 +688,7 @@ export default function EscrowFundPage() {
                 disabled={isAuthorizing}
                 className="w-full py-4 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all shadow-glow"
                 style={{
-                  background: '#5B13EC',
+                  background: '#1580D8',
                 }}
               >
                 {isAuthorizing ? (
@@ -712,7 +712,7 @@ export default function EscrowFundPage() {
               {/* 100% Protection box */}
               <div
                 className="p-3.5 rounded-xl text-xs space-y-1.5 mt-4"
-                style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(139,92,246,0.2)' }}
+                style={{ background: 'rgba(21, 128, 216,0.1)', border: '1px solid rgba(56, 189, 248,0.2)' }}
               >
                 <div className="flex items-center gap-1.5 text-primary-300 font-bold">
                   <ShieldCheck className="w-4 h-4 text-primary-400" />

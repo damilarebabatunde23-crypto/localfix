@@ -516,10 +516,10 @@ export default function LiveDispatchTracker({
     className: '',
     html: `
       <div style="display:flex; flex-direction:column; align-items:center; transform:translate(-50%,-50%); pointer-events:auto;">
-        <div style="background:#5B13EC; color:#FFFFFF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.65); white-space:nowrap; margin-bottom:4px; letter-spacing:0.3px;">
+        <div style="background:#1580D8; color:#FFFFFF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; border:1.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.65); white-space:nowrap; margin-bottom:4px; letter-spacing:0.3px;">
           CLIENT (YOU)
         </div>
-        <div style="width:42px; height:42px; border-radius:50%; background:#5B13EC; border:3px solid #FFFFFF; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(91,19,236,0.9); color:#FFFFFF; font-size:18px;">
+        <div style="width:42px; height:42px; border-radius:50%; background:#1580D8; border:3px solid #FFFFFF; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(21, 128, 216,0.9); color:#FFFFFF; font-size:18px;">
           📍
         </div>
       </div>
@@ -556,10 +556,10 @@ export default function LiveDispatchTracker({
       className: '',
       html: `
         <div style="position:relative; width:38px; height:38px; display:flex; align-items:center; justify-content:center;">
-          <div style="width:34px; height:34px; border-radius:50%; overflow:hidden; border:2.5px solid #8B5CF6; box-shadow:0 3px 12px rgba(0,0,0,0.55); background:#1A1330;">
+          <div style="width:34px; height:34px; border-radius:50%; overflow:hidden; border:2.5px solid #8B5CF6; box-shadow:0 3px 12px rgba(0,0,0,0.55); background:#1B212E;">
             <img src="${member.avatar}" style="width:100%; height:100%; object-fit:cover;" />
           </div>
-          ${member.isOnline ? '<span style="position:absolute; bottom:0; right:0; width:10px; height:10px; border-radius:50%; background:#22C55E; border:2px solid #1A1330;"></span>' : ''}
+          ${member.isOnline ? '<span style="position:absolute; bottom:0; right:0; width:10px; height:10px; border-radius:50%; background:#22C55E; border:2px solid #1B212E;"></span>' : ''}
         </div>
       `,
       iconSize: [38, 38],
@@ -625,7 +625,7 @@ export default function LiveDispatchTracker({
           </div>
 
           {/* Real-time ETA (minutes or hours) & Speed Dial */}
-          <div className="flex items-center gap-3 bg-[#1E1636] text-white px-4 py-2.5 rounded-2xl border border-white/15">
+          <div className="flex items-center gap-3 bg-[#242B3A] text-white px-4 py-2.5 rounded-2xl border border-white/15">
             <div className="text-right">
               <div className="text-[10px] uppercase font-bold text-gray-300">
                 ETA ({TRANSPORT_CONFIG[transportMode].label})
@@ -672,7 +672,7 @@ export default function LiveDispatchTracker({
                   onClick={() => handleSelectTransportMode(id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                     active
-                      ? 'bg-[#5B13EC] text-white border-primary-400 shadow-glow-sm'
+                      ? 'bg-[#1580D8] text-white border-primary-400 shadow-glow-sm'
                       : 'bg-white/5 text-gray-300 border-white/10 hover:text-white hover:bg-white/10'
                   }`}
                 >
@@ -685,7 +685,7 @@ export default function LiveDispatchTracker({
         </div>
 
         {/* Turn-by-Turn Street Status Banner */}
-        <div className="p-2.5 rounded-xl bg-[#1E1636] text-white border border-white/10 flex items-center justify-between gap-2 text-xs">
+        <div className="p-2.5 rounded-xl bg-[#242B3A] text-white border border-white/10 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-gray-200 truncate">
             <Compass className="w-4 h-4 text-emerald-300 flex-shrink-0" />
             <span className="font-medium text-white truncate">{currentStepText}</span>
@@ -786,7 +786,7 @@ export default function LiveDispatchTracker({
               radius={5000}
               pathOptions={{
                 color: '#8B5CF6',
-                fillColor: '#5B13EC',
+                fillColor: '#1580D8',
                 fillOpacity: 0.06,
                 weight: 1.5,
                 dashArray: '4, 6',
@@ -814,7 +814,7 @@ export default function LiveDispatchTracker({
                         type="button"
                         onClick={() => onSelectCommunityUser(member)}
                         className="mt-2 w-full py-1 px-2 rounded-lg text-[11px] font-bold text-white cursor-pointer"
-                        style={{ background: '#5B13EC' }}
+                        style={{ background: '#1580D8' }}
                       >
                         Track This Artisan
                       </button>
@@ -841,10 +841,15 @@ export default function LiveDispatchTracker({
           <Marker position={[liveCustomerLat, liveCustomerLng]} icon={customerDestinationIcon} zIndexOffset={1200}>
             <Popup>
               <div className="p-1 text-gray-900">
-                <div className="font-bold text-xs">Client Live Location</div>
-                <div className="text-[11px] text-gray-600">{customerAddress}</div>
-                <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
-                  Updates automatically as you move
+                <div className="font-bold text-xs">Area Location</div>
+                <div className="text-[11px] text-gray-700 font-medium">
+                  Area: {customerAddress ? customerAddress.split(',').slice(-2).join(',').trim() : 'General Area'}
+                </div>
+                <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                  {formatDistance(totalRoadDistanceKm)} • {formatEtaDuration(etaMins)} away
+                </div>
+                <div className="text-[10px] text-gray-500 mt-0.5">
+                  Exact address hidden for privacy
                 </div>
               </div>
             </Popup>
@@ -897,7 +902,7 @@ export default function LiveDispatchTracker({
               setFitTrigger((n) => n + 1)
             }}
             title="Show Both Client & Artisan on Map"
-            className="px-2.5 py-2 rounded-xl bg-[#5B13EC] hover:bg-[#4C1D95] text-white text-[11px] font-bold border border-white/20 shadow-lg flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-2 rounded-xl bg-[#1580D8] hover:bg-[#4C1D95] text-white text-[11px] font-bold border border-white/20 shadow-lg flex items-center gap-1 cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Show Both</span>
@@ -1022,7 +1027,7 @@ export default function LiveDispatchTracker({
               })
               toast.success(`Starting live video inspection with ${safeName.split(' ')[0]}!`, { icon: '📹' })
             }}
-            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#5B13EC] hover:bg-[#4C1D95] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#1580D8] hover:bg-[#4C1D95] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             title="Live Video Inspection"
           >
             <Video className="w-3.5 h-3.5" />

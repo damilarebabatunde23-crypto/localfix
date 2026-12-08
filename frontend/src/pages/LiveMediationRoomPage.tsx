@@ -485,7 +485,7 @@ export default function LiveMediationRoomPage() {
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition-all shadow-glow"
-                  style={{ background: '#5B13EC' }}
+                  style={{ background: '#1580D8' }}
                 >
                   <span>Send Statement</span>
                   <Send className="w-3.5 h-3.5" />

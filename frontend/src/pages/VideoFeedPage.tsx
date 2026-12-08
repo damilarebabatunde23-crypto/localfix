@@ -192,6 +192,7 @@ export default function VideoFeedPage() {
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
+    profession: (user as any)?.profession || '',
     category: 'Plumbing',
     video_url: 'https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4',
     thumbnail_url: '',
@@ -606,6 +607,10 @@ export default function VideoFeedPage() {
 
   const handleCreateVideo = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!uploadForm.profession.trim() || uploadForm.profession.trim().length < 2) {
+      toast.error('Please enter your profession before posting (e.g. Plumber, Electrician, Tailor, Watchmaker).')
+      return
+    }
     if (!uploadForm.title.trim()) {
       toast.error('Please enter a tutorial title')
       return
@@ -654,6 +659,7 @@ export default function VideoFeedPage() {
         video_url: finalVideoUrl,
         thumbnail_url: finalThumbUrl,
         category: uploadForm.category,
+        profession: uploadForm.profession.trim(),
         location_name: locationName,
       })
 
@@ -664,6 +670,7 @@ export default function VideoFeedPage() {
       setUploadForm({
         title: '',
         description: '',
+        profession: uploadForm.profession.trim(),
         category: 'Plumbing',
         video_url: 'https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4',
         thumbnail_url: '',
@@ -685,7 +692,7 @@ export default function VideoFeedPage() {
       {/* Feed tab bar */}
       <div
         className="sticky top-[60px] z-40 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
-        style={{ background: 'rgba(14,10,26,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(139,92,246,0.1)' }}
+        style={{ background: 'rgba(14,10,26,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(56, 189, 248,0.1)' }}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0 py-0.5">
           {FEED_TABS.map((tab) => (
@@ -698,7 +705,7 @@ export default function VideoFeedPage() {
                   ? 'bg-primary-700 text-white shadow-purple-sm'
                   : 'text-gray-400 hover:text-white'
               )}
-              style={activeTab !== tab ? { background: 'rgba(139,92,246,0.08)' } : {}}
+              style={activeTab !== tab ? { background: 'rgba(56, 189, 248,0.08)' } : {}}
             >
               {tab === 'Nearby Repairs' && ''}
               {tab === 'Trending DIY' && ''}
@@ -718,7 +725,7 @@ export default function VideoFeedPage() {
           <button
             onClick={() => setIsUploadModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition-all hover:brightness-110 active:scale-98 shadow-purple-sm"
-            style={{ background: '#5B13EC' }}
+            style={{ background: '#1580D8' }}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Share Video</span>
@@ -738,7 +745,7 @@ export default function VideoFeedPage() {
             <button
               onClick={() => setIsUploadModalOpen(true)}
               className="w-full py-2 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98"
-              style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.35)' }}
+              style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.35)' }}
             >
               <Plus className="w-4 h-4" /> + Share Video
             </button>
@@ -774,7 +781,7 @@ export default function VideoFeedPage() {
                   key={topic}
                   onClick={() => toast.success(`Showing results for ${topic}`)}
                   className="px-2.5 py-1 rounded-lg text-xs text-primary-300 hover:bg-primary-700/20 transition-colors"
-                  style={{ background: 'rgba(91,19,236,0.1)', border: '1px solid rgba(91,19,236,0.2)' }}
+                  style={{ background: 'rgba(21, 128, 216,0.1)', border: '1px solid rgba(21, 128, 216,0.2)' }}
                 >
                   {topic}
                 </button>
@@ -837,7 +844,7 @@ export default function VideoFeedPage() {
                   <button
                     onClick={() => toast.success(`Followed ${c.handle}`)}
                     className="px-2 py-0.5 rounded-full text-[10px] font-medium text-primary-300 hover:bg-primary-700/20 transition-all"
-                    style={{ border: '1px solid rgba(91,19,236,0.3)' }}
+                    style={{ border: '1px solid rgba(21, 128, 216,0.3)' }}
                   >
                     Follow
                   </button>
@@ -859,7 +866,7 @@ export default function VideoFeedPage() {
               <button
                 type="button"
                 onClick={() => setIsUploadModalOpen(true)}
-                className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#5B13EC] text-white text-xs font-bold transition-all shadow-md"
+                className="px-5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-md"
               >
                 + Upload Repair Video
               </button>
@@ -1272,7 +1279,7 @@ export default function VideoFeedPage() {
               <button
                 onClick={() => navigate(`/book/${video.nearbyWorker.id}`)}
                 className="w-full py-3 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98"
-                style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
+                style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)' }}
               >
                 Request Direct Quote from {video.nearbyWorker.name}
               </button>
@@ -1303,7 +1310,7 @@ export default function VideoFeedPage() {
                 <div
                   key={comment.id}
                   className={cn('p-3 rounded-xl', comment.isPinned ? 'border border-primary-700/40' : '')}
-                  style={{ background: comment.isPinned ? 'rgba(91,19,236,0.15)' : 'rgba(26,19,48,0.4)' }}
+                  style={{ background: comment.isPinned ? 'rgba(21, 128, 216,0.15)' : 'rgba(26,19,48,0.4)' }}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <div className="w-6 h-6 rounded-full bg-primary-700 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
@@ -1313,7 +1320,7 @@ export default function VideoFeedPage() {
                     {comment.role === 'CREATOR' && (
                       <span
                         className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white"
-                        style={{ background: '#5B13EC' }}
+                        style={{ background: '#1580D8' }}
                       >
                         CREATOR
                       </span>
@@ -1358,7 +1365,7 @@ export default function VideoFeedPage() {
                   {comment.reply && (
                     <div
                       className="mt-2 ml-3 p-2 rounded-lg"
-                      style={{ background: 'rgba(91,19,236,0.08)', borderLeft: '2px solid rgba(91,19,236,0.4)' }}
+                      style={{ background: 'rgba(21, 128, 216,0.08)', borderLeft: '2px solid rgba(21, 128, 216,0.4)' }}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="text-primary-300 text-xs font-semibold">{comment.reply.user}</span>
@@ -1380,13 +1387,13 @@ export default function VideoFeedPage() {
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Add community tip or ask worker..."
                 className="flex-1 px-3 py-2 rounded-xl text-xs outline-none"
-                style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(139,92,246,0.2)', color: '#e2e0ff' }}
+                style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendComment()}
               />
               <button
                 onClick={handleSendComment}
                 className="w-8 h-8 rounded-xl flex items-center justify-center text-white transition-all hover:scale-105 active:scale-95"
-                style={{ background: '#5B13EC' }}
+                style={{ background: '#1580D8' }}
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -1404,7 +1411,7 @@ export default function VideoFeedPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               className="glass-panel w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-2xl sm:rounded-3xl border border-primary-500/30 shadow-purple-lg overflow-hidden my-auto"
-              style={{ background: '#1A1330' }}
+              style={{ background: '#1B212E' }}
             >
               {/* Sticky Header */}
               <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-primary-700/25 bg-[#140e24]/90 backdrop-blur-sm">
@@ -1428,6 +1435,22 @@ export default function VideoFeedPage() {
               {/* Scrollable Form Body */}
               <form onSubmit={handleCreateVideo} className="flex-1 flex flex-col min-h-0 overflow-hidden">
                 <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pr-3 sm:pr-5 scrollbar-thin">
+                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
+                    <strong>Fixes-Only &amp; Safety Policy:</strong> Enter your real profession and upload only repair, fix, or trade content. Bad, nude/naked, bad-profession, or non-fix posts are blocked (3 warnings → 7-day block → 1 month+ block).
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-primary-300 mb-1 block">Your Profession (Required Before Posting) *</label>
+                    <input
+                      type="text"
+                      required
+                      value={uploadForm.profession}
+                      onChange={(e) => setUploadForm({ ...uploadForm, profession: e.target.value })}
+                      placeholder="Type any legitimate profession (e.g. Plumber, Solar Tech, Tailor, Watchmaker...)"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-500/40 text-white focus:outline-none focus:border-primary-400"
+                    />
+                  </div>
+
                   <div>
                     <label className="text-xs font-semibold text-gray-300 mb-1 block">Tutorial Title</label>
                     <input
@@ -1438,22 +1461,6 @@ export default function VideoFeedPage() {
                       placeholder="e.g. Stop Overhead Tank Overflow in 2 Minutes"
                       className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-700/30 text-white focus:outline-none focus:border-primary-500"
                     />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-gray-300 mb-1 block">Trade Category</label>
-                    <select
-                      value={uploadForm.category}
-                      onChange={(e) => setUploadForm({ ...uploadForm, category: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-700/30 text-white focus:outline-none focus:border-primary-500"
-                    >
-                      <option value="Plumbing">Plumbing</option>
-                      <option value="Electrical">Electrical</option>
-                      <option value="Solar & Inverter">Solar & Inverter</option>
-                      <option value="HVAC & AC">HVAC & AC</option>
-                      <option value="Carpentry">Carpentry</option>
-                      <option value="Painting">Painting</option>
-                    </select>
                   </div>
 
                   {/* 1. Device Video Upload Section */}
@@ -1549,7 +1556,7 @@ export default function VideoFeedPage() {
                     type="submit"
                     disabled={isSubmitting}
                     className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98 disabled:opacity-50"
-                    style={{ background: '#5B13EC', boxShadow: '0 4px 16px rgba(91,19,236,0.4)' }}
+                    style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)' }}
                   >
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">

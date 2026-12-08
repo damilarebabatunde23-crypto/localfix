@@ -127,8 +127,8 @@ export default function LocationPromptModal() {
         className="w-full max-w-lg rounded-3xl overflow-hidden flex flex-col shadow-2xl relative"
         style={{
           background: '#1b1531',
-          border: '1.5px solid rgba(139,92,246, 0.3)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(91,19,236, 0.25)',
+          border: '1.5px solid rgba(56, 189, 248, 0.3)',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(21, 128, 216, 0.25)',
         }}
       >
         {/* Close button if user already has a location previously set */}
@@ -148,7 +148,7 @@ export default function LocationPromptModal() {
             <div className="absolute inset-0 rounded-full bg-primary-600/20 animate-ping" />
             <div className="absolute -inset-3 rounded-full bg-primary-500/10 animate-pulse" />
             <div
-              className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg relative z-10 bg-[#7C3AED]"
+              className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg relative z-10 bg-[#2196F3]"
             >
               <Navigation className="w-8 h-8 text-white animate-bounce" />
             </div>
@@ -184,9 +184,9 @@ export default function LocationPromptModal() {
           <button
             onClick={handleTurnOnGPS}
             disabled={loadingGPS}
-            className="w-full py-4 px-5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xl hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-[#7C3AED] hover:bg-[#5B13EC]"
+            className="w-full py-4 px-5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xl hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-[#2196F3] hover:bg-[#1580D8]"
             style={{
-              boxShadow: '0 8px 24px rgba(124, 58, 237, 0.4)',
+              boxShadow: '0 8px 24px rgba(33, 150, 243, 0.4)',
             }}
           >
             <Compass className={`w-5 h-5 ${loadingGPS ? 'animate-spin' : ''}`} />

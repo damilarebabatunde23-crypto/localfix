@@ -451,6 +451,7 @@ export const feedApi = {
     video_url: string
     thumbnail_url: string
     category?: string
+    profession?: string
     location_name?: string
   }) => {
     const res = await api.post('/feed/videos/', data)

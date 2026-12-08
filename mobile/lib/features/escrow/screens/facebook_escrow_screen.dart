@@ -36,8 +36,9 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
   bool _milestone2Released = false;
   bool _jobCancelled = false;
 
-  // Real active escrow bookings for this user (empty until a booking is actually made!)
-  final List<Map<String, dynamic>> _activeBookings = [];
+  // Real active escrow bookings for this user from PostgreSQL
+  List<Map<String, dynamic>> _activeBookings = [];
+  bool _loadingBookings = false;
 
   @override
   void initState() {
@@ -49,6 +50,113 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
       _isLoading = false;
     }
     _loadNotifications(showSpinner: _notifications.isEmpty);
+    _loadBookings();
+  }
+
+  Future<void> _loadBookings() async {
+    if (_settings.userEmail.isEmpty) return;
+    if (mounted) setState(() => _loadingBookings = true);
+    final list = await MobileApiService().fetchBookings(email: _settings.userEmail);
+    if (!mounted) return;
+    setState(() {
+      _activeBookings = list;
+      _loadingBookings = false;
+    });
+  }
+
+  Future<void> _runBookingAction(int bookingId, String action, {int? rating, String reviewText = ''}) async {
+    final res = await MobileApiService().bookingAction(
+      bookingId: bookingId,
+      action: action,
+      rating: rating,
+      reviewText: reviewText,
+    );
+    if (!mounted) return;
+    if (res['success'] == true) {
+      await _loadBookings();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Booking #$bookingId updated (${action.replaceAll('_', ' ')})!'),
+          backgroundColor: AppColors.fbGreen,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text((res['error'] ?? 'Could not update booking.').toString()),
+          backgroundColor: AppColors.fbLoveRed,
+        ),
+      );
+    }
+  }
+
+  void _openRateBookingDialog(Map<String, dynamic> b) {
+    final isDark = _settings.isDarkMode;
+    final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+    final artisanName = (b['artisan_name'] ?? 'Artisan').toString();
+    int stars = 5;
+    final reviewCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: AppColors.cardBg(isDark),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Rate $artisanName',
+            style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  final idx = i + 1;
+                  return IconButton(
+                    icon: Icon(
+                      idx <= stars ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: const Color(0xFFF59E0B),
+                      size: 32,
+                    ),
+                    onPressed: () => setDlgState(() => stars = idx),
+                  );
+                }),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: reviewCtrl,
+                maxLines: 3,
+                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: 'Share how the repair went...',
+                  hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark)),
+                  filled: true,
+                  fillColor: AppColors.inputBg(isDark),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: TextStyle(color: AppColors.textSecondaryCol(isDark))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _runBookingAction(bookingId, 'rate', rating: stars, reviewText: reviewCtrl.text.trim());
+              },
+              child: const Text('Submit Rating', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _loadNotifications({bool showSpinner = false}) async {
@@ -510,9 +618,41 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
 
   Widget _buildEscrowVaultView(bool isDark) {
     final isArtisan = _settings.userRole.toLowerCase() == 'artisan';
+    final myEmail = _settings.userEmail.trim().toLowerCase();
 
-    if (_activeBookings.isEmpty) {
-      return ListView(
+    double escrowedTotal = 0.0;
+    int activeCount = 0;
+    for (final b in _activeBookings) {
+      final st = (b['status'] ?? '').toString();
+      if (st == 'requested' || st == 'accepted' || st == 'escrow_funded') {
+        activeCount++;
+      }
+      if (st == 'escrow_funded') {
+        escrowedTotal += (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+      }
+    }
+
+    Color statusColor(String st) {
+      switch (st) {
+        case 'requested':
+          return AppColors.fbOrange;
+        case 'accepted':
+          return AppColors.primary;
+        case 'escrow_funded':
+          return const Color(0xFF0EA5E9);
+        case 'completed':
+          return AppColors.fbGreen;
+        case 'cancelled':
+          return AppColors.fbLoveRed;
+        default:
+          return AppColors.primaryAccent;
+      }
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _loadBookings,
+      child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
@@ -541,69 +681,294 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
-                      child: const Text(
-                        '0 ACTIVE',
-                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                      child: Text(
+                        '$activeCount ACTIVE',
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  _settings.formatLocalAmount(0),
+                  _settings.formatLocalAmount(escrowedTotal),
                   style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'No funds currently held in Escrow custody.',
-                  style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+                Text(
+                  escrowedTotal > 0
+                      ? 'Funds safely protected in LocalFix Escrow custody until job completion.'
+                      : 'No funds currently held in Escrow custody.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: AppColors.clayCard(isDark: isDark, radius: 20),
-            child: Column(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primaryAccent, size: 28),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'MY TRACKED BOOKINGS & ORDERS',
+                style: TextStyle(
+                  color: AppColors.textSecondaryCol(isDark),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'No Active Escrow Bookings',
-                  style: TextStyle(
-                    color: AppColors.textPrimaryCol(isDark),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isArtisan
-                      ? 'No one has booked you yet. When a client books you for a repair, your escrow-protected job payment will appear here.'
-                      : 'You have not booked any artisan yet. When you book an artisan, your protected job payment and release controls will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textSecondaryCol(isDark),
-                    fontSize: 12.5,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, color: AppColors.primary, size: 19),
+                onPressed: _loadBookings,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
           ),
-        ],
-      );
-    }
+          const SizedBox(height: 8),
+          if (_loadingBookings && _activeBookings.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 36),
+              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            )
+          else if (_activeBookings.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: AppColors.clayCard(isDark: isDark, radius: 20),
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primaryAccent, size: 28),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No Active Escrow Bookings',
+                    style: TextStyle(
+                      color: AppColors.textPrimaryCol(isDark),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isArtisan
+                        ? 'No one has booked you yet. When a client books you for a repair, your escrow-protected job payment will appear here.'
+                        : 'You have not booked any artisan yet. Tap "Book" on any artisan profile to create a tracked escrow booking.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textSecondaryCol(isDark),
+                      fontSize: 12.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ..._activeBookings.map((b) {
+              final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+              final status = (b['status'] ?? 'requested').toString();
+              final artisanEmail = (b['artisan_email'] ?? '').toString().toLowerCase();
+              final customerEmail = (b['customer_email'] ?? '').toString().toLowerCase();
+              final iAmArtisanOnJob = artisanEmail == myEmail;
+              final iAmCustomerOnJob = customerEmail == myEmail;
+              final counterpartName = iAmArtisanOnJob
+                  ? (b['customer_name'] ?? 'Client').toString()
+                  : (b['artisan_name'] ?? 'Artisan').toString();
+              final counterpartEmail = iAmArtisanOnJob ? customerEmail : artisanEmail;
+              final trade = (b['artisan_trade'] ?? 'Verified Trade').toString();
+              final desc = (b['service_description'] ?? '').toString();
+              final loc = (b['location'] ?? '').toString();
+              final slot = (b['schedule_slot'] ?? '').toString();
+              final budget = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+              final rating = (b['rating'] as num?)?.toInt();
+              final reviewText = (b['review_text'] ?? '').toString();
+              final stColor = statusColor(status);
 
-    return const SizedBox.shrink();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: AppColors.clayCard(isDark: isDark, radius: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '#$bookingId · $counterpartName',
+                                style: TextStyle(
+                                  color: AppColors.textPrimaryCol(isDark),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                '$trade · $slot',
+                                style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: stColor.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: stColor.withValues(alpha: 0.5)),
+                          ),
+                          child: Text(
+                            status.replaceAll('_', ' ').toUpperCase(),
+                            style: TextStyle(color: stColor, fontSize: 10, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (desc.isNotEmpty)
+                      Text(
+                        desc,
+                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                      ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on_rounded, size: 14, color: AppColors.textSecondaryCol(isDark)),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            loc.isNotEmpty ? loc : 'Location shared in chat',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                          ),
+                        ),
+                        Text(
+                          _settings.formatLocalAmount(budget),
+                          style: const TextStyle(color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w900),
+                        ),
+                      ],
+                    ),
+                    if (rating != null && rating > 0) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          ...List.generate(
+                            5,
+                            (i) => Icon(
+                              i < rating ? Icons.star_rounded : Icons.star_border_rounded,
+                              color: const Color(0xFFF59E0B),
+                              size: 16,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (reviewText.isNotEmpty)
+                            Expanded(
+                              child: Text(
+                                '"$reviewText"',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.textSecondaryCol(isDark),
+                                  fontSize: 11.5,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (status == 'requested' && iAmArtisanOnJob)
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.check_circle_rounded, size: 15),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.fbGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () => _runBookingAction(bookingId, 'accept'),
+                            label: const Text('Accept Job', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if ((status == 'requested' || status == 'accepted') && iAmCustomerOnJob)
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.shield_rounded, size: 15),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () => _runBookingAction(bookingId, 'fund_escrow'),
+                            label: const Text('Fund Escrow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if ((status == 'accepted' || status == 'escrow_funded') && iAmCustomerOnJob)
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.verified_rounded, size: 15),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.fbGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () => _runBookingAction(bookingId, 'complete'),
+                            label: const Text('Release & Complete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (status == 'completed' && iAmCustomerOnJob && (rating == null || rating == 0))
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.star_rounded, size: 15),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.fbOrange,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () => _openRateBookingDialog(b),
+                            label: const Text('Rate 5⭐', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (status == 'requested')
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.fbLoveRed,
+                              side: const BorderSide(color: AppColors.fbLoveRed),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: () => _runBookingAction(bookingId, 'cancel'),
+                            child: const Text('Cancel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (counterpartEmail.isNotEmpty)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: () => widget.onChatWithArtisan(ChatUser(
+                              id: counterpartEmail,
+                              name: counterpartName,
+                              email: counterpartEmail,
+                              role: trade,
+                            )),
+                            label: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
   }
 }

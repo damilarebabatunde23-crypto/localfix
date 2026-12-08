@@ -25,11 +25,11 @@ export default function MobileBottomNav() {
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
         borderTop: isDark
-          ? '1px solid rgba(139,92,246,0.14)'
-          : '1px solid rgba(91,19,236,0.14)',
+          ? '1px solid rgba(56, 189, 248,0.14)'
+          : '1px solid rgba(21, 128, 216,0.14)',
         boxShadow: isDark
           ? '0 -6px 24px rgba(0,0,0,0.35)'
-          : '0 -6px 24px rgba(91,19,236,0.08)',
+          : '0 -6px 24px rgba(21, 128, 216,0.08)',
       }}
     >
       <div className="flex items-center justify-around px-1 pt-1.5 pb-1">
@@ -50,7 +50,7 @@ export default function MobileBottomNav() {
               >
                 <div
                   className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-glow"
-                  style={{ background: '#5B13EC' }}
+                  style={{ background: '#1580D8' }}
                 >
                   <Icon className="w-5 h-5 text-white" aria-hidden="true" />
                 </div>

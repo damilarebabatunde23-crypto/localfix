@@ -329,7 +329,7 @@ export default function ContactPage() {
                     type="button"
                     onClick={handleOpenLiveChat}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-glow"
-                    style={{ background: '#5B13EC' }}
+                    style={{ background: '#1580D8' }}
                   >
                     Open Live Chat Now →
                   </button>
@@ -454,7 +454,7 @@ export default function ContactPage() {
                     type="submit"
                     disabled={isSubmitting}
                     className="w-full py-3.5 rounded-xl text-xs font-bold text-white shadow-glow flex items-center justify-center gap-2 transition-all cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
-                    style={{ background: '#5B13EC' }}
+                    style={{ background: '#1580D8' }}
                   >
                     {isSubmitting ? (
                       <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />

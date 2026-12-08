@@ -26,7 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             style: {
               background: 'rgba(26,19,48, 0.95)',
               color: '#e2e0ff',
-              border: '1px solid rgba(139,92,246,0.2)',
+              border: '1px solid rgba(56, 189, 248,0.2)',
               backdropFilter: 'blur(16px)',
               borderRadius: '12px',
             },

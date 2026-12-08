@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/gift_sound_service.dart';
@@ -1677,7 +1678,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     return hostEmail.isNotEmpty && myEmail.isNotEmpty && hostEmail == myEmail;
   }
 
-  void _sendGift(_LiveGiftOption gift) {
+  Future<void> _sendGift(_LiveGiftOption gift) async {
     if (_isStreamerHost) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1689,6 +1690,34 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       return;
     }
     Navigator.pop(context);
+
+    if (_streamId != null) {
+      final res = await MobileApiService().interactLiveStream(
+        _streamId!,
+        action: 'gift',
+        userName: _settings.userName,
+        userEmail: _settings.userEmail,
+        giftName: gift.name,
+        giftEmoji: gift.emoji,
+        coins: gift.coins,
+        tier: gift.tier,
+        target: (_cohostMode == 'battle' || _cohosts.isNotEmpty) ? _giftTarget : 'host',
+      );
+      if (!mounted) return;
+      if (res != null && res['insufficient_coins'] == true) {
+        final bal = (res['wallet_coins'] as num?)?.toInt() ?? 0;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Not enough coins ($bal available, need ${gift.coins}). Top up your wallet!'),
+            backgroundColor: AppColors.fbOrange,
+          ),
+        );
+        _openBuyCoinsSheet();
+        return;
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _totalGiftCoins += gift.coins;
       _comments.add(_LiveChatEntry(
@@ -1699,19 +1728,6 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     });
 
     _playGiftShowcase(gift, _settings.userName);
-
-    if (_streamId != null) {
-      MobileApiService().interactLiveStream(
-        _streamId!,
-        action: 'gift',
-        userName: _settings.userName,
-        giftName: gift.name,
-        giftEmoji: gift.emoji,
-        coins: gift.coins,
-        tier: gift.tier,
-        target: (_cohostMode == 'battle' || _cohosts.isNotEmpty) ? _giftTarget : 'host',
-      );
-    }
   }
 
   void _openGiftSheet() {
@@ -1746,18 +1762,31 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.card_giftcard_rounded, color: Color(0xFFF59E0B), size: 22),
-                      SizedBox(width: 8),
-                      Text(
+                      const Icon(Icons.card_giftcard_rounded, color: Color(0xFFF59E0B), size: 22),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Send a Live Gift',
                         style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
                       ),
-                      Spacer(),
-                      Text(
-                        'Mega = Full-Screen FX ✨',
-                        style: TextStyle(color: Color(0xFFFDE047), fontSize: 11, fontWeight: FontWeight.w700),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _openBuyCoinsSheet();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppColors.fbOrange,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text(
+                            '🪙 Buy Coins',
+                            style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -3336,23 +3365,232 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     );
   }
 
+  /// Coin Top-Up ("Buy Coins") Sheet — powered by Paystack Checkout + Verify
+  Future<void> _openBuyCoinsSheet() async {
+    if (_settings.userEmail.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to buy LocalFix coins.'), backgroundColor: AppColors.fbLoveRed),
+      );
+      return;
+    }
+    const packs = [
+      (500, '\$5.00', 'Starter Pack', '🪙'),
+      (1500, '\$15.00', 'Fixer Pack', '⚡'),
+      (5000, '\$50.00', 'Pro Pack', '🔥'),
+      (15000, '\$150.00', 'Mega Sponsor', '👑'),
+    ];
+    int selectedCoins = 500;
+    String pendingRef = '';
+    bool busy = false;
+    String statusMsg = '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1B212E),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Row(
+                  children: [
+                    Icon(Icons.monetization_on_rounded, color: Color(0xFFF58220), size: 22),
+                    SizedBox(width: 8),
+                    Text(
+                      'Buy LocalFix Live Coins',
+                      style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Secure Paystack checkout · Instant coin credit for Live Gifts & Battles',
+                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                ),
+                const SizedBox(height: 12),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.75,
+                  children: packs.map((p) {
+                    final isSel = selectedCoins == p.$1;
+                    return GestureDetector(
+                      onTap: () => setSheetState(() => selectedCoins = p.$1),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isSel ? AppColors.primary.withValues(alpha: 0.25) : Colors.white10,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSel ? AppColors.fbOrange : Colors.white24,
+                            width: isSel ? 2 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${p.$4} ${p.$1} Coins',
+                              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${p.$2} · ${p.$3}',
+                              style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                if (statusMsg.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(statusMsg, style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 12)),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.lock_rounded, size: 18),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            setSheetState(() {
+                              busy = true;
+                              statusMsg = 'Initializing Paystack checkout...';
+                            });
+                            final res = await MobileApiService().initCoinTopUp(
+                              email: _settings.userEmail,
+                              coins: selectedCoins,
+                            );
+                            if (!ctx.mounted) return;
+                            if (res['success'] == true) {
+                              final ref = (res['reference'] ?? '').toString();
+                              final checkoutUrl = (res['checkout_url'] ?? '').toString();
+                              setSheetState(() {
+                                pendingRef = ref;
+                                busy = false;
+                                statusMsg = checkoutUrl.isNotEmpty
+                                    ? 'Paystack checkout opened! Return here and tap "Verify Payment" once paid.'
+                                    : (res['message'] ?? 'Top-up initialized (Ref: $ref). Tap Verify Payment.').toString();
+                              });
+                              if (checkoutUrl.isNotEmpty) {
+                                final uri = Uri.tryParse(checkoutUrl);
+                                if (uri != null) {
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                }
+                              }
+                            } else {
+                              setSheetState(() {
+                                busy = false;
+                                statusMsg = (res['error'] ?? 'Could not start coin top-up.').toString();
+                              });
+                            }
+                          },
+                    label: Text(
+                      busy ? 'Starting Checkout...' : 'Pay with Paystack ($selectedCoins Coins)',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                    ),
+                  ),
+                ),
+                if (pendingRef.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.verified_rounded, size: 18),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.fbGreen,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              setSheetState(() {
+                                busy = true;
+                                statusMsg = 'Verifying payment with Paystack...';
+                              });
+                              final vRes = await MobileApiService().verifyCoinTopUp(reference: pendingRef);
+                              if (!ctx.mounted) return;
+                              setSheetState(() => busy = false);
+                              if (vRes['success'] == true) {
+                                Navigator.pop(ctx);
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('🪙 Coins credited! New balance: ${vRes['wallet_coins'] ?? selectedCoins} coins'),
+                                    backgroundColor: AppColors.fbGreen,
+                                  ),
+                                );
+                              } else {
+                                setSheetState(() {
+                                  statusMsg = (vRes['error'] ?? 'Payment not confirmed yet. Complete checkout and try again.').toString();
+                                });
+                              }
+                            },
+                      label: const Text('Verify Payment & Credit Coins', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Live Coins & Game Winnings Wallet + Bank/Mobile Money Withdrawal Sheet
   Future<void> _openWalletWithdrawSheet() async {
     if (_settings.userEmail.isEmpty) return;
-    final wallet = await MobileApiService().fetchWallet(email: _settings.userEmail);
+    final results = await Future.wait([
+      MobileApiService().fetchWallet(email: _settings.userEmail),
+      MobileApiService().fetchPaystackBanks(),
+    ]);
     if (!mounted) return;
+    final wallet = results[0] as Map<String, dynamic>;
+    final banks = results[1] as List<Map<String, dynamic>>;
     int coins = (wallet['wallet_coins'] as num?)?.toInt() ?? 0;
     double balanceUsd = (wallet['wallet_balance_usd'] as num?)?.toDouble() ?? 0.0;
     final withdrawals = (wallet['withdrawals'] is List)
         ? (wallet['withdrawals'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
         : <Map<String, dynamic>>[];
 
-    final bankCtrl = TextEditingController();
+    final bankCtrl = TextEditingController(text: banks.isNotEmpty ? (banks.first['name'] ?? '').toString() : '');
     final acctNumCtrl = TextEditingController();
     final acctNameCtrl = TextEditingController(text: _settings.userName);
     final coinsCtrl = TextEditingController(text: coins >= 500 ? '$coins' : '500');
+    final pinCtrl = TextEditingController();
+    String selectedBankCode = banks.isNotEmpty ? (banks.first['code'] ?? '').toString() : '';
     String method = 'bank_transfer';
     bool submitting = false;
+    bool resolvingName = false;
+    String resolveNote = '';
 
     showModalBottomSheet(
       context: context,
@@ -3375,13 +3613,32 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFFBBF24), size: 22),
-                    SizedBox(width: 8),
-                    Text(
-                      'Live Winnings & Withdraw Wallet',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+                    const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFFBBF24), size: 22),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Live Wallet & Payouts',
+                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _openBuyCoinsSheet();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.fbOrange,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Text(
+                          '🪙 Buy Coins',
+                          style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -3390,7 +3647,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF1580D8), Color(0xFF9333EA)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF1580D8), Color(0xFF0D47A1)]),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
@@ -3438,29 +3695,115 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   ],
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: bankCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  decoration: InputDecoration(
-                    labelText: method == 'paypal' ? 'PayPal Email' : (method == 'mobile_money' ? 'Provider (OPay / PalmPay / M-Pesa)' : 'Bank Name'),
-                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
-                    filled: true,
-                    fillColor: Colors.white10,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                if (method == 'bank_transfer' && banks.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    value: banks.any((b) => (b['code'] ?? '').toString() == selectedBankCode)
+                        ? selectedBankCode
+                        : (banks.first['code'] ?? '').toString(),
+                    dropdownColor: const Color(0xFF1B212E),
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'Select Bank (Paystack Verified)',
+                      labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white10,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: banks
+                        .map((b) => DropdownMenuItem<String>(
+                              value: (b['code'] ?? '').toString(),
+                              child: Text((b['name'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+                            ))
+                        .toList(),
+                    onChanged: (code) {
+                      if (code == null) return;
+                      final match = banks.firstWhere(
+                        (b) => (b['code'] ?? '').toString() == code,
+                        orElse: () => {},
+                      );
+                      setSheetState(() {
+                        selectedBankCode = code;
+                        bankCtrl.text = (match['name'] ?? '').toString();
+                      });
+                    },
+                  )
+                else
+                  TextField(
+                    controller: bankCtrl,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: method == 'paypal' ? 'PayPal Email' : (method == 'mobile_money' ? 'Provider (OPay / PalmPay / M-Pesa)' : 'Bank Name'),
+                      labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white10,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: acctNumCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  decoration: InputDecoration(
-                    labelText: method == 'paypal' ? 'Confirm PayPal Handle' : 'Account / Wallet Number',
-                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
-                    filled: true,
-                    fillColor: Colors.white10,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: acctNumCtrl,
+                        keyboardType: method == 'paypal' ? TextInputType.emailAddress : TextInputType.number,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: method == 'paypal' ? 'Confirm PayPal Handle' : 'Account / Wallet Number',
+                          labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                          filled: true,
+                          fillColor: Colors.white10,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    if (method == 'bank_transfer' && selectedBankCode.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: resolvingName
+                              ? null
+                              : () async {
+                                  final acct = acctNumCtrl.text.trim();
+                                  if (acct.length < 10) {
+                                    setSheetState(() => resolveNote = 'Enter a 10-digit account number first.');
+                                    return;
+                                  }
+                                  setSheetState(() {
+                                    resolvingName = true;
+                                    resolveNote = 'Verifying account name...';
+                                  });
+                                  final r = await MobileApiService().resolveBankAccount(
+                                    accountNumber: acct,
+                                    bankCode: selectedBankCode,
+                                  );
+                                  if (!ctx.mounted) return;
+                                  setSheetState(() {
+                                    resolvingName = false;
+                                    if (r['success'] == true && (r['account_name'] ?? '').toString().isNotEmpty) {
+                                      acctNameCtrl.text = r['account_name'].toString();
+                                      resolveNote = '✅ Verified: ${r['account_name']}';
+                                    } else {
+                                      resolveNote = (r['error'] ?? 'Could not auto-verify name; you can type it below.').toString();
+                                    }
+                                  });
+                                },
+                          child: Text(resolvingName ? '...' : 'Verify', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
+                if (resolveNote.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(resolveNote, style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11)),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -3495,6 +3838,23 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: pinCtrl,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 4,
+                  style: const TextStyle(color: Colors.white, fontSize: 14, letterSpacing: 6),
+                  decoration: InputDecoration(
+                    labelText: '4-Digit Withdrawal Security PIN (set on first payout)',
+                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 11.5, letterSpacing: 0),
+                    counterText: '',
+                    prefixIcon: const Icon(Icons.pin_rounded, color: AppColors.fbOrange, size: 18),
+                    filled: true,
+                    fillColor: Colors.white10,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -3509,14 +3869,26 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         ? null
                         : () async {
                             final reqCoins = int.tryParse(coinsCtrl.text.trim()) ?? 0;
+                            final pin = pinCtrl.text.trim();
+                            if (pin.length != 4 || int.tryParse(pin) == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter a 4-digit numeric Withdrawal PIN.'),
+                                  backgroundColor: AppColors.fbLoveRed,
+                                ),
+                              );
+                              return;
+                            }
                             setSheetState(() => submitting = true);
                             final res = await MobileApiService().requestWithdrawal(
                               email: _settings.userEmail,
                               amountCoins: reqCoins,
                               payoutMethod: method,
                               bankName: bankCtrl.text.trim(),
+                              bankCode: method == 'bank_transfer' ? selectedBankCode : '',
                               accountNumber: acctNumCtrl.text.trim(),
                               accountName: acctNameCtrl.text.trim(),
+                              pin: pin,
                             );
                             if (!ctx.mounted) return;
                             setSheetState(() => submitting = false);

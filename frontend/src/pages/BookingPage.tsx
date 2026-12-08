@@ -739,7 +739,7 @@ export default function BookingPage() {
                   (!isArtisanViewer && b.last_offer_by === 'artisan'))
 
               return (
-                <div className="mb-5 p-4 sm:p-5 rounded-2xl bg-[#1A1330]/90 border border-primary-500/35 space-y-4">
+                <div className="mb-5 p-4 sm:p-5 rounded-2xl bg-[#1B212E]/90 border border-primary-500/35 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-black text-white flex items-center gap-2">
@@ -1044,7 +1044,7 @@ export default function BookingPage() {
                           disabled={isSubmittingNegotiation}
                           onClick={() => handleNegotiateSubmit('offer')}
                           className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:brightness-110 transition-all disabled:opacity-50"
-                          style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                          style={{ background: '#1580D8', color: '#FFFFFF' }}
                         >
                           {isSubmittingNegotiation ? 'Sending...' : 'Send Offer / Update Quote'}
                         </button>
@@ -1070,8 +1070,8 @@ export default function BookingPage() {
               {b.status !== 'completed' && (
                 <button
                   onClick={() => navigate(`/escrow/fund/${worker?.id || ''}?booking=${b.booking_code}`)}
-                  className="on-brand py-3 px-4 rounded-xl font-bold text-xs bg-[#5B13EC] hover:brightness-110 text-white flex items-center justify-center gap-2 transition-all shadow-glow cursor-pointer"
-                  style={{ background: '#5B13EC', color: '#FFFFFF' }}
+                  className="on-brand py-3 px-4 rounded-xl font-bold text-xs bg-[#1580D8] hover:brightness-110 text-white flex items-center justify-center gap-2 transition-all shadow-glow cursor-pointer"
+                  style={{ background: '#1580D8', color: '#FFFFFF' }}
                 >
                   <Lock className="w-4 h-4" />
                   <span>Pay via LocalFix Escrow Vault</span>
@@ -1375,8 +1375,8 @@ export default function BookingPage() {
         <p className="text-sm text-gray-400 max-w-sm mb-6">Please choose an artisan from the directory to start an escrow-protected booking.</p>
         <button
           onClick={() => navigate('/services')}
-          className="on-brand px-5 py-2.5 rounded-xl bg-[#5B13EC] hover:brightness-110 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-          style={{ background: '#5B13EC', color: '#FFFFFF' }}
+          className="on-brand px-5 py-2.5 rounded-xl bg-[#1580D8] hover:brightness-110 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+          style={{ background: '#1580D8', color: '#FFFFFF' }}
         >
           Browse Artisans
         </button>
@@ -1784,7 +1784,7 @@ export default function BookingPage() {
             {/* Note on on-site price adjustment */}
             <div
               className="flex items-start gap-3 p-3.5 rounded-2xl text-xs leading-relaxed"
-              style={{ background: 'rgba(91,19,236, 0.1)', border: '1px solid rgba(139,92,246, 0.25)' }}
+              style={{ background: 'rgba(21, 128, 216, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)' }}
             >
               <Wrench className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
               <div className="text-gray-300">
@@ -1800,7 +1800,7 @@ export default function BookingPage() {
             disabled={isSubmitting}
             className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-glow"
             style={{
-              background: '#5B13EC',
+              background: '#1580D8',
             }}
           >
             {isSubmitting ? (

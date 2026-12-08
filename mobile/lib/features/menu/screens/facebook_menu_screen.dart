@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/legal_policies_sheet.dart';
 
 class FacebookMenuScreen extends StatelessWidget {
   final VoidCallback onOpenProfile;
@@ -259,6 +260,12 @@ class FacebookMenuScreen extends StatelessWidget {
               'Help & 24/7 Arbitration Support',
               isDark,
               onOpenSupport,
+            ),
+            _buildSettingsTile(
+              Icons.gavel_rounded,
+              'Terms, Privacy & Escrow Policy',
+              isDark,
+              () => LegalPoliciesSheet.show(context),
             ),
             _buildSettingsTile(
               Icons.dashboard_customize_rounded,

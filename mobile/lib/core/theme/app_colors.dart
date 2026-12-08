@@ -18,6 +18,7 @@ class AppColors {
   static const Color fbGreen = Color(0xFF10B981);
   static const Color fbYellow = Color(0xFFF59E0B);
   static const Color brandOrange = Color(0xFFF58220); // Logo Gear & Services Orange
+  static const Color fbOrange = brandOrange;
 
   // Light Mode Palette (Clean Crisp Cool-Slate White)
   static const Color fbLightBg = Color(0xFFF3F6FA);
