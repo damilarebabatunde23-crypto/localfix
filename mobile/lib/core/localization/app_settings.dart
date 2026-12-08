@@ -189,6 +189,7 @@ class AppSettings extends ChangeNotifier {
   String locationStatusMessage = '';
   String userRole = 'Customer'; // 'Customer' or 'Artisan'
   String userAvatarUrl = 'assets/images/avatar_user.jpg';
+  List<String> spokenLanguages = ['English'];
   double userCalloutRate = 0.0;
   bool userPriceNegotiable = true;
   bool isVerified = false;
@@ -449,6 +450,10 @@ class AppSettings extends ChangeNotifier {
       userRole = prefs.getString('lf_user_role') ?? 'Customer';
       final savedAvatar = prefs.getString('lf_user_avatar') ?? '';
       if (savedAvatar.isNotEmpty) userAvatarUrl = savedAvatar;
+      final savedLangs = prefs.getStringList('lf_spoken_languages');
+      if (savedLangs != null && savedLangs.isNotEmpty) {
+        spokenLanguages = List<String>.from(savedLangs);
+      }
       isVerified = prefs.getBool('lf_is_verified') ?? false;
       isCompanyVerified = prefs.getBool('lf_is_company_verified') ?? false;
       verifiedPlan = prefs.getString('lf_verified_plan') ?? '';
@@ -498,6 +503,7 @@ class AppSettings extends ChangeNotifier {
       if (userLongitude != null) await prefs.setDouble('lf_user_lng', userLongitude!);
       await prefs.setString('lf_user_role', userRole);
       await prefs.setString('lf_user_avatar', userAvatarUrl);
+      await prefs.setStringList('lf_spoken_languages', spokenLanguages);
       await prefs.setBool('lf_is_verified', isVerified);
       await prefs.setBool('lf_is_company_verified', isCompanyVerified);
       await prefs.setString('lf_verified_plan', verifiedPlan);
@@ -540,6 +546,13 @@ class AppSettings extends ChangeNotifier {
     if ((user['role'] ?? '').toString().isNotEmpty) userRole = user['role'].toString();
     final avatar = (user['avatar_url'] ?? '').toString();
     if (avatar.isNotEmpty) userAvatarUrl = avatar;
+    if (user['spoken_languages'] is List) {
+      final parsedLangs = (user['spoken_languages'] as List)
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (parsedLangs.isNotEmpty) spokenLanguages = parsedLangs;
+    }
     isVerified = user['is_verified'] == true;
     isCompanyVerified = user['is_company_verified'] == true || userEmail.toLowerCase().endsWith('@localfix.com');
     verifiedPlan = (user['verified_plan'] ?? '').toString();
@@ -637,11 +650,33 @@ class AppSettings extends ChangeNotifier {
         'price_negotiable': userPriceNegotiable,
         'is_dark_mode': isDarkMode,
         'language': _selectedLanguage,
+        'spoken_languages': spokenLanguages,
         'country_code': currentCountry.code,
         'currency_code': currentCountry.currencyCode,
       },
       email: userEmail.isNotEmpty ? userEmail : null,
     );
+  }
+
+  /// Updates the list of languages spoken by the user (shown with count & chips on profile).
+  Future<void> updateSpokenLanguages(List<String> langs) async {
+    final cleaned = langs
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    spokenLanguages = cleaned.isEmpty ? ['English'] : cleaned;
+    notifyListeners();
+    await _persistSession();
+    if (userEmail.isNotEmpty) {
+      await MobileApiService().updateProfile(
+        {
+          'email': userEmail,
+          'spoken_languages': spokenLanguages,
+        },
+        email: userEmail,
+      );
+    }
   }
 
   /// Submits Country ID + Selfie photo for 7-day AI verification.

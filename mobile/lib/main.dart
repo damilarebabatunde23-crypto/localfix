@@ -5,6 +5,7 @@ import 'core/localization/app_settings.dart';
 import 'core/services/api_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/widgets/localfix_logo.dart';
+import 'core/widgets/global_search_sheet.dart';
 import 'features/onboarding/screens/onboarding_slider_screen.dart';
 import 'features/onboarding/screens/welcome_screen.dart';
 import 'features/auth/screens/auth_screen.dart';
@@ -27,7 +28,7 @@ import 'features/profile/screens/global_profile_settings_screen.dart';
 import 'features/gear_locker/screens/gear_locker_screen.dart';
 import 'features/trade_review/screens/trade_completed_review_screen.dart';
 import 'features/ai/screens/localfix_ai_screen.dart';
-import 'features/live/screens/live_stream_screen.dart';
+import 'features/live/screens/live_stream_hub_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -127,12 +128,20 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
   ChatUser? _callCounterpart;
   Map<String, dynamic>? _activeIncomingCall;
   Map<String, dynamic>? _ringingIncomingCall;
+  Map<String, dynamic>? _liveAlertBanner;
+  int _lastShownLiveNotifId = 0;
+  Timer? _liveBannerTimer;
   bool _callIsVideo = true;
   int _unreadMessagesCount = 0;
   int _unreadNotificationsCount = 0;
+  int _activeLiveCount = 0;
+  int? _initialLiveStreamId;
+  bool _isAppForeground = true;
+  int _pollCycle = 0;
 
   final ChatRepository _chatRepo = ChatRepository();
   Timer? _gpsSyncTimer;
+  Timer? _presenceTimer;
   Timer? _incomingCallTimer;
 
   final Map<ScreenView, String> _screenTitles = {
@@ -172,10 +181,16 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
     if (_chatRepo.conversations.isNotEmpty) {
       _selectedConversation = _chatRepo.conversations.first;
     }
-    // Wake Render server & grab device GPS in parallel immediately on startup
+    // Wake Render server, announce online presence & grab device GPS in parallel immediately on startup
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MobileApiService().warmUpServer();
+      _sendPresence(true);
       _requestAndPromptDeviceLocation();
+    });
+    _presenceTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (_isAppForeground && AppSettings().isLoggedIn) {
+        _sendPresence(true);
+      }
     });
     _gpsSyncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (AppSettings().isLoggedIn) {
@@ -196,14 +211,17 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
           setState(() => _ringingIncomingCall = null);
         }
       }
+      _pollCycle++;
       final results = await Future.wait([
         MobileApiService().fetchUnreadChatCount(s.userEmail),
-        MobileApiService().fetchNotifications(s.userEmail),
+        MobileApiService().fetchNotifications(s.userEmail, isForeground: _isAppForeground),
+        if (_pollCycle % 3 == 1) MobileApiService().fetchLiveStreams(viewerEmail: s.userEmail),
       ]);
       final unreadMsg = results[0] as int;
       final notifData = results[1] as Map<String, dynamic>;
+      final liveCount = results.length > 2 ? (results[2] as List).length : _activeLiveCount;
       final unreadNotif = (notifData['unread_count'] as num?)?.toInt() ?? 0;
-      if (mounted && (unreadMsg != _unreadMessagesCount || unreadNotif != _unreadNotificationsCount)) {
+      if (mounted && (unreadMsg != _unreadMessagesCount || unreadNotif != _unreadNotificationsCount || liveCount != _activeLiveCount)) {
         if (unreadMsg > _unreadMessagesCount) {
           LocalNotificationService().show(
             title: 'New LocalFix Message',
@@ -216,10 +234,22 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
             title: (first?['title'] ?? 'LocalFix Alert').toString(),
             body: (first?['body'] ?? 'You have $unreadNotif new notification(s).').toString(),
           );
+          if (first != null && (first['notif_type'] ?? '').toString() == 'live') {
+            final nid = (first['id'] as num?)?.toInt() ?? 0;
+            if (nid != _lastShownLiveNotifId && _currentScreen != ScreenView.liveStream) {
+              _lastShownLiveNotifId = nid;
+              _liveBannerTimer?.cancel();
+              _liveAlertBanner = Map<String, dynamic>.from(first);
+              _liveBannerTimer = Timer(const Duration(seconds: 10), () {
+                if (mounted) setState(() => _liveAlertBanner = null);
+              });
+            }
+          }
         }
         setState(() {
           _unreadMessagesCount = unreadMsg;
           _unreadNotificationsCount = unreadNotif;
+          _activeLiveCount = liveCount;
         });
       }
     });
@@ -239,11 +269,25 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
     }
   }
 
+  void _sendPresence(bool isOnline) {
+    final s = AppSettings();
+    if (!s.isLoggedIn || s.userEmail.isEmpty) return;
+    MobileApiService().updatePresence(email: s.userEmail, isOnline: isOnline);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _isAppForeground = true;
+      _sendPresence(true);
       // Automatically re-grab exact GPS right after user turns on Location in Android Settings
       AppSettings().captureDeviceGpsLocation();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      _isAppForeground = false;
+      _sendPresence(false);
     }
   }
 
@@ -308,11 +352,16 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
 
   @override
   void dispose() {
+    _sendPresence(false);
     WidgetsBinding.instance.removeObserver(this);
     _gpsSyncTimer?.cancel();
+    _presenceTimer?.cancel();
     _incomingCallTimer?.cancel();
+    _liveBannerTimer?.cancel();
     super.dispose();
   }
+
+  bool _isTrackingBookedArtisan = false;
 
   void _navigateTo(ScreenView screen) {
     setState(() {
@@ -384,6 +433,72 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               // Real-Time Incoming Audio / Video Call Banner (Anywhere in the App!)
               if (_ringingIncomingCall != null && _currentScreen != ScreenView.videoCall)
                 _buildIncomingCallBanner(_ringingIncomingCall!),
+
+              // Real-Time Floating LIVE Stream Notification Banner (1-tap Watch Live!)
+              if (_liveAlertBanner != null && _currentScreen != ScreenView.liveStream && _ringingIncomingCall == null)
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 10,
+                  left: 14,
+                  right: 14,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFFDC2626), Color(0xFF2196F3)]),
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(color: Colors.redAccent.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6)),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.sensors_rounded, color: Colors.white, size: 26),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  (_liveAlertBanner!['title'] ?? 'Someone is LIVE now!').toString(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w900),
+                                ),
+                                Text(
+                                  (_liveAlertBanner!['body'] ?? 'Tap to watch live!').toString(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.redAccent,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              minimumSize: Size.zero,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            onPressed: () {
+                              final sid = int.tryParse((_liveAlertBanner!['ref_id'] ?? '').toString());
+                              setState(() {
+                                _liveAlertBanner = null;
+                                _initialLiveStreamId = sid;
+                                _currentScreen = ScreenView.liveStream;
+                              });
+                            },
+                            child: const Text('Watch', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
           // 3. 6-Icon Bottom Navigation Bar (Purple & White, Light/Dark aware)
@@ -431,6 +546,15 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildTopIconButton(
+                icon: Icons.search_rounded,
+                isDark: isDark,
+                onTap: () => GlobalSearchSheet.show(
+                  context,
+                  onMessageUser: _openChatWithUser,
+                ),
+              ),
+              const SizedBox(width: 5),
+              _buildTopIconButton(
                 icon: Icons.auto_awesome_rounded,
                 isDark: isDark,
                 onTap: () => _navigateTo(ScreenView.localFixAi),
@@ -450,14 +574,14 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
                     color: Colors.redAccent,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.sensors_rounded, color: Colors.white, size: 13),
-                      SizedBox(width: 3),
+                      const Icon(Icons.sensors_rounded, color: Colors.white, size: 13),
+                      const SizedBox(width: 3),
                       Text(
-                        'LIVE',
-                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                        _activeLiveCount > 0 ? 'LIVE · $_activeLiveCount' : 'LIVE',
+                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
                       ),
                     ],
                   ),
@@ -595,7 +719,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
     String? badgeText,
   }) {
     final isSelected = _activeTabIndex == index;
-    final activeColor = isDark ? const Color(0xFFC084FC) : AppColors.primary;
+    final activeColor = isDark ? const Color(0xFF38BDF8) : AppColors.primary;
 
     return Expanded(
       child: InkWell(
@@ -674,6 +798,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
         return AuthScreen(
           onAuthSuccess: () {
             AppSettings().markOnboardingSeen();
+            _sendPresence(true);
             _navigateTo(ScreenView.facebookHome);
             _requestAndPromptDeviceLocation();
           },
@@ -717,7 +842,11 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
       // 5. Tab 2: Artisans & GPS Location Tracker (Near you worldwide)
       case ScreenView.artisanLocationTracker:
         return LocationTrackerScreen(
-          onBack: () => _switchTab(0),
+          isTrackingBookedArtisan: _isTrackingBookedArtisan,
+          onBack: () {
+            setState(() => _isTrackingBookedArtisan = false);
+            _switchTab(0);
+          },
           onChatWithArtisan: (user) => _openChatWithUser(user),
           onCallArtisan: (user) {
             setState(() {
@@ -747,6 +876,12 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               setState(() => _unreadNotificationsCount = count);
             }
           },
+          onOpenLiveStream: (streamId) {
+            setState(() {
+              _initialLiveStreamId = streamId;
+              _currentScreen = ScreenView.liveStream;
+            });
+          },
         );
 
       // 8. Tab 5: Menu & Profile
@@ -764,6 +899,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
           onOpenLanguageCurrency: () => _navigateTo(ScreenView.globalProfileSettings),
           onOpenScreenSwitcher: () => setState(() => _showSwitcherModal = true),
           onOpenAuth: () {
+            _sendPresence(false);
             AppSettings().logout();
             _navigateTo(ScreenView.auth);
           },
@@ -773,6 +909,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
         return GlobalProfileSettingsScreen(
           onBack: () => _switchTab(5),
           onSignOut: () {
+            _sendPresence(false);
             AppSettings().logout();
             _navigateTo(ScreenView.auth);
           },
@@ -863,8 +1000,12 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
         );
 
       case ScreenView.liveStream:
-        return LiveStreamScreen(
-          onBack: () => _switchTab(0),
+        return LiveStreamHubScreen(
+          initialStreamId: _initialLiveStreamId,
+          onBack: () {
+            setState(() => _initialLiveStreamId = null);
+            _switchTab(0);
+          },
         );
 
       case ScreenView.mapDiscovery:
@@ -881,7 +1022,10 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
         return WorkerProfileScreen(
           onBack: () => _switchTab(0),
           onChat: () => _navigateTo(ScreenView.chatMessenger),
-          onBookQuote: () => _navigateTo(ScreenView.pickupPass),
+          onBookQuote: () {
+            setState(() => _isTrackingBookedArtisan = true);
+            _navigateTo(ScreenView.artisanLocationTracker);
+          },
         );
 
       case ScreenView.videoUpload:

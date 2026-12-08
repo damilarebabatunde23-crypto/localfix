@@ -220,7 +220,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
   // 100% Fix & Trade Gifts — NO Lion! Every single gift has its own custom animation & energetic sound!
   static const List<_LiveGiftOption> _gifts = [
     _LiveGiftOption(name: 'Tape Measure', emoji: '📏', coins: 5, tier: 'standard', subtitle: 'Exact spec', gradient: [Color(0xFFF59E0B), Color(0xFFD97706)]),
-    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 10, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF5B13EC), Color(0xFF9333EA)]),
+    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 10, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF1580D8), Color(0xFF9333EA)]),
     _LiveGiftOption(name: 'Hammer', emoji: '🔨', coins: 25, tier: 'standard', subtitle: 'Heavy strike', gradient: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
     _LiveGiftOption(name: 'Screwdriver', emoji: '🪛', coins: 40, tier: 'standard', subtitle: 'Precision turn', gradient: [Color(0xFF0EA5E9), Color(0xFF2563EB)]),
     _LiveGiftOption(name: 'Welding Torch', emoji: '🔥', coins: 60, tier: 'standard', subtitle: 'Hot weld!', gradient: [Color(0xFFF97316), Color(0xFFDC2626)]),
@@ -903,7 +903,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF140E24),
+      backgroundColor: const Color(0xFF1B212E),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
         child: SizedBox(
@@ -923,7 +923,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(Icons.groups_rounded, color: Color(0xFFC084FC), size: 22),
+                    const Icon(Icons.groups_rounded, color: Color(0xFF38BDF8), size: 22),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -988,7 +988,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F1638),
+                        color: const Color(0xFF232B3B),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: gMuted ? Colors.redAccent.withValues(alpha: 0.6) : AppColors.fbGreen.withValues(alpha: 0.5),
@@ -1058,7 +1058,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F1638),
+                        color: const Color(0xFF232B3B),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: rMode == 'battle' ? Colors.redAccent.withValues(alpha: 0.6) : AppColors.primaryAccent.withValues(alpha: 0.5),
@@ -1406,7 +1406,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF140E24),
+      backgroundColor: const Color(0xFF1B212E),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
@@ -1449,8 +1449,8 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                           Navigator.pop(ctx);
                           _showShareBanner('🚀 Live link copied & shared!');
                         },
-                        icon: const Icon(Icons.copy_rounded, size: 15, color: Color(0xFFC084FC)),
-                        label: const Text('Copy Link', style: TextStyle(color: Color(0xFFC084FC), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        icon: const Icon(Icons.copy_rounded, size: 15, color: Color(0xFF38BDF8)),
+                        label: const Text('Copy Link', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w800)),
                       ),
                     ],
                   ),
@@ -1509,7 +1509,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                                                 decoration: BoxDecoration(
                                                   color: AppColors.fbGreen,
                                                   shape: BoxShape.circle,
-                                                  border: Border.all(color: const Color(0xFF140E24), width: 1.5),
+                                                  border: Border.all(color: const Color(0xFF1B212E), width: 1.5),
                                                 ),
                                               ),
                                             ),
@@ -1727,7 +1727,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF140E24),
+      backgroundColor: const Color(0xFF1B212E),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
@@ -1896,9 +1896,9 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
   Widget build(BuildContext context) {
     if (!_isLive) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0E0A1A),
+        backgroundColor: const Color(0xFF12161F),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF1A1330),
+          backgroundColor: const Color(0xFF1B212E),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 19),
             onPressed: widget.onBack,
@@ -1964,10 +1964,10 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          color: selected ? AppColors.primary : const Color(0xFF1A1330),
+                          color: selected ? AppColors.primary : const Color(0xFF1B212E),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: selected ? const Color(0xFFC084FC) : Colors.white12,
+                            color: selected ? const Color(0xFF38BDF8) : Colors.white12,
                           ),
                         ),
                         child: Text(
@@ -1993,7 +1993,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       : (_roomMode == 'multiplayer' ? '4-Player Live Title' : 'Live Stream Title'),
                   labelStyle: const TextStyle(color: Colors.white70),
                   filled: true,
-                  fillColor: const Color(0xFF1A1330),
+                  fillColor: const Color(0xFF1B212E),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                 ),
               ),
@@ -2060,7 +2060,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
               Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF2E1065), Color(0xFF1A1330), Colors.black],
+                    colors: [Color(0xFF162438), Color(0xFF1B212E), Colors.black],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
@@ -2076,7 +2076,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                             padding: const EdgeInsets.all(3),
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(colors: [Colors.redAccent, Color(0xFFC084FC)]),
+                              gradient: LinearGradient(colors: [Colors.redAccent, Color(0xFF38BDF8)]),
                             ),
                             child: CircleAvatar(
                               radius: 46,
@@ -2133,7 +2133,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   width: 124,
                   height: 164,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1330),
+                    color: const Color(0xFF1B212E),
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppColors.fbGreen, width: 2),
                     boxShadow: [BoxShadow(color: AppColors.fbGreen.withValues(alpha: 0.4), blurRadius: 14)],
@@ -2150,7 +2150,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         else
                           Container(
                             decoration: const BoxDecoration(
-                              gradient: LinearGradient(colors: [Color(0xFF065F46), Color(0xFF1A1330)]),
+                              gradient: LinearGradient(colors: [Color(0xFF065F46), Color(0xFF1B212E)]),
                             ),
                             child: Center(
                               child: CircleAvatar(
@@ -2548,7 +2548,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                                   TextSpan(
                                     text: '${entry.user}: ',
                                     style: TextStyle(
-                                      color: entry.isGift ? const Color(0xFFFDE047) : const Color(0xFFC084FC),
+                                      color: entry.isGift ? const Color(0xFFFDE047) : const Color(0xFF38BDF8),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -2592,7 +2592,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                                 ),
                                 GestureDetector(
                                   onTap: _sendComment,
-                                  child: const Icon(Icons.send_rounded, color: Color(0xFFC084FC), size: 20),
+                                  child: const Icon(Icons.send_rounded, color: Color(0xFF38BDF8), size: 20),
                                 ),
                               ],
                             ),
@@ -2700,7 +2700,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF5B13EC), Color(0xFFDC2626)]),
+                      gradient: const LinearGradient(colors: [Color(0xFF1580D8), Color(0xFFDC2626)]),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: const Color(0xFFFDE047)),
                     ),
@@ -2756,7 +2756,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
             children: [
               Expanded(
                 child: Container(
-                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF7C3AED), width: 1.5)),
+                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF2196F3), width: 1.5)),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -2766,7 +2766,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         RTCVideoView(_remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
                       else
                         Container(
-                          color: const Color(0xFF2E1065),
+                          color: const Color(0xFF162438),
                           child: Center(
                             child: CircleAvatar(
                               radius: 32,
@@ -2844,10 +2844,10 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary.withValues(alpha: 0.35) : const Color(0xFF1A1330),
+            color: selected ? AppColors.primary.withValues(alpha: 0.35) : const Color(0xFF1B212E),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? const Color(0xFFC084FC) : Colors.white12,
+              color: selected ? const Color(0xFF38BDF8) : Colors.white12,
               width: selected ? 1.8 : 1,
             ),
           ),
@@ -2888,7 +2888,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.white10,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? const Color(0xFFC084FC) : Colors.white12),
+            border: Border.all(color: selected ? const Color(0xFF38BDF8) : Colors.white12),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -2927,7 +2927,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     }
 
     const seatColors = [
-      Color(0xFF7C3AED),
+      Color(0xFF2196F3),
       Color(0xFFE11D48),
       Color(0xFF0EA5E9),
       Color(0xFF10B981),
@@ -2952,7 +2952,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF5B13EC), Color(0xFFE11D48)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF1580D8), Color(0xFFE11D48)]),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFFDE047)),
                   ),
@@ -3026,7 +3026,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
 
                   return Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1A1330),
+                      color: const Color(0xFF1B212E),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: accent, width: 1.8),
                     ),
@@ -3175,7 +3175,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF06B6D4)]),
+              gradient: const LinearGradient(colors: [Color(0xFF2196F3), Color(0xFF06B6D4)]),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(
@@ -3357,7 +3357,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF140E24),
+      backgroundColor: const Color(0xFF1B212E),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
@@ -3390,7 +3390,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF5B13EC), Color(0xFF9333EA)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF1580D8), Color(0xFF9333EA)]),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(

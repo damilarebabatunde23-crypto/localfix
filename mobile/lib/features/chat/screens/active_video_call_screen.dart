@@ -740,7 +740,7 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
             objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
           )
         : Container(
-            color: const Color(0xFF1A1330),
+            color: const Color(0xFF1B212E),
             child: const Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -795,7 +795,7 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF1F123D), Color(0xFF0E0A1A)],
+          colors: [Color(0xFF1F123D), Color(0xFF12161F)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),

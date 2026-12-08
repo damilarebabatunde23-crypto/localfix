@@ -567,6 +567,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         actions: [
           if (!isSelfChat) ...[
             IconButton(
+              tooltip: 'Book Artisan',
+              icon: const Icon(Icons.calendar_month_rounded, color: AppColors.brandOrange, size: 21),
+              onPressed: () => UserProfileSheet.showBookArtisanDialog(
+                context,
+                artisanName: peer.name,
+                artisanEmail: peer.email,
+                artisanTrade: peer.role,
+                artisanCity: peer.city,
+              ),
+            ),
+            IconButton(
               icon: const Icon(Icons.call_rounded, color: AppColors.primaryAccent, size: 21),
               onPressed: widget.onStartVoiceCall,
             ),

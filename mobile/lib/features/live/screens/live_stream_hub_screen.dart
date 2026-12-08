@@ -185,7 +185,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
       ),
       body: RefreshIndicator(
         color: Colors.redAccent,
-        backgroundColor: const Color(0xFF1A1330),
+        backgroundColor: const Color(0xFF1B212E),
         onRefresh: () => _refreshAll(showSpinner: false),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -217,7 +217,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     gradient: isVoiceRoom
-                                        ? const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF06B6D4)])
+                                        ? const LinearGradient(colors: [Color(0xFF2196F3), Color(0xFF06B6D4)])
                                         : const LinearGradient(colors: [Colors.redAccent, Color(0xFFEC4899)]),
                                   ),
                                   child: CircleAvatar(
@@ -244,9 +244,9 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                       decoration: BoxDecoration(
-                                        color: isVoiceRoom ? const Color(0xFF7C3AED) : Colors.redAccent,
+                                        color: isVoiceRoom ? const Color(0xFF2196F3) : Colors.redAccent,
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFF0B0816), width: 1.5),
+                                        border: Border.all(color: const Color(0xFF12161F), width: 1.5),
                                       ),
                                       child: Text(
                                         isVoiceRoom ? 'VOICE' : 'LIVE',
@@ -305,10 +305,10 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : const Color(0xFF1A1330),
+                        color: selected ? AppColors.primary : const Color(0xFF1B212E),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: selected ? const Color(0xFFC084FC) : Colors.white12,
+                          color: selected ? const Color(0xFF38BDF8) : Colors.white12,
                         ),
                       ),
                       child: Text(
@@ -338,7 +338,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                 padding: const EdgeInsets.all(26),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF1F1638), Color(0xFF140E24)],
+                    colors: [Color(0xFF232B3B), Color(0xFF1B212E)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -415,7 +415,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           decoration: BoxDecoration(
-            color: active ? activeColor : const Color(0xFF1A1330),
+            color: active ? activeColor : const Color(0xFF1B212E),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: active ? activeColor : Colors.white12),
           ),
@@ -461,7 +461,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                 errorBuilder: (_, __, ___) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xFF4C1D95), Color(0xFF1E1B4B), Color(0xFF0F0A1F)],
+                      colors: [Color(0xFF0C4A8A), Color(0xFF1E1B4B), Color(0xFF0F0A1F)],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
@@ -472,7 +472,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
               Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF5B13EC), Color(0xFF1F1638), Color(0xFF0E0A1A)],
+                    colors: [Color(0xFF1580D8), Color(0xFF232B3B), Color(0xFF12161F)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -586,7 +586,7 @@ class _LiveStreamHubScreenState extends State<LiveStreamHubScreen> {
                             ),
                             if (isVerified) ...[
                               const SizedBox(width: 3),
-                              const Icon(Icons.verified_rounded, color: Color(0xFFC084FC), size: 12),
+                              const Icon(Icons.verified_rounded, color: Color(0xFF38BDF8), size: 12),
                             ],
                           ],
                         ),

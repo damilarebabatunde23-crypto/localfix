@@ -9,6 +9,7 @@ class ChatUser {
   final String accountRole;
   final String? avatar;
   final bool isOnline;
+  final String? lastSeenAt;
   final String? phone;
   final String city;
   final String exactAddress;
@@ -19,6 +20,7 @@ class ChatUser {
   final bool isVerified;
   final bool isCompanyVerified;
   final bool isFollowing;
+  final bool followsMe;
   final int followersCount;
   final bool inMyTeam;
 
@@ -29,7 +31,8 @@ class ChatUser {
     required this.role,
     this.accountRole = 'Customer',
     this.avatar,
-    this.isOnline = true,
+    this.isOnline = false,
+    this.lastSeenAt,
     this.phone,
     this.city = '',
     this.exactAddress = '',
@@ -40,6 +43,7 @@ class ChatUser {
     this.isVerified = false,
     this.isCompanyVerified = false,
     this.isFollowing = false,
+    this.followsMe = false,
     this.followersCount = 0,
     this.inMyTeam = false,
   });
@@ -48,6 +52,8 @@ class ChatUser {
     bool? isFollowing,
     int? followersCount,
     bool? inMyTeam,
+    bool? isOnline,
+    String? lastSeenAt,
   }) {
     return ChatUser(
       id: id,
@@ -56,7 +62,8 @@ class ChatUser {
       role: role,
       accountRole: accountRole,
       avatar: avatar,
-      isOnline: isOnline,
+      isOnline: isOnline ?? this.isOnline,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
       phone: phone,
       city: city,
       exactAddress: exactAddress,
@@ -67,6 +74,7 @@ class ChatUser {
       isVerified: isVerified,
       isCompanyVerified: isCompanyVerified,
       isFollowing: isFollowing ?? this.isFollowing,
+      followsMe: followsMe,
       followersCount: followersCount ?? this.followersCount,
       inMyTeam: inMyTeam ?? this.inMyTeam,
     );
@@ -74,11 +82,50 @@ class ChatUser {
 
   bool get hasExactGps => latitude != null && longitude != null;
 
+  /// True when the server reports this user is actively online (server enforces 120s heartbeat timeout).
+  bool get isTrulyOnline => isOnline;
+
+  /// Human-readable presence string: "Online" or "Offline · 2 mins ago" / "5 mins ago" / "2 hours ago" / "3 days ago".
+  String get presenceLabel {
+    if (isTrulyOnline) return 'Online';
+    final iso = (lastSeenAt != null && lastSeenAt!.isNotEmpty) ? lastSeenAt : locationUpdatedAt;
+    if (iso == null || iso.isEmpty) return 'Offline';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return 'Offline';
+    final diff = DateTime.now().difference(dt);
+    if (diff.isNegative || diff.inMinutes < 1) return 'Offline · just now';
+    if (diff.inMinutes < 60) {
+      final m = diff.inMinutes;
+      return m == 1 ? 'Offline · 1 min ago' : 'Offline · $m mins ago';
+    }
+    if (diff.inHours < 24) {
+      final h = diff.inHours;
+      return h == 1 ? 'Offline · 1 hour ago' : 'Offline · $h hours ago';
+    }
+    final d = diff.inDays;
+    return d == 1 ? 'Offline · 1 day ago' : 'Offline · $d days ago';
+  }
+
+  /// Compact badge text for avatars: "5m", "2h", "3d", or "Off" when offline.
+  String get shortOfflineLabel {
+    if (isTrulyOnline) return 'Online';
+    final iso = (lastSeenAt != null && lastSeenAt!.isNotEmpty) ? lastSeenAt : locationUpdatedAt;
+    if (iso == null || iso.isEmpty) return 'Off';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return 'Off';
+    final diff = DateTime.now().difference(dt);
+    if (diff.isNegative || diff.inMinutes < 1) return '1m';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24) return '${diff.inHours}h';
+    return '${diff.inDays}d';
+  }
+
   factory ChatUser.fromServerJson(Map<String, dynamic> json) {
     final email = (json['email'] ?? '').toString();
     final avatar = (json['avatar_url'] ?? '').toString();
     final exactAddr = (json['exact_address'] ?? '').toString();
     final city = (json['city'] ?? '').toString();
+    final lastSeen = (json['last_seen_at'] ?? json['updated_at'])?.toString();
     return ChatUser(
       id: (json['id'] ?? email).toString(),
       name: (json['name'] ?? email.split('@').first).toString(),
@@ -86,7 +133,8 @@ class ChatUser {
       role: (json['trade'] ?? json['role'] ?? 'Member').toString(),
       accountRole: (json['role'] ?? 'Customer').toString(),
       avatar: avatar.isNotEmpty ? avatar : null,
-      isOnline: true,
+      isOnline: json['is_online'] == true,
+      lastSeenAt: lastSeen,
       phone: (json['phone'] ?? '').toString(),
       city: city,
       exactAddress: exactAddr.isNotEmpty ? exactAddr : city,
@@ -97,6 +145,7 @@ class ChatUser {
       isVerified: json['is_verified'] == true,
       isCompanyVerified: json['is_company_verified'] == true || email.toLowerCase().endsWith('@localfix.com'),
       isFollowing: json['is_following'] == true,
+      followsMe: json['follows_me'] == true,
       followersCount: (json['followers_count'] as num?)?.toInt() ?? 0,
       inMyTeam: json['in_my_team'] == true,
     );
@@ -186,6 +235,8 @@ class ChatRepository {
           role: (c['counterpart_role'] ?? 'Member').toString(),
           accountRole: (c['counterpart_account_role'] ?? 'Customer').toString(),
           avatar: avatar.isNotEmpty ? avatar : null,
+          isOnline: c['counterpart_is_online'] == true,
+          lastSeenAt: c['counterpart_last_seen_at']?.toString(),
           isVerified: c['counterpart_is_verified'] == true,
         );
         return ChatConversation(

@@ -152,7 +152,7 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
               ),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFF7C3AED),
+                  backgroundColor: Color(0xFF2196F3),
                   child: Icon(Icons.photo_library_rounded, color: Colors.white, size: 20),
                 ),
                 title: Text('Choose from Gallery', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w700)),

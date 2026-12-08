@@ -333,7 +333,7 @@ class _ShortVideoFeedScreenState extends State<ShortVideoFeedScreen> {
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF2E1065), Color(0xFF5B13EC), Color(0xFF0E0A1A)],
+                colors: [Color(0xFF162438), Color(0xFF1580D8), Color(0xFF12161F)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -350,7 +350,7 @@ class _ShortVideoFeedScreenState extends State<ShortVideoFeedScreen> {
                 colors: [
                   Colors.black.withValues(alpha: 0.45),
                   Colors.transparent,
-                  const Color(0xFF0E0A1A).withValues(alpha: 0.85),
+                  const Color(0xFF12161F).withValues(alpha: 0.85),
                 ],
                 stops: const [0.0, 0.48, 1.0],
                 begin: Alignment.topCenter,
@@ -396,7 +396,7 @@ class _ShortVideoFeedScreenState extends State<ShortVideoFeedScreen> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1A1330).withValues(alpha: 0.78),
+                  color: const Color(0xFF1B212E).withValues(alpha: 0.78),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
                 ),

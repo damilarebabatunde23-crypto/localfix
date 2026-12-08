@@ -11,12 +11,14 @@ class FacebookEscrowScreen extends StatefulWidget {
   final Function(ChatUser user) onChatWithArtisan;
   final VoidCallback onRaiseDispute;
   final ValueChanged<int>? onUnreadCountChanged;
+  final ValueChanged<int?>? onOpenLiveStream;
 
   const FacebookEscrowScreen({
     super.key,
     required this.onChatWithArtisan,
     required this.onRaiseDispute,
     this.onUnreadCountChanged,
+    this.onOpenLiveStream,
   });
 
   @override
@@ -34,18 +36,12 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
   bool _milestone2Released = false;
   bool _jobCancelled = false;
 
-  // Live Callout + Optional Materials Negotiation State (1% completed / 0% cancelled)
-  double _calloutAmount = 0;
-  double _materialsAmount = 0;
-  String _materialsDetails = '';
-  bool _laborNegotiable = true;
-  bool _materialsNegotiable = false;
-  bool _priceAccepted = false;
+  // Real active escrow bookings for this user (empty until a booking is actually made!)
+  final List<Map<String, dynamic>> _activeBookings = [];
 
   @override
   void initState() {
     super.initState();
-    _calloutAmount = _settings.userCalloutRate > 0 ? _settings.userCalloutRate : 10000;
     final cached = MobileApiService().cachedNotifications;
     if (cached.isNotEmpty) {
       _notifications = List<Map<String, dynamic>>.from(cached);
@@ -163,6 +159,10 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
         return Icons.call_rounded;
       case 'story_view':
         return Icons.visibility_rounded;
+      case 'live':
+        return Icons.sensors_rounded;
+      case 'marketplace':
+        return Icons.storefront_rounded;
       default:
         return Icons.notifications_rounded;
     }
@@ -185,6 +185,10 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
         return const Color(0xFF10B981);
       case 'story_view':
         return const Color(0xFFF59E0B);
+      case 'live':
+        return Colors.redAccent;
+      case 'marketplace':
+        return AppColors.fbGreen;
       default:
         return AppColors.primary;
     }
@@ -348,7 +352,10 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
               return GestureDetector(
                 onTap: () {
                   _markSingleRead(n);
-                  if (actorEmail.isNotEmpty && (type == 'message' || type == 'call')) {
+                  if (type == 'live') {
+                    final streamId = int.tryParse((n['ref_id'] ?? '').toString());
+                    widget.onOpenLiveStream?.call(streamId);
+                  } else if (actorEmail.isNotEmpty && (type == 'message' || type == 'call' || type == 'marketplace')) {
                     widget.onChatWithArtisan(ChatUser(
                       id: actorEmail,
                       name: actorName,
@@ -438,6 +445,49 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                                 style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
                               ),
                             ],
+                            if (type == 'follow' && actorEmail.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              GestureDetector(
+                                onTap: () async {
+                                  final prev = n['is_following_actor'] == true;
+                                  setState(() => n['is_following_actor'] = !prev);
+                                  final res = await MobileApiService().toggleFollow(
+                                    followerEmail: _settings.userEmail,
+                                    followingEmail: actorEmail,
+                                  );
+                                  if (!mounted) return;
+                                  if (res['success'] == true) {
+                                    setState(() => n['is_following_actor'] = res['is_following'] == true);
+                                  } else {
+                                    setState(() => n['is_following_actor'] = prev);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: n['is_following_actor'] == true
+                                        ? AppColors.inputBg(isDark)
+                                        : AppColors.primary,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: n['is_following_actor'] == true
+                                          ? AppColors.borderCol(isDark)
+                                          : AppColors.primary,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    n['is_following_actor'] == true ? 'Following ✓' : 'Follow Back',
+                                    style: TextStyle(
+                                      color: n['is_following_actor'] == true
+                                          ? AppColors.textPrimaryCol(isDark)
+                                          : Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -458,322 +508,102 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     );
   }
 
-  void _showNegotiateSheet(bool isDark, bool isArtisan) {
-    final calloutCtrl = TextEditingController(text: _calloutAmount.toStringAsFixed(0));
-    final matAmtCtrl = TextEditingController(text: _materialsAmount > 0 ? _materialsAmount.toStringAsFixed(0) : '0');
-    final matDetailsCtrl = TextEditingController(text: _materialsDetails);
-    bool laborNeg = _laborNegotiable;
-    bool matNeg = _materialsNegotiable;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardBg(isDark),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Negotiate Price & Materials (${_settings.currentCountry.currencyCode})',
-                    style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 16.5, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Callout money is the ONLY fee unless materials are needed for the fix. 1% LocalFix fee only if completed; 0% if cancelled.',
-                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: calloutCtrl,
-                    enabled: isArtisan || laborNeg,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w700),
-                    decoration: InputDecoration(
-                      labelText: 'Callout / Fix Amount (${_settings.currentCountry.currencyCode})',
-                      helperText: (!isArtisan && !laborNeg) ? 'Artisan marked this price as Fixed (Not Negotiable).' : null,
-                      filled: true,
-                      fillColor: AppColors.inputBg(isDark),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: matDetailsCtrl,
-                    style: TextStyle(color: AppColors.textPrimaryCol(isDark)),
-                    decoration: InputDecoration(
-                      labelText: 'Materials / Items to Buy for Fix (Optional)',
-                      hintText: 'e.g. 2x 20A Breaker, 5m Wire',
-                      filled: true,
-                      fillColor: AppColors.inputBg(isDark),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: matAmtCtrl,
-                    enabled: isArtisan || matNeg || _materialsAmount == 0,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w700),
-                    decoration: InputDecoration(
-                      labelText: 'Materials Cost (${_settings.currentCountry.currencyCode}) — 0 if none',
-                      filled: true,
-                      fillColor: AppColors.inputBg(isDark),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                  if (isArtisan) ...[
-                    const SizedBox(height: 12),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Callout Price is Negotiable', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13, fontWeight: FontWeight.w700)),
-                      subtitle: Text(laborNeg ? 'Client can propose counter-offers' : 'Marked Fixed (Not Negotiable)', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11)),
-                      value: laborNeg,
-                      activeThumbColor: AppColors.fbGreen,
-                      onChanged: (v) => setModalState(() => laborNeg = v),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Materials Price is Negotiable', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13, fontWeight: FontWeight.w700)),
-                      subtitle: Text(matNeg ? 'Client can negotiate materials' : 'Fixed Market Price (Not Negotiable)', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11)),
-                      value: matNeg,
-                      activeThumbColor: AppColors.fbGreen,
-                      onChanged: (v) => setModalState(() => matNeg = v),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _calloutAmount = double.tryParse(calloutCtrl.text.trim()) ?? _calloutAmount;
-                          _materialsAmount = double.tryParse(matAmtCtrl.text.trim()) ?? 0;
-                          _materialsDetails = matDetailsCtrl.text.trim();
-                          _laborNegotiable = laborNeg;
-                          _materialsNegotiable = matNeg;
-                          _priceAccepted = false;
-                        });
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Price & materials offer updated! Accept when both agree.'),
-                            backgroundColor: AppColors.primary,
-                          ),
-                        );
-                      },
-                      child: const Text('Update Offer', style: TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildEscrowVaultView(bool isDark) {
     final isArtisan = _settings.userRole.toLowerCase() == 'artisan';
-    final totalAmount = _calloutAmount + _materialsAmount;
-    final platformFee = totalAmount * 0.01;
-    final artisanNet = totalAmount - platformFee;
-    final peer = _chatRepo.activeArtisans.isNotEmpty
-        ? _chatRepo.activeArtisans.first
-        : const ChatUser(
-            id: 'escrow-support',
-            name: 'LocalFix Escrow Officer',
-            email: 'escrow@localfix.com',
-            role: 'Protected Trade Custody',
-            avatar: 'assets/images/logo_pro.png',
-          );
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.shield_rounded, color: Colors.white, size: 22),
-                      SizedBox(width: 6),
-                      Text(
-                        'LocalFix Escrow Vault',
-                        style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      _jobCancelled
-                          ? '100% REFUNDED (0% FEE)'
-                          : _milestone2Released
-                              ? 'SETTLED (1% FEE)'
-                              : (_priceAccepted ? 'PRICE AGREED' : 'NEGOTIATING'),
-                      style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                _settings.formatLocalAmount(_milestone2Released || _jobCancelled ? 0 : totalAmount),
-                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Callout: ${_settings.formatLocalAmount(_calloutAmount)} (${_laborNegotiable ? "Negotiable" : "Fixed"})'
-                '${_materialsAmount > 0 ? " + Materials: ${_settings.formatLocalAmount(_materialsAmount)} (${_materialsNegotiable ? "Negotiable" : "Fixed"})" : ""}',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              if (_materialsDetails.isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Text('Items: $_materialsDetails', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
-              ],
-              const SizedBox(height: 6),
-              Text(
-                'All payments go through LocalFix. 1% fee (${_settings.formatLocalAmount(platformFee)}) only if job completes (Artisan gets ${_settings.formatLocalAmount(artisanNet)}). 0% fee & 100% refund if cancelled.',
-                style: const TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.35),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: AppColors.clayCard(isDark: isDark, radius: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Negotiate, Agree & Pay on LocalFix',
-                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 15, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Callout money is the only charge unless materials are added for the fix. Accept the offer when ready, or cancel anytime for a 100% refund.',
-                style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: _milestone2Released || _jobCancelled ? null : () => _showNegotiateSheet(isDark, isArtisan),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    icon: const Icon(Icons.handshake_rounded, size: 17),
-                    label: const Text('Negotiate / Add Materials', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                  ),
-                  if (!_priceAccepted && !_milestone2Released && !_jobCancelled)
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        setState(() => _priceAccepted = true);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Price accepted — Good to Go!'),
-                            backgroundColor: AppColors.fbGreen,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.fbGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.check_circle_rounded, size: 17),
-                      label: const Text('Accept Price', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _milestone2Released || _jobCancelled ? null : _releaseMilestone,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isArtisan ? AppColors.primary : AppColors.fbGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: Icon(isArtisan ? Icons.verified_user_rounded : Icons.lock_open_rounded, size: 17),
-                      label: Text(
-                        _milestone2Released
-                            ? 'Released (99%)'
-                            : (isArtisan ? 'Awaiting Client Release' : 'Release Payment (1% Fee)'),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () => widget.onChatWithArtisan(peer),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryAccent,
-                      side: const BorderSide(color: AppColors.primaryAccent),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: const Text('Chat'),
-                  ),
-                ],
-              ),
-              if (!_milestone2Released && !_jobCancelled) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      setState(() => _jobCancelled = true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Job cancelled. 0% fee charged — ${_settings.formatLocalAmount(totalAmount)} (100%) refunded!'),
-                          backgroundColor: AppColors.primary,
+    if (_activeBookings.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: AppColors.primaryGradient,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.shield_rounded, color: Colors.white, size: 22),
+                        SizedBox(width: 6),
+                        Text(
+                          'LocalFix Escrow Vault',
+                          style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.bold),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.cancel_outlined, color: AppColors.fbLoveRed, size: 17),
-                    label: const Text(
-                      'Cancel Job — 100% Full Refund (0% Fee)',
-                      style: TextStyle(color: AppColors.fbLoveRed, fontWeight: FontWeight.w700, fontSize: 12),
+                      ],
                     ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
+                      child: const Text(
+                        '0 ACTIVE',
+                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  _settings.formatLocalAmount(0),
+                  style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'No funds currently held in Escrow custody.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: AppColors.clayCard(isDark: isDark, radius: 20),
+            child: Column(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primaryAccent, size: 28),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'No Active Escrow Bookings',
+                  style: TextStyle(
+                    color: AppColors.textPrimaryCol(isDark),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArtisan
+                      ? 'No one has booked you yet. When a client books you for a repair, your escrow-protected job payment will appear here.'
+                      : 'You have not booked any artisan yet. When you book an artisan, your protected job payment and release controls will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.textSecondaryCol(isDark),
+                    fontSize: 12.5,
+                    height: 1.45,
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }

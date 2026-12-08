@@ -6,6 +6,7 @@ import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_video_player.dart';
 import '../../../core/widgets/threaded_comments_sheet.dart';
 import '../../../core/widgets/user_profile_sheet.dart';
+import '../../../core/widgets/global_search_sheet.dart';
 import '../../chat/models/chat_model.dart';
 import '../widgets/story_viewer_sheet.dart';
 
@@ -404,11 +405,54 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
   }
 
   Widget _buildWhatsOnYourMindSection(bool isDark) {
-    return Container(
-      decoration: AppColors.clayCard(isDark: isDark, radius: 22),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-      child: Column(
-        children: [
+    return Column(
+      children: [
+        // Prominent Search Bar right on Home Feed
+        GestureDetector(
+          onTap: () => GlobalSearchSheet.show(
+            context,
+            onMessageUser: widget.onOpenArtisanChat,
+          ),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(isDark),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.search_rounded, color: AppColors.primaryAccent, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Search fixers, plumbers, electricians, videos...',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandOrange.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Find Pro',
+                    style: TextStyle(color: AppColors.brandOrange, fontSize: 10.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          decoration: AppColors.clayCard(isDark: isDark, radius: 22),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          child: Column(
+            children: [
           Row(
             children: [
               GestureDetector(
@@ -497,6 +541,8 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
           ),
         ],
       ),
+    ),
+      ],
     );
   }
 
@@ -662,7 +708,7 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                         Container(
                           decoration: const BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [Color(0xFF2E1065), Color(0xFF5B13EC)],
+                              colors: [Color(0xFF162438), Color(0xFF1580D8)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -757,6 +803,25 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
   }
 
   void _showUserProfileWithPosts(_LiveFeedPost post, ChatUser postAuthor) {
+    UserProfileSheet.show(
+      context,
+      name: post.authorName,
+      email: post.authorEmail,
+      avatar: post.authorAvatar,
+      role: post.authorRole,
+      trade: post.badgeTitle,
+      city: post.location,
+      isVerified: post.authorIsVerified,
+      isCompanyVerified: post.authorIsCompany,
+      followersCount: post.authorFollowersCount,
+      isFollowing: post.authorIsFollowing,
+      onMessageUser: widget.onOpenArtisanChat,
+    );
+  }
+
+  // Legacy unused sheet helper kept for reference only
+  // ignore: unused_element
+  void _legacyShowUserProfileWithPosts(_LiveFeedPost post, ChatUser postAuthor) {
     final isDark = _settings.isDarkMode;
     final isArtisan = post.authorRole.toLowerCase() == 'artisan';
     showModalBottomSheet(
@@ -1306,7 +1371,7 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                     ),
                   ),
                 ),
-                if (post.authorRole.toLowerCase() == 'artisan' &&
+                if (post.authorEmail.isNotEmpty &&
                     post.authorEmail.toLowerCase() != _settings.userEmail.toLowerCase())
                   Flexible(
                     child: InkWell(
@@ -1321,7 +1386,7 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
-                          color: AppColors.fbGreen,
+                          color: AppColors.brandOrange,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Row(

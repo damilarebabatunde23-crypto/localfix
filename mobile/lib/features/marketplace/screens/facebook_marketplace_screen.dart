@@ -966,7 +966,7 @@ class _FacebookMarketplaceScreenState extends State<FacebookMarketplaceScreen> {
                           children: [
                             Icon(
                               Icons.verified_rounded,
-                              color: item.seller.isCompanyVerified ? const Color(0xFFF59E0B) : const Color(0xFFC084FC),
+                              color: item.seller.isCompanyVerified ? const Color(0xFFF59E0B) : const Color(0xFF38BDF8),
                               size: 11,
                             ),
                             const SizedBox(width: 2),

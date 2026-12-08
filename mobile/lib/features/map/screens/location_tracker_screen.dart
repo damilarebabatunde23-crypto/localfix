@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
@@ -18,12 +17,14 @@ class LocationTrackerScreen extends StatefulWidget {
   final VoidCallback onBack;
   final Function(ChatUser user) onChatWithArtisan;
   final Function(ChatUser user) onCallArtisan;
+  final bool isTrackingBookedArtisan;
 
   const LocationTrackerScreen({
     super.key,
     required this.onBack,
     required this.onChatWithArtisan,
     required this.onCallArtisan,
+    this.isTrackingBookedArtisan = false,
   });
 
   @override
@@ -196,22 +197,7 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
     }
   }
 
-  Future<void> _openExactPlaceInGoogleMaps(ChatUser user) async {
-    if (!user.hasExactGps) return;
-    final lat = user.latitude!.toStringAsFixed(6);
-    final lng = user.longitude!.toStringAsFixed(6);
-    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Exact GPS: $lat, $lng'), backgroundColor: AppColors.primary),
-      );
-    }
-  }
-
-  String _formatDistanceFromMe(ChatUser user) {
+  String _formatDistanceAndMinutes(ChatUser user) {
     if (!user.hasExactGps || _settings.userLatitude == null || _settings.userLongitude == null) {
       return user.city.isNotEmpty ? user.city : 'Awaiting GPS';
     }
@@ -221,25 +207,16 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
       user.latitude!,
       user.longitude!,
     );
-    if (meters < 1000) {
-      return '${meters.toStringAsFixed(0)} m away';
-    }
     final km = meters / 1000.0;
-    if (km < 100) {
-      return '${km.toStringAsFixed(1)} km away';
-    }
-    return '${km.toStringAsFixed(0)} km away';
+    final speedKmh = _transportMode == 'car' ? 35.0 : (_transportMode == 'bike' ? 22.0 : 5.0);
+    final mins = (km / speedKmh * 60.0).ceil().clamp(1, 9999);
+    final etaText = mins >= 60 ? '${mins ~/ 60}h ${mins % 60}m away' : '$mins min away';
+    final kmText = km < 1 ? '${km.toStringAsFixed(2)} km' : '${km.toStringAsFixed(1)} km';
+    return '$kmText · $etaText';
   }
 
-  String _formatUpdatedAgo(String? iso) {
-    if (iso == null || iso.isEmpty) return 'Live';
-    final dt = DateTime.tryParse(iso)?.toLocal();
-    if (dt == null) return 'Live';
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+  String _formatDistanceFromMe(ChatUser user) {
+    return _formatDistanceAndMinutes(user);
   }
 
   @override
@@ -259,7 +236,6 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
             return u.name.toLowerCase().contains(query) ||
                 u.email.toLowerCase().contains(query) ||
                 u.role.toLowerCase().contains(query) ||
-                u.exactAddress.toLowerCase().contains(query) ||
                 u.city.toLowerCase().contains(query);
           }).toList();
 
@@ -320,9 +296,7 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    _settings.userExactAddress.isNotEmpty
-                                        ? _settings.userExactAddress
-                                        : _settings.userCity,
+                                    _settings.userCity.isNotEmpty ? 'Area: ${_settings.userCity}' : 'Worldwide Area GPS',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -390,6 +364,49 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                       ],
                     ),
                   ),
+
+                  // Active Booking Arrival Banner (when user booked an artisan and is tracking them coming!)
+                  if (widget.isTrackingBookedArtisan && activeSelected != null)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(8, 8, 4, 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.fbGreen.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.fbGreen.withValues(alpha: 0.5)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.directions_run_rounded, color: AppColors.fbGreen, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Artisan Booked · Tracking Arrival Live',
+                                  style: TextStyle(
+                                    color: AppColors.fbGreen,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  '${activeSelected.name} · Area: ${activeSelected.city.isNotEmpty ? activeSelected.city : "Nearby"} · ${_formatDistanceAndMinutes(activeSelected)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimaryCol(isDark),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
 
                   // Turn-On Device GPS Prompt Banner (if device location is OFF or denied)
                   if (_settings.locationServiceDisabled || _settings.locationPermissionDenied)
@@ -747,24 +764,42 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        CircleAvatar(
-                                          radius: 16,
-                                          backgroundColor: AppColors.primary,
-                                          backgroundImage: (u.avatar != null && u.avatar!.startsWith('http'))
-                                              ? appImageProvider(u.avatar!)
-                                              : null,
-                                          onBackgroundImageError:
-                                              (u.avatar != null && u.avatar!.startsWith('http')) ? (_, __) {} : null,
-                                          child: (u.avatar == null || !u.avatar!.startsWith('http'))
-                                              ? Text(
-                                                  u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                )
-                                              : null,
+                                        Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 16,
+                                              backgroundColor: AppColors.primary,
+                                              backgroundImage: (u.avatar != null && u.avatar!.startsWith('http'))
+                                                  ? appImageProvider(u.avatar!)
+                                                  : null,
+                                              onBackgroundImageError:
+                                                  (u.avatar != null && u.avatar!.startsWith('http')) ? (_, __) {} : null,
+                                              child: (u.avatar == null || !u.avatar!.startsWith('http'))
+                                                  ? Text(
+                                                      u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    )
+                                                  : null,
+                                            ),
+                                            Positioned(
+                                              right: -1,
+                                              bottom: -1,
+                                              child: Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(
+                                                  color: u.isTrulyOnline ? AppColors.fbGreen : const Color(0xFF9CA3AF),
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         const SizedBox(width: 8),
                                         Column(
@@ -839,9 +874,9 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
 
   Widget _buildSelectedEmployeeCard(ChatUser user, bool isDark) {
     final hasGps = user.hasExactGps;
-    final exactPlace = user.exactAddress.isNotEmpty
-        ? user.exactAddress
-        : (user.city.isNotEmpty ? user.city : 'Awaiting employee device GPS...');
+    // Privacy-first: show ONLY Area, Minutes away, and Kilometers — NEVER the user's exact street address!
+    final areaName = user.city.isNotEmpty ? user.city : 'General Area (Awaiting GPS)';
+    final distAndEta = _formatDistanceAndMinutes(user);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -851,19 +886,37 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.primary,
-                backgroundImage:
-                    (user.avatar != null && user.avatar!.startsWith('http')) ? appImageProvider(user.avatar!) : null,
-                onBackgroundImageError:
-                    (user.avatar != null && user.avatar!.startsWith('http')) ? (_, __) {} : null,
-                child: (user.avatar == null || !user.avatar!.startsWith('http'))
-                    ? Text(
-                        user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                      )
-                    : null,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.primary,
+                    backgroundImage:
+                        (user.avatar != null && user.avatar!.startsWith('http')) ? appImageProvider(user.avatar!) : null,
+                    onBackgroundImageError:
+                        (user.avatar != null && user.avatar!.startsWith('http')) ? (_, __) {} : null,
+                    child: (user.avatar == null || !user.avatar!.startsWith('http'))
+                        ? Text(
+                            user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                          )
+                        : null,
+                  ),
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: user.isTrulyOnline ? AppColors.fbGreen : const Color(0xFF9CA3AF),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.cardBg(isDark), width: 2),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -888,15 +941,15 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: hasGps
+                            color: user.isTrulyOnline
                                 ? AppColors.fbGreen.withValues(alpha: 0.16)
                                 : AppColors.inputBg(isDark),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            hasGps ? _formatUpdatedAgo(user.locationUpdatedAt) : 'No GPS yet',
+                            user.presenceLabel,
                             style: TextStyle(
-                              color: hasGps ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
+                              color: user.isTrulyOnline ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                             ),
@@ -918,7 +971,7 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
           const SizedBox(height: 8),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.inputBg(isDark),
               borderRadius: BorderRadius.circular(12),
@@ -927,36 +980,51 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.location_on_rounded, color: AppColors.fbLoveRed, size: 15),
-                    const SizedBox(width: 4),
+                    const Icon(Icons.location_city_rounded, color: AppColors.primaryAccent, size: 15),
+                    const SizedBox(width: 5),
                     Expanded(
                       child: Text(
-                        exactPlace,
-                        maxLines: 2,
+                        'Area: $areaName',
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: AppColors.textPrimaryCol(isDark),
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ],
                 ),
-                if (hasGps) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    'GPS: ${user.latitude!.toStringAsFixed(6)}, ${user.longitude!.toStringAsFixed(6)}'
-                    '${user.gpsAccuracy != null ? ' (±${user.gpsAccuracy!.toStringAsFixed(0)}m)' : ''}',
-                    style: TextStyle(
-                      color: AppColors.textSecondaryCol(isDark),
-                      fontSize: 10.5,
-                      fontFamily: 'monospace',
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.near_me_rounded, color: AppColors.fbGreen, size: 14),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        hasGps ? distAndEta : 'Distance & ETA available when GPS is active',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: hasGps ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Exact street address hidden for privacy',
+                  style: TextStyle(
+                    color: AppColors.textSecondaryCol(isDark),
+                    fontSize: 10,
+                    fontStyle: FontStyle.italic,
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -1032,7 +1100,9 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            user.isFollowing ? 'Following (${user.followersCount})' : '+ Follow Pro',
+                            user.isFollowing
+                            ? 'Following (${user.followersCount})'
+                            : (user.followsMe ? 'Follow Back' : '+ Follow Pro'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1052,34 +1122,6 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              if (hasGps) ...[
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _openExactPlaceInGoogleMaps(user),
-                    child: Container(
-                      height: 36,
-                      decoration: AppColors.clayButton(radius: 14),
-                      alignment: Alignment.center,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.map_rounded, color: Colors.white, size: 15),
-                          SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              'Google Maps',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => widget.onChatWithArtisan(user),

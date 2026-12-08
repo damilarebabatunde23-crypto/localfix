@@ -388,14 +388,8 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                     ),
 
                     if (selectedRole.toLowerCase() == 'artisan') ...[
-                      _buildEditField(
-                        'Your Callout Amount (${_settings.currentCountry.currencyCode})',
-                        calloutCtrl,
-                        Icons.payments_outlined,
-                        isDark,
-                      ),
                       Text(
-                        'Callout & Repair Pricing Policy',
+                        'Repair Pricing Policy (No Callout Fee)',
                         style: TextStyle(
                           color: AppColors.textSecondaryCol(isDark),
                           fontSize: 11,
@@ -1089,6 +1083,145 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
     );
   }
 
+  void _showSpokenLanguagesSheet() {
+    final isDark = _settings.isDarkMode;
+    final selected = Set<String>.from(_settings.spokenLanguages);
+    final customCtrl = TextEditingController();
+    const commonLangs = [
+      'English',
+      'French',
+      'Spanish',
+      'Arabic',
+      'Portuguese',
+      'Yoruba',
+      'Igbo',
+      'Hausa',
+      'Nigerian Pidgin',
+      'Swahili',
+      'Hindi',
+      'Mandarin',
+      'German',
+      'Italian',
+      'Turkish',
+      'Russian',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Languages You Speak (${selected.length})',
+                        style: TextStyle(
+                          color: AppColors.textPrimaryCol(isDark),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await _settings.updateSpokenLanguages(selected.toList());
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) setState(() {});
+                        },
+                        child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Select all languages you speak or add any language below. Both the count and language names appear on your profile.',
+                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: {
+                      ...commonLangs,
+                      ...selected,
+                    }.map((lang) {
+                      final isChosen = selected.contains(lang);
+                      return FilterChip(
+                        label: Text(lang),
+                        selected: isChosen,
+                        selectedColor: AppColors.primary.withValues(alpha: 0.20),
+                        checkmarkColor: AppColors.primary,
+                        labelStyle: TextStyle(
+                          color: isChosen ? AppColors.primary : AppColors.textPrimaryCol(isDark),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                        onSelected: (val) {
+                          setSheetState(() {
+                            if (val) {
+                              selected.add(lang);
+                            } else if (selected.length > 1) {
+                              selected.remove(lang);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: customCtrl,
+                          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                          decoration: InputDecoration(
+                            hintText: 'Add another language (e.g. Twi, Zulu, Urdu...)',
+                            hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
+                            filled: true,
+                            fillColor: AppColors.inputBg(isDark),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final val = customCtrl.text.trim();
+                          if (val.length >= 2) {
+                            setSheetState(() {
+                              selected.add(val);
+                              customCtrl.clear();
+                            });
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showLanguagePicker() {
     final isDark = _settings.isDarkMode;
     showModalBottomSheet(
@@ -1274,29 +1407,23 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                             ),
                             const SizedBox(height: 4),
                             GestureDetector(
-                              onTap: _settings.isVerified ? null : _showCountryIdVerificationModal,
+                              onTap: _settings.isVerified ? null : _showVerificationPlanSheet,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: _settings.isVerified
                                       ? AppColors.fbGreen.withValues(alpha: 0.16)
-                                      : _settings.verificationStatus == 'pending'
-                                          ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
-                                          : AppColors.primary.withValues(alpha: 0.16),
+                                      : AppColors.primary.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   _settings.isVerified
-                                      ? '✓ Country ID Verified'
-                                      : _settings.verificationStatus == 'pending'
-                                          ? '⏳ AI Checked · Verifying within 7 days'
-                                          : '🛡️ Verify Account (Submit Country ID)',
+                                      ? '✓ Verified Member'
+                                      : '✨ Get Verified Badge (Paid Plans)',
                                   style: TextStyle(
                                     color: _settings.isVerified
                                         ? AppColors.fbGreen
-                                        : _settings.verificationStatus == 'pending'
-                                            ? const Color(0xFFF59E0B)
-                                            : AppColors.primaryAccent,
+                                        : AppColors.primaryAccent,
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1535,80 +1662,153 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                 ),
               )
             else
-              ..._myPosts.map((p) {
-                final pid = (p['id'] as num?)?.toInt() ?? 0;
-                final text = (p['text'] ?? '').toString();
-                final imgUrl = (p['image_url'] ?? '').toString();
-                final vidUrl = (p['video_url'] ?? '').toString();
-                final isVid = p['is_video'] == true && vidUrl.isNotEmpty;
-                final likes = (p['likes'] as num?)?.toInt() ?? 0;
-                final comments = (p['comments_count'] as num?)?.toInt() ?? 0;
-                final cat = (p['badge_title'] ?? 'Fix').toString();
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 6,
+                  childAspectRatio: 0.72,
+                ),
+                itemCount: _myPosts.length,
+                itemBuilder: (_, idx) {
+                  final p = _myPosts[idx];
+                  final pid = (p['id'] as num?)?.toInt() ?? 0;
+                  final text = (p['text'] ?? '').toString();
+                  final imgUrl = (p['image_url'] ?? '').toString();
+                  final vidUrl = (p['video_url'] ?? '').toString();
+                  final isVid = p['is_video'] == true && vidUrl.isNotEmpty;
+                  final likes = (p['likes'] as num?)?.toInt() ?? 0;
+                  final comments = (p['comments_count'] as num?)?.toInt() ?? 0;
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: AppColors.clayCard(isDark: isDark, radius: 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
+                  return GestureDetector(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => Dialog(
+                          backgroundColor: AppColors.cardBg(isDark),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          insetPadding: const EdgeInsets.all(16),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      isVid ? 'My Video' : 'My Post',
+                                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 14),
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.fbLoveRed, size: 20),
+                                          onPressed: () {
+                                            Navigator.pop(ctx);
+                                            _deleteMyPost(pid);
+                                          },
+                                        ),
+                                        IconButton(
+                                          icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark), size: 20),
+                                          onPressed: () => Navigator.pop(ctx),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (isVid)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: AppVideoPlayer(videoUrl: vidUrl, height: 300, autoPlay: true),
+                                  )
+                                else if (imgUrl.startsWith('http'))
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: appImage(imgUrl, width: double.infinity, height: 240, fit: BoxFit.cover),
+                                  ),
+                                if (text.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Text(text, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5)),
+                                ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  '👍 $likes likes · 💬 $comments comments',
+                                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                                ),
+                              ],
                             ),
-                            child: Text(
-                              cat,
-                              style: const TextStyle(
-                                color: AppColors.primaryAccent,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      );
+                    },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        color: AppColors.inputBg(isDark),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (imgUrl.startsWith('http'))
+                              appImage(imgUrl, fit: BoxFit.cover)
+                            else
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isVid
+                                        ? const [Color(0xFF162438), Color(0xFF12161F)]
+                                        : const [Color(0xFF1B212E), Color(0xFF232B3B)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  text.isNotEmpty ? text : (isVid ? 'Video' : 'Post'),
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            if (isVid)
+                              Center(
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.55),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+                                ),
+                              ),
+                            Positioned(
+                              left: 4,
+                              bottom: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '👍 $likes',
+                                  style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800),
+                                ),
                               ),
                             ),
-                          ),
-                          IconButton(
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.fbLoveRed, size: 19),
-                            onPressed: () => _deleteMyPost(pid),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        text,
-                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, height: 1.35),
-                      ),
-                      if (isVid) ...[
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: AppVideoPlayer(videoUrl: vidUrl, height: 210, autoPlay: false),
+                          ],
                         ),
-                      ] else if (imgUrl.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox(
-                            height: 190,
-                            width: double.infinity,
-                            child: appImage(imgUrl, fit: BoxFit.cover),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Text(
-                        '👍 $likes likes · 💬 $comments comments',
-                        style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
                       ),
-                    ],
-                  ),
-                );
-              }),
+                    ),
+                  );
+                },
+              ),
 
             const SizedBox(height: 20),
 
@@ -1684,7 +1884,7 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                         child: Text(currentCountry.flag, style: const TextStyle(fontSize: 18)),
                       ),
                       title: Text(
-                        'Country & Currency',
+                        'Currency (Auto-GPS Location)',
                         style: TextStyle(
                           color: AppColors.textPrimaryCol(isDark),
                           fontWeight: FontWeight.bold,
@@ -1692,10 +1892,67 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                         ),
                       ),
                       subtitle: Text(
-                        '${currentCountry.name} (${currentCountry.currencyCode} - ${currentCountry.symbol})',
-                        style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
+                        '${currentCountry.name} (${currentCountry.currencyCode} - ${currentCountry.symbol}) · Updates automatically when your location changes',
+                        style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
                       ),
-                      trailing: Icon(Icons.chevron_right, color: AppColors.iconCol(isDark)),
+                      trailing: Icon(Icons.my_location_rounded, color: AppColors.primaryAccent, size: 20),
+                    ),
+                    Divider(color: AppColors.dividerCol(isDark), height: 1, indent: 60),
+                    // Languages Spoken on Profile (Count + Language Chips)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.record_voice_over_rounded, color: AppColors.primaryAccent, size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Languages Spoken (${_settings.spokenLanguages.length})',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimaryCol(isDark),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              TextButton.icon(
+                                onPressed: _showSpokenLanguagesSheet,
+                                icon: const Icon(Icons.add_rounded, size: 16),
+                                label: const Text('Edit', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: _settings.spokenLanguages.map((lang) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: isDark ? 0.22 : 0.10),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.30)),
+                                ),
+                                child: Text(
+                                  lang,
+                                  style: TextStyle(
+                                    color: isDark ? const Color(0xFFD8B4FE) : AppColors.primary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
                     ),
                     Divider(color: AppColors.dividerCol(isDark), height: 1, indent: 60),
                     ListTile(
@@ -1706,7 +1963,7 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                         child: const Icon(Icons.translate_rounded, color: AppColors.primaryAccent, size: 18),
                       ),
                       title: Text(
-                        'Language',
+                        'App Display Language',
                         style: TextStyle(
                           color: AppColors.textPrimaryCol(isDark),
                           fontWeight: FontWeight.bold,

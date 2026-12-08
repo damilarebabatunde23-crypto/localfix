@@ -3,6 +3,7 @@ import '../localization/app_settings.dart';
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import 'app_image.dart';
+import 'app_video_player.dart';
 import '../../features/chat/models/chat_model.dart';
 
 /// Universal profile viewer sheet usable from ANY screen in LocalFix
@@ -510,33 +511,31 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
           if (!widget.isMe)
             Row(
               children: [
-                if (isArtisan) ...[
-                  Expanded(
-                    flex: 3,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        UserProfileSheet.showBookArtisanDialog(
-                          context,
-                          artisanName: _name,
-                          artisanEmail: widget.email,
-                          artisanTrade: _trade,
-                          artisanCity: _city,
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.fbGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.calendar_month_rounded, size: 17),
-                      label: const Text('Book Artisan', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                Expanded(
+                  flex: 3,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      UserProfileSheet.showBookArtisanDialog(
+                        context,
+                        artisanName: _name,
+                        artisanEmail: widget.email,
+                        artisanTrade: _trade,
+                        artisanCity: _city,
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandOrange,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 17),
+                    label: const Text('Book Now', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
                   ),
-                  const SizedBox(width: 8),
-                ],
+                ),
                 if (widget.onMessageUser != null) ...[
+                  const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
                     child: ElevatedButton.icon(
@@ -554,8 +553,8 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
                       label: const Text('Chat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
                     ),
                   ),
-                  const SizedBox(width: 8),
                 ],
+                const SizedBox(width: 8),
                 OutlinedButton(
                   onPressed: _toggleFollow,
                   style: OutlinedButton.styleFrom(
@@ -572,14 +571,20 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
               ],
             ),
           const SizedBox(height: 16),
-          Text(
-            'POSTS BY ${_name.toUpperCase()} (${_posts.length})',
-            style: TextStyle(
-              color: AppColors.textSecondaryCol(isDark),
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
-            ),
+          Row(
+            children: [
+              const Icon(Icons.grid_view_rounded, size: 15, color: AppColors.primaryAccent),
+              const SizedBox(width: 6),
+              Text(
+                'VIDEOS & POSTS BY ${_name.toUpperCase()} (${_posts.length})',
+                style: TextStyle(
+                  color: AppColors.textSecondaryCol(isDark),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           if (_loading)
@@ -589,40 +594,146 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
             )
           else if (_posts.isEmpty)
             Text(
-              'No public posts yet.',
+              'No public videos or posts yet.',
               style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
             )
           else
-            ..._posts.map((p) {
-              final txt = (p['text'] ?? '').toString();
-              final img = (p['image_url'] ?? '').toString();
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.inputBg(isDark),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (txt.isNotEmpty)
-                      Text(
-                        txt,
-                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13, height: 1.4),
+            // 4-Column Row & Column Grid for all profile videos & posts!
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                crossAxisSpacing: 5,
+                mainAxisSpacing: 5,
+                childAspectRatio: 0.72,
+              ),
+              itemCount: _posts.length,
+              itemBuilder: (_, idx) {
+                final p = _posts[idx];
+                final txt = (p['text'] ?? '').toString();
+                final img = (p['image_url'] ?? '').toString();
+                final vid = (p['video_url'] ?? '').toString();
+                final isVid = p['is_video'] == true && vid.isNotEmpty;
+                final likes = (p['likes'] as num?)?.toInt() ?? 0;
+
+                return GestureDetector(
+                  onTap: () => _openPostViewer(context, txt, img, vid, isVid, isDark),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      color: AppColors.inputBg(isDark),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (img.startsWith('http'))
+                            appImage(img, fit: BoxFit.cover)
+                          else
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isVid
+                                      ? const [Color(0xFF162438), Color(0xFF12161F)]
+                                      : const [Color(0xFF1B212E), Color(0xFF232B3B)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                txt.isNotEmpty ? txt : (isVid ? 'Video' : 'Post'),
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          if (isVid)
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+                              ),
+                            ),
+                          Positioned(
+                            left: 4,
+                            bottom: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '❤️ $likes',
+                                style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    if (img.startsWith('http')) ...[
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: appImage(img, width: double.infinity, height: 150, fit: BoxFit.cover),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            }),
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
+      ),
+    );
+  }
+
+  void _openPostViewer(BuildContext context, String txt, String img, String vid, bool isVid, bool isDark) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.cardBg(isDark),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: const EdgeInsets.all(16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _name,
+                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 14),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark)),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              if (isVid)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: AppVideoPlayer(videoUrl: vid, height: 320, autoPlay: true),
+                )
+              else if (img.startsWith('http'))
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: appImage(img, width: double.infinity, height: 260, fit: BoxFit.cover),
+                ),
+              if (txt.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  txt,
+                  style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, height: 1.4),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
