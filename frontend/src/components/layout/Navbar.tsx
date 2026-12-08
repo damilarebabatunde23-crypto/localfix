@@ -3,12 +3,10 @@ import {
   Bell,
   MessageSquare,
   MapPin,
-  Bot,
   Menu,
   X,
   Moon,
   Sun,
-  ChevronDown,
   ChevronRight,
   LogOut,
   User,
@@ -17,6 +15,20 @@ import {
   CheckCheck,
   Briefcase,
   AlertTriangle,
+  Home,
+  Tv,
+  Store,
+  Radio,
+  Search,
+  Wrench,
+  Navigation,
+  Bot,
+  Smartphone,
+  Headphones,
+  PlusCircle,
+  Scale,
+  History,
+  Globe,
 } from 'lucide-react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -27,27 +39,26 @@ import { resolveNotificationTarget, showSystemNotification } from '@/lib/notific
 import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
-// Primary nav items always visible on desktop
-const PRIMARY_NAV = [
-  { label: 'Services', path: '/services' },
-  { label: 'Map', path: '/map' },
-  { label: 'Live Tracker', path: '/tracking' },
-  { label: 'Feed', path: '/feed' },
-  { label: 'Live', path: '/live' },
-  { label: 'Marketplace', path: '/marketplace' },
+// Facebook-style 5 center icon tabs
+const CENTER_TABS = [
+  { label: 'Home', path: '/', icon: Home },
+  { label: 'Watch', path: '/feed', icon: Tv },
+  { label: 'Marketplace', path: '/marketplace', icon: Store },
+  { label: 'Nearby Map', path: '/map', icon: MapPin },
+  { label: 'Live', path: '/live', icon: Radio, isLive: true },
 ]
 
-// Secondary nav items shown in "More" dropdown
-const MORE_NAV = [
-  { label: 'AI Trade Copilot', path: '/assistant' },
-  { label: 'Get the App', path: '/app' },
-  { label: 'Contact Support', path: '/contact' },
-  { label: 'Post a Job', path: '/post-job' },
-  { label: 'Mediation Room', path: '/mediation' },
-  { label: 'Dispute History', path: '/profile?tab=disputes' },
+// Everything else neatly organized inside the Hamburger Menu
+const HAMBURGER_SHORTCUTS = [
+  { label: 'Services Directory', desc: 'Browse verified artisans', path: '/services', icon: Wrench, color: 'text-[#1580D8] bg-[#1580D8]/15' },
+  { label: 'Live GPS Tracker', desc: 'Track active dispatches', path: '/tracking', icon: Navigation, color: 'text-[#F58220] bg-[#F58220]/15' },
+  { label: 'AI Trade Copilot', desc: 'Instant repair diagnosis', path: '/assistant', icon: Bot, color: 'text-sky-400 bg-sky-500/15' },
+  { label: 'Post a Job', desc: 'Hire with Escrow protection', path: '/post-job', icon: PlusCircle, color: 'text-emerald-400 bg-emerald-500/15' },
+  { label: 'Mediation Room', desc: 'Live escrow arbitration', path: '/mediation', icon: Scale, color: 'text-amber-400 bg-amber-500/15' },
+  { label: 'Dispute History', desc: 'View past resolutions', path: '/profile?tab=disputes', icon: History, color: 'text-rose-400 bg-rose-500/15' },
+  { label: 'Get Mobile App', desc: 'Download LocalFix APK', path: '/app', icon: Smartphone, color: 'text-[#1580D8] bg-[#1580D8]/15' },
+  { label: 'Contact Support', desc: '24/7 LocalFix helpdesk', path: '/contact', icon: Headphones, color: 'text-teal-400 bg-teal-500/15' },
 ]
-
-const ALL_NAV = [...PRIMARY_NAV, ...MORE_NAV]
 
 export default function Navbar() {
   const location = useLocation()
@@ -68,12 +79,14 @@ export default function Navbar() {
     setCurrency,
     requestGPSLocation,
   } = useAppStore()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+
+  const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [notifications, setNotifications] = useState<any[]>([])
-  const moreRef = useRef<HTMLDivElement>(null)
+
+  const menuRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
 
@@ -81,7 +94,7 @@ export default function Navbar() {
   const isDark = theme === 'dark'
   const currentPath = location.pathname
 
-  // Load real notifications & real unread messages from backend (never show fake/read counts)
+  // Load real notifications & real unread messages from backend
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated) {
       setNotifications([])
@@ -98,7 +111,6 @@ export default function Navbar() {
       if (notifRes.status === 'fulfilled') {
         const list = Array.isArray(notifRes.value) ? notifRes.value : (notifRes.value?.results || [])
         setNotifications((prev) => {
-          // Trigger WhatsApp-style OS push notification for any brand-new unread alert
           if (prev.length > 0 && list.length > 0) {
             const knownIds = new Set(prev.map((x: any) => String(x.id)))
             const newest = list.find((n: any) => !n.is_read && !knownIds.has(String(n.id)))
@@ -155,11 +167,17 @@ export default function Navbar() {
     }
   }
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const q = searchQuery.trim()
+    navigate(q ? `/services?q=${encodeURIComponent(q)}` : '/services')
+  }
+
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
-        setMoreOpen(false)
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false)
       }
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
@@ -172,205 +190,346 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const navbarBg = isDark
-    ? 'rgba(14,10,26,0.92)'
-    : 'rgba(255,255,255,0.92)'
-  const navbarBorder = isDark
-    ? '1px solid rgba(56, 189, 248,0.12)'
-    : '1px solid rgba(21, 128, 216,0.12)'
-  const navbarShadow = isDark
-    ? '0 2px 20px rgba(21, 128, 216,0.15)'
-    : '0 2px 20px rgba(21, 128, 216,0.08)'
+  const circleBtnClass = (active: boolean) =>
+    cn(
+      'relative w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer flex-shrink-0',
+      active
+        ? 'bg-[#1580D8]/20 text-[#1580D8]'
+        : isDark
+        ? 'bg-[#242B3A] text-gray-200 hover:bg-[#2D3648]'
+        : 'bg-[#E8EEF5] text-gray-800 hover:bg-[#DCE5F0]'
+    )
 
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 safe-top">
         <div
-          className="px-2.5 sm:px-4"
+          className="px-3 sm:px-4"
           style={{
-            background: navbarBg,
-            backdropFilter: 'blur(20px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            borderBottom: navbarBorder,
-            boxShadow: navbarShadow,
+            background: isDark ? 'rgba(27, 33, 46, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            borderBottom: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.35)' : '0 2px 10px rgba(15,23,42,0.06)',
           }}
         >
-          <div className="max-w-[1400px] mx-auto h-[60px] flex items-center gap-1.5 sm:gap-2">
+          <div className="max-w-[1440px] mx-auto h-[58px] flex items-center justify-between gap-2">
 
-            {/* ── Logo ── */}
-            <Link to="/" className="flex items-center gap-2 flex-shrink-0 group mr-1 sm:mr-2">
-              <div className={cn(
-                'w-9 h-9 rounded-xl overflow-hidden border-[1.5px] bg-transparent flex-shrink-0',
-                isDark ? 'border-white/35' : 'border-primary-500/50'
-              )}>
-                <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-              </div>
-              <div className="hidden sm:block leading-none">
-                <span className={cn('font-black text-base tracking-tight block', isDark ? 'text-white' : 'text-gray-900')}>LocalFix</span>
-                <span className="text-[9px] text-primary-400 font-semibold uppercase tracking-widest">Services</span>
-              </div>
-            </Link>
+            {/* ── LEFT ZONE (Facebook Style: Logo + Compact Search Pill) ── */}
+            <div className="flex items-center gap-2.5 flex-shrink-0 min-w-0">
+              <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
+                <div
+                  className={cn(
+                    'w-10 h-10 rounded-full overflow-hidden border-[1.5px] flex-shrink-0',
+                    isDark ? 'border-white/25' : 'border-[#1580D8]/40'
+                  )}
+                >
+                  <img
+                    src="/logo.jpg"
+                    alt="LocalFix"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                </div>
+                <span
+                  className={cn(
+                    'font-black text-lg tracking-tight hidden sm:inline xl:hidden',
+                    isDark ? 'text-white' : 'text-[#1580D8]'
+                  )}
+                >
+                  LocalFix
+                </span>
+              </Link>
 
-            {/* ── Desktop Primary Nav ── */}
-            <nav className="hidden lg:flex items-center gap-0.5">
-              {PRIMARY_NAV.map((link) => {
-                const isActive = currentPath === link.path || currentPath.startsWith(link.path + '/')
+              <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center relative">
+                <Search
+                  className={cn(
+                    'w-4 h-4 absolute left-3.5 pointer-events-none',
+                    isDark ? 'text-gray-400' : 'text-gray-500'
+                  )}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search LocalFix"
+                  aria-label="Search LocalFix"
+                  className={cn(
+                    'w-[220px] h-10 pl-10 pr-4 rounded-full text-sm outline-none transition-all',
+                    isDark
+                      ? 'bg-[#242B3A] text-white placeholder-gray-400 focus:ring-2 focus:ring-[#1580D8]'
+                      : 'bg-[#F0F3F8] text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#1580D8]'
+                  )}
+                />
+              </form>
+            </div>
+
+            {/* ── CENTER ZONE (Exact Facebook 5-Icon Tab Bar) ── */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center justify-center flex-1 max-w-[600px] h-full gap-1"
+            >
+              {CENTER_TABS.map((tab) => {
+                const isActive =
+                  tab.path === '/'
+                    ? currentPath === '/'
+                    : currentPath === tab.path || currentPath.startsWith(tab.path + '/')
+                const Icon = tab.icon
+
                 return (
                   <Link
-                    key={link.path}
-                    to={link.path}
+                    key={tab.path}
+                    to={tab.path}
+                    title={tab.label}
+                    aria-label={tab.label}
+                    aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150',
-                      isActive
-                        ? 'bg-primary-700 text-white'
-                        : isDark
-                          ? 'text-gray-300 hover:text-white hover:bg-white/8'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      'relative flex-1 h-full max-w-[112px] flex items-center justify-center transition-colors group',
+                      !isActive && (isDark ? 'hover:bg-white/5 rounded-xl my-1 h-[48px]' : 'hover:bg-gray-100 rounded-xl my-1 h-[48px]')
                     )}
                   >
-                    {link.label}
+                    <div className="relative flex items-center justify-center">
+                      <Icon
+                        className={cn(
+                          'w-6 h-6 transition-colors',
+                          isActive
+                            ? 'text-[#1580D8]'
+                            : isDark
+                            ? 'text-gray-400 group-hover:text-gray-200'
+                            : 'text-gray-500 group-hover:text-gray-800'
+                        )}
+                        strokeWidth={isActive ? 2.4 : 1.9}
+                      />
+                      {tab.isLive && (
+                        <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1B212E]" />
+                      )}
+                    </div>
+                    {isActive && (
+                      <span className="absolute bottom-0 left-2 right-2 h-[3px] rounded-t-full bg-[#1580D8]" />
+                    )}
                   </Link>
                 )
               })}
+            </nav>
 
-              {/* More dropdown */}
-              <div className="relative" ref={moreRef}>
+            {/* ── RIGHT ZONE (Exact Facebook 4 Circular Action Buttons: Hamburger, Messenger, Notifications, Avatar) ── */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+
+              {/* 1. Hamburger Menu (holds ALL remaining pages + GPS + Currency + Theme) */}
+              <div className="relative" ref={menuRef}>
                 <button
-                  onClick={() => setMoreOpen(!moreOpen)}
-                  className={cn(
-                    'flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150',
-                    isDark ? 'text-gray-300 hover:text-white hover:bg-white/8' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                  )}
+                  onClick={() => {
+                    setMenuOpen((prev) => !prev)
+                    setNotifOpen(false)
+                    setProfileOpen(false)
+                  }}
+                  aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                  aria-expanded={menuOpen}
+                  title="Menu"
+                  className={circleBtnClass(menuOpen)}
                 >
-                  More <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', moreOpen && 'rotate-180')} />
+                  {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>
+
                 <AnimatePresence>
-                  {moreOpen && (
+                  {menuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute top-full left-0 mt-1.5 w-48 rounded-xl overflow-hidden z-50"
+                      exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                      transition={{ duration: 0.16 }}
+                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] rounded-2xl overflow-hidden z-[75] max-h-[82dvh] overflow-y-auto overscroll-contain"
                       style={{
-                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(56, 189, 248,0.18)' : '1px solid rgba(21, 128, 216,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.4)' : '0 16px 40px rgba(21, 128, 216,0.12)',
+                        background: isDark ? '#1B212E' : '#FFFFFF',
+                        border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
+                        boxShadow: isDark ? '0 20px 50px rgba(0,0,0,0.65)' : '0 20px 50px rgba(15,23,42,0.16)',
                       }}
                     >
-                      {MORE_NAV.map((link) => (
-                        <Link
-                          key={link.path}
-                          to={link.path}
-                          onClick={() => setMoreOpen(false)}
-                          className={cn(
-                            'block px-4 py-2.5 text-sm font-medium transition-colors',
-                            currentPath === link.path
-                              ? 'bg-primary-700/20 text-primary-300'
-                              : isDark
-                                ? 'text-gray-300 hover:bg-white/6 hover:text-white'
-                                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                          )}
-                        >
-                          {link.label}
-                        </Link>
-                      ))}
+                      <div className="p-4 space-y-4">
+                        {/* Menu Header */}
+                        <div className="flex items-center justify-between">
+                          <h2 className={cn('text-lg font-black', isDark ? 'text-white' : 'text-gray-900')}>
+                            Menu
+                          </h2>
+                          <button
+                            onClick={toggleTheme}
+                            className={cn(
+                              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer',
+                              isDark
+                                ? 'bg-[#242B3A] text-amber-300 hover:bg-[#2D3648]'
+                                : 'bg-[#E8EEF5] text-gray-800 hover:bg-[#DCE5F0]'
+                            )}
+                          >
+                            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                            <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+                          </button>
+                        </div>
+
+                        {/* Mobile-only quick access to main 5 tabs */}
+                        <div className="grid grid-cols-5 gap-1.5 md:hidden">
+                          {CENTER_TABS.map((tab) => {
+                            const Icon = tab.icon
+                            const isActive = tab.path === '/' ? currentPath === '/' : currentPath.startsWith(tab.path)
+                            return (
+                              <Link
+                                key={tab.path}
+                                to={tab.path}
+                                onClick={() => setMenuOpen(false)}
+                                className={cn(
+                                  'flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl text-[10px] font-bold transition-colors',
+                                  isActive
+                                    ? 'bg-[#1580D8] text-white'
+                                    : isDark
+                                    ? 'bg-[#242B3A] text-gray-300'
+                                    : 'bg-[#F2F5F9] text-gray-700'
+                                )}
+                              >
+                                <Icon className="w-4 h-4" />
+                                <span className="truncate max-w-full px-1">{tab.label.split(' ')[0]}</span>
+                              </Link>
+                            )
+                          })}
+                        </div>
+
+                        {/* All Remaining Pages Grid (Facebook Menu Style) */}
+                        <div>
+                          <div className={cn('text-[11px] font-extrabold uppercase tracking-wider mb-2', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                            Explore LocalFix
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            {HAMBURGER_SHORTCUTS.map((item) => {
+                              const Icon = item.icon
+                              const active = currentPath === item.path
+                              return (
+                                <Link
+                                  key={item.path}
+                                  to={item.path}
+                                  onClick={() => setMenuOpen(false)}
+                                  className={cn(
+                                    'flex items-start gap-2.5 p-2.5 rounded-xl transition-colors border',
+                                    active
+                                      ? 'border-[#1580D8] bg-[#1580D8]/15'
+                                      : isDark
+                                      ? 'border-[#2D3648] bg-[#242B3A]/70 hover:bg-[#2D3648]'
+                                      : 'border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF4FA]'
+                                  )}
+                                >
+                                  <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', item.color)}>
+                                    <Icon className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className={cn('text-xs font-bold leading-tight truncate', isDark ? 'text-white' : 'text-gray-900')}>
+                                      {item.label}
+                                    </div>
+                                    <div className={cn('text-[10px] mt-0.5 line-clamp-1', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                                      {item.desc}
+                                    </div>
+                                  </div>
+                                </Link>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Location & Currency Controls inside Menu */}
+                        <div className={cn('pt-3 border-t space-y-2.5', isDark ? 'border-[#2D3648]' : 'border-gray-200')}>
+                          <div className={cn('text-[11px] font-extrabold uppercase tracking-wider', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                            Location & Currency
+                          </div>
+
+                          <button
+                            onClick={() => {
+                              setMenuOpen(false)
+                              toast.loading('Locking device GPS satellite position...', { id: 'nav-gps-sync' })
+                              requestGPSLocation().then((ok) => {
+                                toast.dismiss('nav-gps-sync')
+                                if (ok) {
+                                  toast.success(`Location locked: ${useAppStore.getState().locationName}`, { icon: '📍' })
+                                } else {
+                                  setLocationPromptOpen(true)
+                                }
+                              })
+                            }}
+                            className={cn(
+                              'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer border',
+                              !hasLocationSet
+                                ? 'bg-[#F58220]/15 text-[#F58220] border-[#F58220]/40'
+                                : isDark
+                                ? 'bg-[#242B3A] text-gray-200 border-[#2D3648] hover:bg-[#2D3648]'
+                                : 'bg-[#F2F5F9] text-gray-800 border-[#D5DFEC] hover:bg-[#E8EEF5]'
+                            )}
+                          >
+                            <div className="flex items-center gap-2 truncate">
+                              <MapPin className="w-4 h-4 text-[#1580D8] flex-shrink-0" />
+                              <span className="truncate">{!hasLocationSet ? 'Detect My GPS Location' : locationName}</span>
+                            </div>
+                            <span className="text-[11px] font-bold text-[#1580D8] flex-shrink-0 ml-2">Sync GPS</span>
+                          </button>
+
+                          <div className={cn('flex items-center justify-between px-3 py-2 rounded-xl border', isDark ? 'bg-[#242B3A] border-[#2D3648]' : 'bg-[#F2F5F9] border-[#D5DFEC]')}>
+                            <div className="flex items-center gap-2">
+                              <Globe className="w-4 h-4 text-[#F58220]" />
+                              <span className={cn('text-xs font-semibold', isDark ? 'text-gray-200' : 'text-gray-800')}>
+                                Currency
+                              </span>
+                            </div>
+                            <select
+                              value={currency || 'USD'}
+                              onChange={(e) => {
+                                setCurrency(e.target.value)
+                                toast.success(`Currency switched to ${e.target.value}`)
+                              }}
+                              aria-label="Change Global Currency"
+                              className={cn(
+                                'px-2.5 py-1 rounded-lg text-xs font-bold outline-none cursor-pointer',
+                                isDark ? 'bg-[#1B212E] text-white border border-[#2D3648]' : 'bg-white text-gray-900 border border-gray-300'
+                              )}
+                            >
+                              <option value="USD">$ USD</option>
+                              <option value="EUR">€ EUR</option>
+                              <option value="GBP">£ GBP</option>
+                              <option value="NGN">₦ NGN</option>
+                              <option value="GHS">GH₵ GHS</option>
+                              <option value="KES">KSh KES</option>
+                              <option value="ZAR">R ZAR</option>
+                              <option value="CAD">$ CAD</option>
+                              <option value="AUD">$ AUD</option>
+                              <option value="AED">AED</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
-            </nav>
 
-            {/* ── Spacer ── */}
-            <div className="flex-1" />
-
-            {/* ── Global Currency Switcher ── */}
-            <div className="relative hidden lg:block">
-              <select
-                value={currency || 'USD'}
-                onChange={(e) => {
-                  setCurrency(e.target.value)
-                  toast.success(`Currency switched to ${e.target.value}`)
-                }}
-                className={cn(
-                  'px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all outline-none cursor-pointer',
-                  isDark
-                    ? 'text-gray-300 hover:text-white bg-primary-700/15 border border-primary-500/20'
-                    : 'text-gray-600 hover:text-gray-900 bg-primary-50 border border-primary-200'
-                )}
-                title="Change Global Currency"
-              >
-                <option value="USD" className="bg-[#242B3A] text-white">$ USD</option>
-                <option value="EUR" className="bg-[#242B3A] text-white">€ EUR</option>
-                <option value="GBP" className="bg-[#242B3A] text-white">£ GBP</option>
-                <option value="NGN" className="bg-[#242B3A] text-white">₦ NGN</option>
-                <option value="GHS" className="bg-[#242B3A] text-white">GH₵ GHS</option>
-                <option value="KES" className="bg-[#242B3A] text-white">KSh KES</option>
-                <option value="ZAR" className="bg-[#242B3A] text-white">R ZAR</option>
-                <option value="CAD" className="bg-[#242B3A] text-white">$ CAD</option>
-                <option value="AUD" className="bg-[#242B3A] text-white">$ AUD</option>
-                <option value="AED" className="bg-[#242B3A] text-white">AED</option>
-              </select>
-            </div>
-
-            {/* ── Location pill (md+) ── */}
-            <button
-              onClick={() => {
-                toast.loading('Locking device GPS satellite position...', { id: 'nav-gps-sync' })
-                requestGPSLocation().then((ok) => {
-                  toast.dismiss('nav-gps-sync')
-                  if (ok) {
-                    toast.success(`Device location locked: ${useAppStore.getState().locationName}`, { icon: '📍' })
-                  } else {
-                    toast.error('Device GPS access was not granted. Please allow location permissions in browser settings.')
-                  }
-                })
-              }}
-              title={hasLocationSet ? `Location detected by device: ${locationName}. Click to refresh GPS.` : 'Click to detect device GPS'}
-              className={cn(
-                'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105 cursor-pointer',
-                !hasLocationSet
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse shadow-[0_0_15px_rgba(245,158,11,0.3)]'
-                  : isDark
-                  ? 'text-gray-300 hover:text-white bg-primary-700/15 border border-primary-500/20'
-                  : 'text-gray-600 hover:text-gray-900 bg-primary-50 border border-primary-200'
-              )}
-            >
-              <MapPin className={cn('w-3.5 h-3.5 flex-shrink-0', !hasLocationSet ? 'text-amber-400 animate-bounce' : 'text-primary-400 animate-pulse')} />
-              <span className="max-w-[130px] truncate">{!hasLocationSet ? 'Detecting GPS...' : locationName.split(',')[0]}</span>
-            </button>
-
-            {/* ── AI Copilot Button ── */}
-            <Link
-              to="/assistant"
-              className={cn(
-                'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-glow-sm cursor-pointer flex-shrink-0',
-                isDark
-                  ? 'bg-primary-700/25 hover:bg-primary-700 text-primary-300 hover:text-white border border-primary-500/30'
-                  : 'bg-primary-50 hover:bg-primary-600 text-primary-700 hover:text-white border border-primary-200'
-              )}
-              title="Open AI Technical Diagnostic Copilot"
-            >
-              <img src="/logo.jpg" alt="LocalFix AI" className="w-4 h-4 rounded object-cover" />
-              <span>AI Copilot</span>
-            </Link>
-
-            {/* ── Compact icon group ── */}
-            <div className={cn(
-              'flex items-center rounded-xl divide-x flex-shrink-0',
-              isDark ? 'divide-white/8 bg-white/5 border border-white/8' : 'divide-gray-200 bg-gray-50 border border-gray-200'
-            )}>
-              {/* Theme toggle */}
+              {/* 2. Messenger Circular Button */}
               <button
-                onClick={toggleTheme}
-                aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={cn('p-2 rounded-l-xl transition-colors flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
-                title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                onClick={() => {
+                  if (location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')) {
+                    navigate('/messages')
+                    return
+                  }
+                  const chatStore = useChatStore.getState()
+                  if (!chatStore.isOpen) {
+                    chatStore.openChat()
+                  } else {
+                    chatStore.toggleMinimize()
+                  }
+                }}
+                aria-label="Messenger"
+                title="Messenger"
+                className={circleBtnClass(false)}
               >
-                {isDark ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
+                <MessageSquare className="w-5 h-5" />
+                {unreadMessages > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadMessages > 99 ? '99+' : unreadMessages}
+                  </span>
+                )}
               </button>
 
-              {/* Notifications Dropdown */}
+              {/* 3. Notifications Circular Button + Dropdown */}
               <div className="relative" ref={notifRef}>
                 <button
                   onClick={() => {
@@ -379,15 +538,17 @@ export default function Navbar() {
                       return
                     }
                     setNotifOpen((prev) => !prev)
+                    setMenuOpen(false)
+                    setProfileOpen(false)
                     fetchNotifications()
                   }}
-                  aria-label="View Notifications"
-                  title="View Notifications"
-                  className={cn('relative p-2 transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
+                  aria-label="Notifications"
+                  title="Notifications"
+                  className={circleBtnClass(notifOpen)}
                 >
-                  <Bell className="w-4 h-4" aria-hidden="true" />
+                  <Bell className="w-5 h-5" />
                   {unreadNotifications > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                       {unreadNotifications > 99 ? '99+' : unreadNotifications}
                     </span>
                   )}
@@ -400,22 +561,21 @@ export default function Navbar() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.97 }}
                       transition={{ duration: 0.16 }}
-                      className="fixed left-3 right-3 top-[66px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[70]"
+                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[70]"
                       style={{
                         background: isDark ? '#1B212E' : '#FFFFFF',
-                        border: isDark ? '1px solid #312654' : '1px solid #E5E7EB',
+                        border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
                         boxShadow: isDark ? '0 20px 50px rgba(0,0,0,0.65)' : '0 20px 50px rgba(15,23,42,0.14)',
                       }}
                     >
-                      {/* Header */}
                       <div
                         className={cn(
                           'px-4 py-3.5 flex items-center justify-between border-b',
-                          isDark ? 'border-[#312654] bg-[#140E26]' : 'border-gray-100 bg-gray-50/80'
+                          isDark ? 'border-[#2D3648] bg-[#12161F]' : 'border-gray-100 bg-gray-50/80'
                         )}
                       >
                         <div className="flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-primary-500" />
+                          <Bell className="w-4 h-4 text-[#1580D8]" />
                           <span className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-gray-900')}>
                             Notifications
                           </span>
@@ -431,7 +591,7 @@ export default function Navbar() {
                         {unreadNotifications > 0 && (
                           <button
                             onClick={handleMarkAllRead}
-                            className="text-xs font-semibold text-primary-400 hover:text-primary-300 flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-semibold text-[#38BDF8] hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             <CheckCheck className="w-3.5 h-3.5" />
                             <span>Mark all read</span>
@@ -439,14 +599,13 @@ export default function Navbar() {
                         )}
                       </div>
 
-                      {/* Notification items */}
-                      <div className={cn('max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y', isDark ? 'divide-[#312654]/60' : 'divide-gray-100')}>
+                      <div className={cn('max-h-[65vh] sm:max-h-96 overflow-y-auto divide-y', isDark ? 'divide-[#2D3648]' : 'divide-gray-100')}>
                         {notifications.length === 0 ? (
                           <div className="px-6 py-10 text-center">
                             <div
                               className={cn(
                                 'w-11 h-11 rounded-2xl mx-auto mb-3 flex items-center justify-center',
-                                isDark ? 'bg-[#261B44] text-gray-400' : 'bg-gray-100 text-gray-400'
+                                isDark ? 'bg-[#242B3A] text-gray-400' : 'bg-gray-100 text-gray-400'
                               )}
                             >
                               <Bell className="w-5 h-5" />
@@ -477,10 +636,10 @@ export default function Navbar() {
                               : nType === 'escrow'
                               ? 'bg-emerald-500/15 text-emerald-400'
                               : nType === 'job'
-                              ? 'bg-primary-500/15 text-primary-400'
+                              ? 'bg-[#1580D8]/15 text-[#38BDF8]'
                               : nType === 'security'
                               ? 'bg-red-500/15 text-red-400'
-                              : 'bg-primary-500/15 text-primary-400'
+                              : 'bg-[#1580D8]/15 text-[#38BDF8]'
 
                             return (
                               <button
@@ -490,8 +649,8 @@ export default function Navbar() {
                                   'w-full text-left px-4 py-3.5 transition-colors flex items-start gap-3 cursor-pointer group',
                                   !n.is_read
                                     ? isDark
-                                      ? 'bg-primary-700/15 hover:bg-primary-700/25'
-                                      : 'bg-primary-50/70 hover:bg-primary-50'
+                                      ? 'bg-[#1580D8]/12 hover:bg-[#1580D8]/20'
+                                      : 'bg-blue-50/70 hover:bg-blue-50'
                                     : isDark
                                     ? 'hover:bg-white/5'
                                     : 'hover:bg-gray-50'
@@ -506,7 +665,7 @@ export default function Navbar() {
                                       {n.title}
                                     </span>
                                     {!n.is_read && (
-                                      <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0 mt-1" />
+                                      <span className="w-2 h-2 rounded-full bg-[#1580D8] flex-shrink-0 mt-1" />
                                     )}
                                   </div>
                                   <p className={cn('text-xs leading-relaxed line-clamp-2 mt-0.5', isDark ? 'text-gray-300' : 'text-gray-600')}>
@@ -518,21 +677,20 @@ export default function Navbar() {
                                     </span>
                                   )}
                                 </div>
-                                <ChevronRight className={cn('w-4 h-4 flex-shrink-0 mt-2 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all', isDark ? 'text-gray-300' : 'text-gray-500')} />
+                                <ChevronRight className={cn('w-4 h-4 flex-shrink-0 mt-2 opacity-40 group-hover:opacity-100 transition-all', isDark ? 'text-gray-300' : 'text-gray-500')} />
                               </button>
                             )
                           })
                         )}
                       </div>
 
-                      {/* Footer */}
-                      <div className={cn('px-4 py-3 border-t text-center', isDark ? 'border-[#312654] bg-[#140E26]' : 'border-gray-100 bg-gray-50/80')}>
+                      <div className={cn('px-4 py-3 border-t text-center', isDark ? 'border-[#2D3648] bg-[#12161F]' : 'border-gray-100 bg-gray-50/80')}>
                         <button
                           onClick={() => {
                             setNotifOpen(false)
                             navigate('/profile?tab=notifications')
                           }}
-                          className="text-xs font-bold text-primary-500 hover:text-primary-400 cursor-pointer"
+                          className="text-xs font-bold text-[#1580D8] hover:underline cursor-pointer"
                         >
                           View All Notifications →
                         </button>
@@ -542,273 +700,106 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
 
-              {/* Messages - Facebook Style Quick Dock Toggle */}
-              <button
-                onClick={() => {
-                  if (location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')) {
-                    navigate('/messages')
-                    return
-                  }
-                  const chatStore = useChatStore.getState()
-                  if (!chatStore.isOpen) {
-                    chatStore.openChat()
-                  } else {
-                    chatStore.toggleMinimize()
-                  }
-                }}
-                aria-label="Open Messenger Chat Box"
-                title="Open Messenger Chat Box"
-                className={cn('relative p-2 rounded-r-xl transition-colors cursor-pointer flex items-center justify-center', isDark ? 'text-gray-400 hover:text-white hover:bg-white/8' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100')}
-              >
-                <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                {unreadMessages > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#2196F3] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
-                    {unreadMessages}
-                  </span>
-                )}
-              </button>
-            </div>
+              {/* 4. Profile Avatar Circle (or compact Sign In button) */}
+              {isAuthenticated && user ? (
+                <div className="relative" ref={profileRef}>
+                  <button
+                    onClick={() => {
+                      setProfileOpen((prev) => !prev)
+                      setMenuOpen(false)
+                      setNotifOpen(false)
+                    }}
+                    aria-label="Account"
+                    title={`${user.firstName} ${user.lastName}`}
+                    className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-[#1580D8] flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                  >
+                    <img
+                      src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.firstName}&backgroundColor=1580D8`}
+                      alt={user.firstName}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
 
-            {/* ── Profile / Auth area ── */}
-            {isAuthenticated && user ? (
-              /* Logged-in: avatar + dropdown */
-              <div className="relative" ref={profileRef}>
-                <button
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  className={cn(
-                    'flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl transition-all duration-200 border',
-                    isDark
-                      ? 'border-primary-500/40 hover:border-primary-400'
-                      : 'border-primary-300 hover:border-primary-500 bg-primary-50'
-                  )}
-                  style={isDark ? { background: 'rgba(21, 128, 216,0.6)' } : {}}
-                >
-                  <img
-                    src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.firstName}&backgroundColor=6D28D9`}
-                    alt={user.firstName}
-                    className="w-7 h-7 rounded-full object-cover border border-white/20"
-                  />
-                  <span className={cn('text-xs font-bold hidden sm:block', isDark ? 'text-white' : 'text-primary-700')}>
-                    {user.firstName}
-                  </span>
-                  <ChevronDown className={cn('w-3 h-3 transition-transform', isDark ? 'text-white/70' : 'text-primary-600', profileOpen && 'rotate-180')} />
-                </button>
-
-                <AnimatePresence>
-                  {profileOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute top-full right-0 mt-1.5 w-56 rounded-2xl overflow-hidden z-50"
-                      style={{
-                        background: isDark ? 'rgba(30,22,54,0.98)' : 'rgba(255,255,255,0.98)',
-                        border: isDark ? '1px solid rgba(56, 189, 248,0.18)' : '1px solid rgba(21, 128, 216,0.15)',
-                        boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.5)' : '0 16px 40px rgba(21, 128, 216,0.12)',
-                      }}
-                    >
-                      {/* User info header */}
-                      <div className={cn('px-4 py-3 border-b', isDark ? 'border-white/8' : 'border-gray-100')}>
-                        <div className={cn('text-xs font-bold', isDark ? 'text-white' : 'text-gray-900')}>
-                          {user.firstName} {user.lastName}
-                        </div>
-                        <div className={cn('text-[10px] mt-0.5', isDark ? 'text-gray-400' : 'text-gray-500')}>{user.email}</div>
-                        {user.isVerified && (
-                          <div className="flex items-center gap-1 mt-1 text-[10px] text-emerald-400">
-                            <ShieldCheck className="w-3 h-3" /> Verified Account
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Menu items */}
-                      {[
-                        { icon: User, label: 'My Profile', path: '/profile' },
-                        { icon: Settings, label: 'Settings', path: '/profile?tab=settings' },
-                      ].map(({ icon: Icon, label, path }) => (
-                        <Link
-                          key={path}
-                          to={path}
-                          onClick={() => setProfileOpen(false)}
-                          className={cn(
-                            'flex items-center gap-3 px-4 py-2.5 text-sm transition-colors',
-                            isDark ? 'text-gray-300 hover:bg-white/6 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                          )}
-                        >
-                          <Icon className="w-4 h-4" />
-                          {label}
-                        </Link>
-                      ))}
-
-                      <div className={cn('h-px mx-4', isDark ? 'bg-white/8' : 'bg-gray-100')} />
-
-                      {/* Logout */}
-                      <button
-                        onClick={() => {
-                          logout()
-                          setProfileOpen(false)
-                          toast.success('You have been logged out')
-                          navigate('/login')
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute top-full right-0 mt-2 w-60 rounded-2xl overflow-hidden z-50"
+                        style={{
+                          background: isDark ? '#1B212E' : '#FFFFFF',
+                          border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
+                          boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.55)' : '0 16px 40px rgba(15,23,42,0.14)',
                         }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/8 transition-colors"
                       >
-                        <LogOut className="w-4 h-4" />
-                        Log Out
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              /* Logged-out: Sign In + Register buttons */
-              <div className="flex items-center gap-2">
+                        <div className={cn('px-4 py-3 border-b', isDark ? 'border-[#2D3648]' : 'border-gray-100')}>
+                          <div className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-gray-900')}>
+                            {user.firstName} {user.lastName}
+                          </div>
+                          <div className={cn('text-[11px] mt-0.5 truncate', isDark ? 'text-gray-400' : 'text-gray-500')}>
+                            {user.email}
+                          </div>
+                          {user.isVerified && (
+                            <div className="flex items-center gap-1 mt-1 text-[10px] text-emerald-400 font-semibold">
+                              <ShieldCheck className="w-3 h-3" /> Verified Account
+                            </div>
+                          )}
+                        </div>
+
+                        {[
+                          { icon: User, label: 'My Profile', path: '/profile' },
+                          { icon: Settings, label: 'Settings', path: '/profile?tab=settings' },
+                        ].map(({ icon: Icon, label, path }) => (
+                          <Link
+                            key={path}
+                            to={path}
+                            onClick={() => setProfileOpen(false)}
+                            className={cn(
+                              'flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors',
+                              isDark ? 'text-gray-200 hover:bg-white/6' : 'text-gray-700 hover:bg-gray-50'
+                            )}
+                          >
+                            <Icon className="w-4 h-4" />
+                            {label}
+                          </Link>
+                        ))}
+
+                        <div className={cn('h-px mx-4', isDark ? 'bg-[#2D3648]' : 'bg-gray-100')} />
+
+                        <button
+                          onClick={() => {
+                            logout()
+                            setProfileOpen(false)
+                            toast.success('You have been logged out')
+                            navigate('/login')
+                          }}
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          Log Out
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
                 <Link
                   to="/login"
-                  className={cn(
-                    'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
-                    isDark ? 'text-gray-300 hover:text-white hover:bg-white/8' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
-                  )}
+                  className="px-4 h-10 rounded-full text-xs font-bold text-white flex items-center justify-center transition-opacity hover:opacity-90 flex-shrink-0"
+                  style={{ background: '#1580D8' }}
                 >
                   Sign In
                 </Link>
-                <Link
-                  to="/register"
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all"
-                  style={{ background: '#1580D8' }}
-                >
-                  Get Started
-                </Link>
-              </div>
-            )}
-
-            {/* ── Mobile hamburger ── */}
-            <button
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileOpen}
-              className={cn('lg:hidden p-2 rounded-xl transition-colors flex items-center justify-center flex-shrink-0', isDark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900')}
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              {mobileOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
-            </button>
+              )}
+            </div>
           </div>
         </div>
-
-        {/* ── Mobile menu ── */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="lg:hidden overflow-y-auto overscroll-contain max-h-[calc(100dvh-60px)]"
-              style={{
-                background: isDark ? 'rgba(14,10,26,0.98)' : 'rgba(255,255,255,0.98)',
-                backdropFilter: 'blur(20px)',
-                borderBottom: isDark ? '1px solid rgba(56, 189, 248,0.12)' : '1px solid rgba(21, 128, 216,0.1)',
-              }}
-            >
-              <nav aria-label="Mobile navigation" className="max-w-[1400px] mx-auto px-4 pt-3 pb-8 flex flex-col gap-1">
-                {ALL_NAV.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setMobileOpen(false)}
-                    className={cn(
-                      'px-4 py-3 rounded-xl text-sm font-medium transition-colors',
-                      currentPath === link.path
-                        ? 'bg-primary-700 text-white'
-                        : isDark
-                          ? 'text-gray-300 hover:bg-white/8 hover:text-white'
-                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                    )}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                <div className={cn('h-px my-1', isDark ? 'bg-white/8' : 'bg-gray-100')} />
-                {/* Mobile Currency Switcher */}
-                <div className="flex items-center justify-between gap-3 px-4 py-2">
-                  <span className={cn('text-xs font-semibold', isDark ? 'text-gray-400' : 'text-gray-600')}>Currency</span>
-                  <select
-                    value={currency || 'USD'}
-                    onChange={(e) => {
-                      setCurrency(e.target.value)
-                      toast.success(`Currency switched to ${e.target.value}`)
-                    }}
-                    className={cn(
-                      'px-3 py-1.5 rounded-xl text-xs font-bold outline-none cursor-pointer',
-                      isDark
-                        ? 'text-white bg-primary-700/20 border border-primary-500/30'
-                        : 'text-gray-900 bg-primary-50 border border-primary-200'
-                    )}
-                    aria-label="Change Global Currency"
-                  >
-                    <option value="USD" className="bg-[#242B3A] text-white">$ USD</option>
-                    <option value="EUR" className="bg-[#242B3A] text-white">€ EUR</option>
-                    <option value="GBP" className="bg-[#242B3A] text-white">£ GBP</option>
-                    <option value="NGN" className="bg-[#242B3A] text-white">₦ NGN</option>
-                    <option value="CAD" className="bg-[#242B3A] text-white">$ CAD</option>
-                    <option value="AUD" className="bg-[#242B3A] text-white">$ AUD</option>
-                    <option value="KES" className="bg-[#242B3A] text-white">KSh KES</option>
-                  </select>
-                </div>
-                <button
-                  onClick={() => {
-                    setMobileOpen(false)
-                    setLocationPromptOpen(true)
-                  }}
-                  className={cn(
-                    'w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer',
-                    !hasLocationSet
-                      ? 'text-amber-300 bg-amber-500/20 border border-amber-500/40 animate-pulse'
-                      : isDark
-                      ? 'text-primary-300 bg-primary-700/15 border border-primary-500/20'
-                      : 'text-primary-700 bg-primary-50 border border-primary-200'
-                  )}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <MapPin className={cn("w-4 h-4 flex-shrink-0", !hasLocationSet ? "text-amber-400 animate-bounce" : "text-primary-400")} />
-                    <span className="truncate">{!hasLocationSet ? 'Turn On Location' : locationName}</span>
-                  </div>
-                  <span className="text-xs text-primary-400 font-normal">Change</span>
-                </button>
-                {/* Auth links in mobile menu */}
-                <div className={cn('h-px my-1', isDark ? 'bg-white/8' : 'bg-gray-100')} />
-                {isAuthenticated && user ? (
-                  <button
-                    onClick={() => {
-                      logout()
-                      setMobileOpen(false)
-                      toast.success('You have been logged out')
-                      navigate('/login')
-                    }}
-                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm text-red-400 hover:bg-red-500/10 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Log Out
-                  </button>
-                ) : (
-                  <div className="flex flex-col gap-2 pt-1">
-                    <Link to="/login" onClick={() => setMobileOpen(false)}
-                      className={cn('px-4 py-3 rounded-xl text-sm font-medium text-center transition-colors',
-                        isDark ? 'text-gray-300 bg-white/5 hover:bg-white/10' : 'text-gray-700 bg-gray-100 hover:bg-gray-200')}>
-                      Sign In
-                    </Link>
-                    <Link to="/register" onClick={() => setMobileOpen(false)}
-                      className="px-4 py-3 rounded-xl text-sm font-bold text-white text-center"
-                      style={{ background: '#1580D8' }}>
-                      Create Free Account
-                    </Link>
-                  </div>
-                )}
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
       {/* Spacer for fixed header */}
-      <div className="h-[60px]" />
+      <div className="h-[58px]" />
     </>
   )
 }
