@@ -140,6 +140,94 @@ class AppSettings extends ChangeNotifier {
       symbol: 'AU\$',
       exchangeRateFromUsd: 1.52,
     ),
+    CountryCurrency(
+      code: 'DE',
+      name: 'Germany',
+      flag: '🇩🇪',
+      currencyCode: 'EUR',
+      symbol: '€',
+      exchangeRateFromUsd: 0.92,
+    ),
+    CountryCurrency(
+      code: 'FR',
+      name: 'France',
+      flag: '🇫🇷',
+      currencyCode: 'EUR',
+      symbol: '€',
+      exchangeRateFromUsd: 0.92,
+    ),
+    CountryCurrency(
+      code: 'ES',
+      name: 'Spain',
+      flag: '🇪🇸',
+      currencyCode: 'EUR',
+      symbol: '€',
+      exchangeRateFromUsd: 0.92,
+    ),
+    CountryCurrency(
+      code: 'IT',
+      name: 'Italy',
+      flag: '🇮🇹',
+      currencyCode: 'EUR',
+      symbol: '€',
+      exchangeRateFromUsd: 0.92,
+    ),
+    CountryCurrency(
+      code: 'KE',
+      name: 'Kenya',
+      flag: '🇰🇪',
+      currencyCode: 'KES',
+      symbol: 'KSh',
+      exchangeRateFromUsd: 130.0,
+    ),
+    CountryCurrency(
+      code: 'UG',
+      name: 'Uganda',
+      flag: '🇺🇬',
+      currencyCode: 'UGX',
+      symbol: 'USh',
+      exchangeRateFromUsd: 3700.0,
+    ),
+    CountryCurrency(
+      code: 'TZ',
+      name: 'Tanzania',
+      flag: '🇹🇿',
+      currencyCode: 'TZS',
+      symbol: 'TSh',
+      exchangeRateFromUsd: 2650.0,
+    ),
+    CountryCurrency(
+      code: 'EG',
+      name: 'Egypt',
+      flag: '🇪🇬',
+      currencyCode: 'EGP',
+      symbol: 'E£',
+      exchangeRateFromUsd: 49.0,
+    ),
+    CountryCurrency(
+      code: 'CI',
+      name: 'Côte d\'Ivoire (CFA)',
+      flag: '🇨🇮',
+      currencyCode: 'XOF',
+      symbol: 'CFA ',
+      exchangeRateFromUsd: 605.0,
+    ),
+    CountryCurrency(
+      code: 'IN',
+      name: 'India',
+      flag: '🇮🇳',
+      currencyCode: 'INR',
+      symbol: '₹',
+      exchangeRateFromUsd: 84.0,
+    ),
+    CountryCurrency(
+      code: 'BR',
+      name: 'Brazil',
+      flag: '🇧🇷',
+      currencyCode: 'BRL',
+      symbol: 'R\$',
+      exchangeRateFromUsd: 5.7,
+    ),
   ];
 
   // Selected Country & Currency (Default: US or Global)
@@ -734,6 +822,7 @@ class AppSettings extends ChangeNotifier {
     if (index >= 0 && index < supportedCountries.length) {
       _selectedCountryIndex = index;
       notifyListeners();
+      _persistSession();
     }
   }
 

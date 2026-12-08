@@ -3379,12 +3379,88 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       (5000, 50.0, 'Pro Pack', '🔥'),
       (15000, 150.0, 'Mega Sponsor', '👑'),
     ];
-    final country = _settings.currentCountry;
     int selectedCoins = 500;
     double selectedUsd = 5.0;
     String pendingRef = '';
     bool busy = false;
     String statusMsg = '';
+
+    Future<void> pickCountryCurrency(StateSetter setParentState) async {
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFF1B212E),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        builder: (pCtx) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(pCtx).size.height * 0.65,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.public_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Change Location & Currency',
+                          style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(pCtx);
+                          await _settings.detectLocationFromIp();
+                          if (mounted) setParentState(() {});
+                        },
+                        icon: const Icon(Icons.my_location_rounded, color: AppColors.fbOrange, size: 15),
+                        label: const Text('Auto GPS', style: TextStyle(color: AppColors.fbOrange, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Colors.white12, height: 1),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: _settings.supportedCountries.length,
+                    itemBuilder: (_, idx) {
+                      final c = _settings.supportedCountries[idx];
+                      final isCur = c.code == _settings.currentCountry.code;
+                      return ListTile(
+                        leading: Text(c.flag, style: const TextStyle(fontSize: 22)),
+                        title: Text(
+                          c.name,
+                          style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          '${c.currencyCode} (${c.symbol.trim()})',
+                          style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                        ),
+                        trailing: isCur
+                            ? const Icon(Icons.check_circle_rounded, color: AppColors.fbGreen, size: 20)
+                            : const Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 18),
+                        onTap: () {
+                          _settings.setCountry(idx);
+                          Navigator.pop(pCtx);
+                          setParentState(() {});
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     showModalBottomSheet(
       context: context,
@@ -3392,7 +3468,9 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       backgroundColor: const Color(0xFF1B212E),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
+        builder: (ctx, setSheetState) {
+          final country = _settings.currentCountry;
+          return Padding(
           padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: SingleChildScrollView(
             child: Column(
@@ -3417,22 +3495,33 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white10,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${country.flag} ${country.currencyCode}',
-                        style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w800),
+                    GestureDetector(
+                      onTap: () => pickCountryCurrency(setSheetState),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.65)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${country.flag} ${country.currencyCode}',
+                              style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70, size: 15),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Secure Paystack checkout in ${country.name} (${country.currencyCode}) · Instant coin credit',
+                  'Paying in ${country.name} (${country.currencyCode}) · Tap ${country.flag} above to change country anytime',
                   style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                 ),
                 const SizedBox(height: 12),
@@ -3585,7 +3674,8 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
               ],
             ),
           ),
-        ),
+        );
+        },
       ),
     );
   }
