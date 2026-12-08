@@ -215,106 +215,9 @@ export default function Navbar() {
         >
           <div className="max-w-[1440px] mx-auto h-[58px] flex items-center justify-between gap-2">
 
-            {/* ── LEFT ZONE (Facebook Style: Logo + Compact Search Pill) ── */}
+            {/* ── LEFT ZONE: Hamburger [☰] BEFORE Logo + Compact Search Pill ── */}
             <div className="flex items-center gap-2.5 flex-shrink-0 min-w-0">
-              <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
-                <div
-                  className={cn(
-                    'w-10 h-10 rounded-full overflow-hidden border-[1.5px] flex-shrink-0',
-                    isDark ? 'border-white/25' : 'border-[#1580D8]/40'
-                  )}
-                >
-                  <img
-                    src="/logo.jpg"
-                    alt="LocalFix"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                </div>
-                <span
-                  className={cn(
-                    'font-black text-lg tracking-tight hidden sm:inline xl:hidden',
-                    isDark ? 'text-white' : 'text-[#1580D8]'
-                  )}
-                >
-                  LocalFix
-                </span>
-              </Link>
-
-              <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center relative">
-                <Search
-                  className={cn(
-                    'w-4 h-4 absolute left-3.5 pointer-events-none',
-                    isDark ? 'text-gray-400' : 'text-gray-500'
-                  )}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search LocalFix"
-                  aria-label="Search LocalFix"
-                  className={cn(
-                    'w-[220px] h-10 pl-10 pr-4 rounded-full text-sm outline-none transition-all',
-                    isDark
-                      ? 'bg-[#242B3A] text-white placeholder-gray-400 focus:ring-2 focus:ring-[#1580D8]'
-                      : 'bg-[#F0F3F8] text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#1580D8]'
-                  )}
-                />
-              </form>
-            </div>
-
-            {/* ── CENTER ZONE (Exact Facebook 5-Icon Tab Bar) ── */}
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center justify-center flex-1 max-w-[600px] h-full gap-1"
-            >
-              {CENTER_TABS.map((tab) => {
-                const isActive =
-                  tab.path === '/'
-                    ? currentPath === '/'
-                    : currentPath === tab.path || currentPath.startsWith(tab.path + '/')
-                const Icon = tab.icon
-
-                return (
-                  <Link
-                    key={tab.path}
-                    to={tab.path}
-                    title={tab.label}
-                    aria-label={tab.label}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'relative flex-1 h-full max-w-[112px] flex items-center justify-center transition-colors group',
-                      !isActive && (isDark ? 'hover:bg-white/5 rounded-xl my-1 h-[48px]' : 'hover:bg-gray-100 rounded-xl my-1 h-[48px]')
-                    )}
-                  >
-                    <div className="relative flex items-center justify-center">
-                      <Icon
-                        className={cn(
-                          'w-6 h-6 transition-colors',
-                          isActive
-                            ? 'text-[#1580D8]'
-                            : isDark
-                            ? 'text-gray-400 group-hover:text-gray-200'
-                            : 'text-gray-500 group-hover:text-gray-800'
-                        )}
-                        strokeWidth={isActive ? 2.4 : 1.9}
-                      />
-                      {tab.isLive && (
-                        <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1B212E]" />
-                      )}
-                    </div>
-                    {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-[3px] rounded-t-full bg-[#1580D8]" />
-                    )}
-                  </Link>
-                )
-              })}
-            </nav>
-
-            {/* ── RIGHT ZONE (Exact Facebook 4 Circular Action Buttons: Hamburger, Messenger, Notifications, Avatar) ── */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-
-              {/* 1. Hamburger Menu (holds ALL remaining pages + GPS + Currency + Theme) */}
+              {/* Hamburger Menu BEFORE Logo (opens all remaining screens + GPS + Currency + Theme) */}
               <div className="relative" ref={menuRef}>
                 <button
                   onClick={() => {
@@ -324,7 +227,7 @@ export default function Navbar() {
                   }}
                   aria-label={menuOpen ? 'Close menu' : 'Open menu'}
                   aria-expanded={menuOpen}
-                  title="Menu"
+                  title="All Screens & Menu"
                   className={circleBtnClass(menuOpen)}
                 >
                   {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -337,7 +240,7 @@ export default function Navbar() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.97 }}
                       transition={{ duration: 0.16 }}
-                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] rounded-2xl overflow-hidden z-[75] max-h-[82dvh] overflow-y-auto overscroll-contain"
+                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-[380px] rounded-2xl overflow-hidden z-[75] max-h-[82dvh] overflow-y-auto overscroll-contain"
                       style={{
                         background: isDark ? '#1B212E' : '#FFFFFF',
                         border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
@@ -503,7 +406,104 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
 
-              {/* 2. Messenger Circular Button */}
+              <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
+                <div
+                  className={cn(
+                    'w-10 h-10 rounded-full overflow-hidden border-[1.5px] flex-shrink-0',
+                    isDark ? 'border-white/25' : 'border-[#1580D8]/40'
+                  )}
+                >
+                  <img
+                    src="/logo.jpg"
+                    alt="LocalFix"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                </div>
+                <span
+                  className={cn(
+                    'font-black text-lg tracking-tight hidden sm:inline xl:hidden',
+                    isDark ? 'text-white' : 'text-[#1580D8]'
+                  )}
+                >
+                  LocalFix
+                </span>
+              </Link>
+
+              <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center relative">
+                <Search
+                  className={cn(
+                    'w-4 h-4 absolute left-3.5 pointer-events-none',
+                    isDark ? 'text-gray-400' : 'text-gray-500'
+                  )}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search LocalFix"
+                  aria-label="Search LocalFix"
+                  className={cn(
+                    'w-[220px] h-10 pl-10 pr-4 rounded-full text-sm outline-none transition-all',
+                    isDark
+                      ? 'bg-[#242B3A] text-white placeholder-gray-400 focus:ring-2 focus:ring-[#1580D8]'
+                      : 'bg-[#F0F3F8] text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#1580D8]'
+                  )}
+                />
+              </form>
+            </div>
+
+            {/* ── CENTER ZONE (Exact Facebook 5-Icon Tab Bar) ── */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center justify-center flex-1 max-w-[600px] h-full gap-1"
+            >
+              {CENTER_TABS.map((tab) => {
+                const isActive =
+                  tab.path === '/'
+                    ? currentPath === '/'
+                    : currentPath === tab.path || currentPath.startsWith(tab.path + '/')
+                const Icon = tab.icon
+
+                return (
+                  <Link
+                    key={tab.path}
+                    to={tab.path}
+                    title={tab.label}
+                    aria-label={tab.label}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'relative flex-1 h-full max-w-[112px] flex items-center justify-center transition-colors group',
+                      !isActive && (isDark ? 'hover:bg-white/5 rounded-xl my-1 h-[48px]' : 'hover:bg-gray-100 rounded-xl my-1 h-[48px]')
+                    )}
+                  >
+                    <div className="relative flex items-center justify-center">
+                      <Icon
+                        className={cn(
+                          'w-6 h-6 transition-colors',
+                          isActive
+                            ? 'text-[#1580D8]'
+                            : isDark
+                            ? 'text-gray-400 group-hover:text-gray-200'
+                            : 'text-gray-500 group-hover:text-gray-800'
+                        )}
+                        strokeWidth={isActive ? 2.4 : 1.9}
+                      />
+                      {tab.isLive && (
+                        <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1B212E]" />
+                      )}
+                    </div>
+                    {isActive && (
+                      <span className="absolute bottom-0 left-2 right-2 h-[3px] rounded-t-full bg-[#1580D8]" />
+                    )}
+                  </Link>
+                )
+              })}
+            </nav>
+
+            {/* ── RIGHT ZONE (Messenger, Notifications, Profile Avatar) ── */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+
+              {/* 1. Messenger Circular Button */}
               <button
                 onClick={() => {
                   if (location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')) {

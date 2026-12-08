@@ -829,8 +829,18 @@ class MobileApiService {
         'pin': pin,
       });
 
-  Future<Map<String, dynamic>> initCoinTopUp({required String email, required int coins}) =>
-      _request('POST', '/wallet/topup/init/', body: {'email': email, 'coins': coins});
+  Future<Map<String, dynamic>> initCoinTopUp({
+    required String email,
+    required int coins,
+    String currency = 'USD',
+    double? amountLocal,
+  }) =>
+      _request('POST', '/wallet/topup/init/', body: {
+        'email': email,
+        'coins': coins,
+        'currency': currency,
+        if (amountLocal != null) 'amount_local': double.parse(amountLocal.toStringAsFixed(2)),
+      });
 
   Future<Map<String, dynamic>> verifyCoinTopUp({required String reference}) =>
       _request('POST', '/wallet/topup/verify/', body: {'reference': reference});

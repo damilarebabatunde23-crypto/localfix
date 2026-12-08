@@ -587,16 +587,37 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left: Clean Logo + LocalFix Wordmark (just like Facebook)
+          // Left: Hamburger Menu [☰] BEFORE Logo + LocalFix Wordmark
           Expanded(
-            child: GestureDetector(
-              onTap: () => _switchTab(0),
-              child: LocalFixLogo(
-                size: 30,
-                showWordmark: true,
-                isDark: isDark,
-                fontSize: 23,
-              ),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => _switchTab(5),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.inputBg(isDark),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(Icons.menu_rounded, color: AppColors.iconCol(isDark), size: 21),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: GestureDetector(
+                    onTap: () => _switchTab(0),
+                    child: LocalFixLogo(
+                      size: 28,
+                      showWordmark: true,
+                      isDark: isDark,
+                      fontSize: 22,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 

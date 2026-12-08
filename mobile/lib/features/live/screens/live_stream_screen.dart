@@ -3374,12 +3374,14 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       return;
     }
     const packs = [
-      (500, '\$5.00', 'Starter Pack', '🪙'),
-      (1500, '\$15.00', 'Fixer Pack', '⚡'),
-      (5000, '\$50.00', 'Pro Pack', '🔥'),
-      (15000, '\$150.00', 'Mega Sponsor', '👑'),
+      (500, 5.0, 'Starter Pack', '🪙'),
+      (1500, 15.0, 'Fixer Pack', '⚡'),
+      (5000, 50.0, 'Pro Pack', '🔥'),
+      (15000, 150.0, 'Mega Sponsor', '👑'),
     ];
+    final country = _settings.currentCountry;
     int selectedCoins = 500;
+    double selectedUsd = 5.0;
     String pendingRef = '';
     bool busy = false;
     String statusMsg = '';
@@ -3405,20 +3407,33 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.monetization_on_rounded, color: Color(0xFFF58220), size: 22),
-                    SizedBox(width: 8),
-                    Text(
-                      'Buy LocalFix Live Coins',
-                      style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
+                    const Icon(Icons.monetization_on_rounded, color: Color(0xFFF58220), size: 22),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Buy LocalFix Live Coins',
+                        style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white10,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${country.flag} ${country.currencyCode}',
+                        style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Secure Paystack checkout · Instant coin credit for Live Gifts & Battles',
-                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                Text(
+                  'Secure Paystack checkout in ${country.name} (${country.currencyCode}) · Instant coin credit',
+                  style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                 ),
                 const SizedBox(height: 12),
                 GridView.count(
@@ -3430,8 +3445,12 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                   childAspectRatio: 1.75,
                   children: packs.map((p) {
                     final isSel = selectedCoins == p.$1;
+                    final localPriceLabel = _settings.formatLocalAmount(p.$2);
                     return GestureDetector(
-                      onTap: () => setSheetState(() => selectedCoins = p.$1),
+                      onTap: () => setSheetState(() {
+                        selectedCoins = p.$1;
+                        selectedUsd = p.$2;
+                      }),
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -3451,7 +3470,9 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${p.$2} · ${p.$3}',
+                              '$localPriceLabel · ${p.$3}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -3480,11 +3501,13 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         : () async {
                             setSheetState(() {
                               busy = true;
-                              statusMsg = 'Initializing Paystack checkout...';
+                              statusMsg = 'Initializing Paystack checkout in ${country.currencyCode}...';
                             });
                             final res = await MobileApiService().initCoinTopUp(
                               email: _settings.userEmail,
                               coins: selectedCoins,
+                              currency: country.currencyCode,
+                              amountLocal: selectedUsd * country.exchangeRateFromUsd,
                             );
                             if (!ctx.mounted) return;
                             if (res['success'] == true) {
@@ -3511,7 +3534,9 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                             }
                           },
                     label: Text(
-                      busy ? 'Starting Checkout...' : 'Pay with Paystack ($selectedCoins Coins)',
+                      busy
+                          ? 'Starting Checkout...'
+                          : 'Pay ${_settings.formatLocalAmount(selectedUsd)} ($selectedCoins Coins)',
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
                     ),
                   ),
@@ -3656,13 +3681,13 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       const Text('AVAILABLE GAME & GIFT EARNINGS', style: TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${balanceUsd.toStringAsFixed(2)}  (🪙 $coins coins)',
+                        '${_settings.formatLocalAmount(balanceUsd)}  (🪙 $coins coins)',
                         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        '100 Coins = \$1.00 USD · Min withdrawal: 500 coins (\$5.00)',
-                        style: TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w700),
+                      Text(
+                        '100 Coins = ${_settings.formatLocalAmount(1.0)} · Min withdrawal: 500 coins (${_settings.formatLocalAmount(5.0)})',
+                        style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
