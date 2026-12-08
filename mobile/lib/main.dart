@@ -576,43 +576,70 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
     );
   }
 
-  /// LocalFix Top Header:
-  /// Left: [☰] Menu Icon + [Logo + localfix] wordmark in bold Royal Purple
-  /// Right: [☾/☀] Light/Dark toggle, [+] Publish Video, [🔍] Search, [💬] Messenger (9+)
+  /// LocalFix Top Header — Exact Facebook Mobile Layout:
+  /// Left: [Logo + LocalFix] wordmark with clean breathing room
+  /// Right: ONLY 3 crisp circular buttons: [+] Create/Live/AI, [🔍] Search, [💬] Messenger
+  /// (Dark/Light toggle, AI, Live, Escrow & Settings live cleanly inside the ☰ Menu tab)
   Widget _buildFacebookTopHeader(bool isDark) {
     return Container(
       color: AppColors.cardBg(isDark),
-      padding: EdgeInsets.fromLTRB(10, MediaQuery.of(context).padding.top + 6, 10, 6),
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 8, 14, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left: Menu Icon + Logo + Brand Wordmark
+          // Left: Clean Logo + LocalFix Wordmark (just like Facebook)
           Expanded(
-            child: Row(
-              children: [
-                IconButton(
-                  icon: Icon(Icons.menu_rounded, color: AppColors.iconCol(isDark), size: 24),
-                  onPressed: () => _switchTab(5),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: LocalFixLogo(
-                    size: 28,
-                    showWordmark: true,
-                    isDark: isDark,
-                    fontSize: 22,
-                  ),
-                ),
-              ],
+            child: GestureDetector(
+              onTap: () => _switchTab(0),
+              child: LocalFixLogo(
+                size: 30,
+                showWordmark: true,
+                isDark: isDark,
+                fontSize: 23,
+              ),
             ),
           ),
 
-          // Right: Theme toggle, [+] Create, [🔍] Search, [💬] Messenger
+          // Right: Exact Facebook 3-circle cluster: [+], [🔍], [💬]
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // [+] Quick Create Sheet (Upload Video / Go Live / AI Concierge)
+              GestureDetector(
+                onTap: () => _openQuickCreateSheet(isDark),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.inputBg(isDark),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Icon(Icons.add_rounded, color: AppColors.iconCol(isDark), size: 22),
+                      ),
+                    ),
+                    if (_activeLiveCount > 0)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // [🔍] Global Search
               _buildTopIconButton(
                 icon: Icons.search_rounded,
                 isDark: isDark,
@@ -621,61 +648,22 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
                   onMessageUser: _openChatWithUser,
                 ),
               ),
-              const SizedBox(width: 5),
-              _buildTopIconButton(
-                icon: Icons.auto_awesome_rounded,
-                isDark: isDark,
-                onTap: () => _navigateTo(ScreenView.localFixAi),
-              ),
-              const SizedBox(width: 5),
-              _buildTopIconButton(
-                icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                isDark: isDark,
-                onTap: () => AppSettings().toggleDarkMode(),
-              ),
-              const SizedBox(width: 5),
-              GestureDetector(
-                onTap: () => _navigateTo(ScreenView.liveStream),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.sensors_rounded, color: Colors.white, size: 13),
-                      const SizedBox(width: 3),
-                      Text(
-                        _activeLiveCount > 0 ? 'LIVE · $_activeLiveCount' : 'LIVE',
-                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 5),
-              _buildTopIconButton(
-                icon: Icons.add_box_outlined,
-                isDark: isDark,
-                onTap: () => _navigateTo(ScreenView.videoUpload),
-              ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 8),
+              // [💬] Messenger with unread badge
               GestureDetector(
                 onTap: () => _navigateTo(ScreenView.chatMessenger),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: 34,
-                      height: 34,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: AppColors.inputBg(isDark),
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: Icon(Icons.chat_bubble_rounded, color: AppColors.iconCol(isDark), size: 18),
+                        child: Icon(Icons.chat_bubble_rounded, color: AppColors.iconCol(isDark), size: 19),
                       ),
                     ),
                     if (_unreadMessagesCount > 0)
@@ -705,18 +693,91 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
     );
   }
 
+  /// Facebook-style [+] Create Sheet (keeps the top bar ultra-clean while keeping Live, Video & AI 1 tap away)
+  void _openQuickCreateSheet(bool isDark) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.dividerCol(isDark), borderRadius: BorderRadius.circular(4)),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.16),
+                  child: const Icon(Icons.video_call_rounded, color: AppColors.primary),
+                ),
+                title: Text('Upload Video / Post', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800)),
+                subtitle: Text('Share a repair reel or fix photo', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _navigateTo(ScreenView.videoUpload);
+                },
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.redAccent.withValues(alpha: 0.16),
+                  child: const Icon(Icons.sensors_rounded, color: Colors.redAccent),
+                ),
+                title: Row(
+                  children: [
+                    Text('Go Live / Live Hub', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800)),
+                    if (_activeLiveCount > 0) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
+                        child: Text('$_activeLiveCount LIVE', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                      ),
+                    ],
+                  ],
+                ),
+                subtitle: Text('Broadcast live, battles & voice rooms', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _navigateTo(ScreenView.liveStream);
+                },
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.fbOrange.withValues(alpha: 0.16),
+                  child: const Icon(Icons.auto_awesome_rounded, color: AppColors.fbOrange),
+                ),
+                title: Text('LocalFix AI Assistant', style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800)),
+                subtitle: Text('Instant repair help & app guide', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _navigateTo(ScreenView.localFixAi);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopIconButton({required IconData icon, required bool isDark, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 34,
-        height: 34,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           color: AppColors.inputBg(isDark),
           shape: BoxShape.circle,
         ),
         child: Center(
-          child: Icon(icon, color: AppColors.iconCol(isDark), size: 19),
+          child: Icon(icon, color: AppColors.iconCol(isDark), size: 20),
         ),
       ),
     );
@@ -769,7 +830,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
             ),
             _buildBottomNavItem(
               index: 5,
-              icon: _activeTabIndex == 5 ? Icons.account_circle : Icons.account_circle_outlined,
+              icon: Icons.menu_rounded,
               label: 'Menu',
               isDark: isDark,
             ),
