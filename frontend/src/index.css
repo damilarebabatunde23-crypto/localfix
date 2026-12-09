@@ -134,7 +134,7 @@
     position: relative;
     background: var(--lf-card);
     border: 1px solid var(--lf-border);
-    box-shadow: 0 6px 18px -8px rgba(14, 10, 26, 0.25);
+    box-shadow: 0 6px 18px -8px rgba(18, 22, 31, 0.25);
   }
   .lf-card {
     @apply rounded-2xl p-4 transition-colors duration-200;
@@ -249,7 +249,7 @@
     background: var(--lf-card) !important;
     border: 1px solid var(--lf-border) !important;
     border-radius: 14px !important;
-    box-shadow: 0 8px 24px rgba(14, 10, 26, 0.3) !important;
+    box-shadow: 0 8px 24px rgba(18, 22, 31, 0.3) !important;
     color: var(--lf-text) !important;
   }
   .leaflet-popup-tip {
@@ -289,17 +289,17 @@
    DARK MODE: keep every text and badge legible on the app's
    #12161F / #1B212E surfaces (>= 4.5:1 contrast).
    ============================================================ */
-.dark .text-gray-300 { color: #DDD5F3; }
-.dark .text-gray-400 { color: #C4B5FD; }
+.dark .text-gray-300 { color: #CBD5E1; }
+.dark .text-gray-400 { color: #93C5FD; }
 .dark .text-gray-500,
-.dark .text-gray-600 { color: #A99BD0; }
-.dark .text-primary-400 { color: #B79CFF; }
-.dark .text-primary-300 { color: #D4C8FF; }
+.dark .text-gray-600 { color: #64748B; }
+.dark .text-primary-400 { color: #93C5FD; }
+.dark .text-primary-300 { color: #CBD5E1; }
 .dark .text-emerald-400 { color: #6EE7B7; }
 .dark .text-red-400 { color: #F87171; }
 .dark .text-amber-400 { color: #FBBF24; }
 .dark .placeholder-gray-500::placeholder,
-.dark .placeholder-gray-400::placeholder { color: #A99BD0; }
+.dark .placeholder-gray-400::placeholder { color: #64748B; }
 .dark [class~="bg-emerald-700"],
 .dark [class~="bg-emerald-600"],
 .dark [class~="bg-amber-600"],
@@ -311,7 +311,7 @@
 /* ============================================================
    LIGHT MODE: pages are written against the dark surface tokens,
    so remap backgrounds, borders and text onto the app's crisp
-   #F4F1FA / #FFFFFF / #140D26 palette with >= 4.5:1 contrast.
+   #EBF3FA / #FFFFFF / #12161F palette with >= 4.5:1 contrast.
    ============================================================ */
 :root:not(.dark) .text-white,
 :root:not(.dark) .text-gray-100,
@@ -319,16 +319,16 @@
 :root:not(.dark) .text-gray-300 { color: var(--lf-text-2); }
 :root:not(.dark) .text-gray-400,
 :root:not(.dark) .text-gray-500,
-:root:not(.dark) .text-gray-600 { color: #4A4160; }
+:root:not(.dark) .text-gray-600 { color: #64748B; }
 :root:not(.dark) .text-primary-200,
 :root:not(.dark) .text-primary-300,
 :root:not(.dark) .text-primary-400,
 :root:not(.dark) .text-primary-500,
-:root:not(.dark) .text-purple-200,
-:root:not(.dark) .text-purple-300,
-:root:not(.dark) .text-purple-400,
-:root:not(.dark) .text-violet-300,
-:root:not(.dark) .text-indigo-300 { color: #4C1D95; }
+:root:not(.dark) .text-primary-200,
+:root:not(.dark) .text-primary-300,
+:root:not(.dark) .text-primary-400,
+:root:not(.dark) .text-primary-300,
+:root:not(.dark) .text-indigo-300 { color: #0D5FA8; }
 :root:not(.dark) .text-emerald-300,
 :root:not(.dark) .text-emerald-400 { color: #065F46; }
 :root:not(.dark) .text-green-300,
@@ -347,7 +347,7 @@
 :root:not(.dark) .text-blue-400,
 :root:not(.dark) .text-sky-300,
 :root:not(.dark) .text-sky-400 { color: #1E40AF; }
-:root:not(.dark) .lf-badge-purple { background: rgba(21, 128, 216, 0.1); color: #4C1D95; }
+:root:not(.dark) .lf-badge-purple { background: rgba(21, 128, 216, 0.1); color: #0D5FA8; }
 :root:not(.dark) .lf-badge-green { background: rgba(16, 185, 129, 0.12); color: #065F46; }
 :root:not(.dark) .lf-badge-orange { background: rgba(249, 115, 22, 0.12); color: #9A3412; }
 
@@ -369,7 +369,7 @@
 :root:not(.dark) [class*="bg-primary-700/"],
 :root:not(.dark) [class*="bg-primary-600/"],
 :root:not(.dark) [class*="bg-primary-500/"],
-:root:not(.dark) [class*="bg-purple-500/"] { background-color: #EDE8F7; }
+:root:not(.dark) [class*="bg-primary-500/"] { background-color: #EBF3FA; }
 :root:not(.dark) [class*="bg-emerald-500/"]:not([class*="bg-emerald-500/80"]),
 :root:not(.dark) [class*="bg-emerald-600/"],
 :root:not(.dark) [class*="bg-green-500/"] { background-color: #DCFCE7; }
@@ -382,12 +382,12 @@
 :root:not(.dark) .lf-card { box-shadow: 0 6px 18px -8px rgba(21, 128, 216, 0.16); }
 
 /* Inline-style dark surfaces & low-opacity purple/red cards in Light mode */
-:root:not(.dark) [style*="rgb(14, 10, 26)"]:not([style*="gradient"]):not([style*="url("]):not(.hero-banner):not(.on-brand *),
-:root:not(.dark) [style*="rgba(14, 10, 26"]:not([style*="gradient"]):not([style*="url("]):not(.hero-banner):not(.on-brand *),
-:root:not(.dark) [style*="rgb(26, 19, 48)"]:not([style*="gradient"]):not(.on-brand *),
-:root:not(.dark) [style*="rgba(26, 19, 48"]:not([style*="gradient"]):not(.on-brand *),
-:root:not(.dark) [style*="rgb(30, 22, 54)"]:not([style*="gradient"]):not(.on-brand *),
-:root:not(.dark) [style*="rgba(30, 22, 54"]:not([style*="gradient"]):not(.on-brand *) {
+:root:not(.dark) [style*="rgb(18, 22, 31)"]:not([style*="gradient"]):not([style*="url("]):not(.hero-banner):not(.on-brand *),
+:root:not(.dark) [style*="rgba(18, 22, 31"]:not([style*="gradient"]):not([style*="url("]):not(.hero-banner):not(.on-brand *),
+:root:not(.dark) [style*="rgb(27, 33, 46)"]:not([style*="gradient"]):not(.on-brand *),
+:root:not(.dark) [style*="rgba(27, 33, 46"]:not([style*="gradient"]):not(.on-brand *),
+:root:not(.dark) [style*="rgb(36, 43, 58)"]:not([style*="gradient"]):not(.on-brand *),
+:root:not(.dark) [style*="rgba(36, 43, 58"]:not([style*="gradient"]):not(.on-brand *) {
   background: var(--lf-card) !important;
   border-color: var(--lf-border) !important;
 }
@@ -396,7 +396,7 @@
 :root:not(.dark) [style*="background: rgba(21, 128, 216, 0.3"],
 :root:not(.dark) [style*="background: rgba(56, 189, 248, 0.1"],
 :root:not(.dark) [style*="background: rgba(56, 189, 248, 0.2"] {
-  background: #EDE8F7 !important;
+  background: #EBF3FA !important;
   border-color: var(--lf-border) !important;
 }
 :root:not(.dark) [style*="background: rgba(239, 68, 68, 0."] {
@@ -410,7 +410,7 @@
 :root:not(.dark) select {
   color: var(--lf-text);
 }
-:root:not(.dark) select option { background: #FFFFFF; color: #140D26; }
+:root:not(.dark) select option { background: #FFFFFF; color: #12161F; }
 
 /* Permanently-dark mockups (.on-brand) & video/photo heroes (.hero-banner) keep dark surfaces + white text in Light mode */
 :root:not(.dark) .on-brand [class*="bg-[#1B212E]"] { background-color: #1B212E; }
@@ -435,13 +435,13 @@
 :root:not(.dark) .on-brand .text-primary-300,
 :root:not(.dark) .hero-banner .text-primary-300,
 :root:not(.dark) .hero-banner .text-primary-200,
-:root:not(.dark) .hero-banner .text-primary-400 { color: #DDD5F3; }
+:root:not(.dark) .hero-banner .text-primary-400 { color: #CBD5E1; }
 :root:not(.dark) .on-brand .text-emerald-400,
 :root:not(.dark) .hero-banner .text-emerald-300,
 :root:not(.dark) .hero-banner .text-emerald-400 { color: #6EE7B7; }
 :root:not(.dark) .hero-banner .text-gray-300,
 :root:not(.dark) .hero-banner .text-gray-400,
-:root:not(.dark) .hero-banner .text-gray-500 { color: #E2DCF5; }
+:root:not(.dark) .hero-banner .text-gray-500 { color: #CBD5E1; }
 :root:not(.dark) .hero-banner .glass-panel,
 :root:not(.dark) .hero-banner [class*="bg-white/"],
 :root:not(.dark) .hero-banner [class*="bg-primary-9"],
@@ -451,7 +451,7 @@
 :root:not(.dark) .hero-banner [class*="bg-primary-5"],
 :root:not(.dark) .hero-banner [class*="bg-dark-bg/"],
 :root:not(.dark) .hero-banner [class*="bg-[#242B3A]"] {
-  background-color: rgba(14, 10, 26, 0.82);
+  background-color: rgba(18, 22, 31, 0.82);
   border-color: rgba(255, 255, 255, 0.16);
 }
 :root:not(.dark) .hero-banner [class*="bg-emerald-500/"] {
@@ -459,7 +459,7 @@
   border-color: #10B981;
 }
 :root:not(.dark) .hero-banner [class*="bg-[#12161F]"] {
-  background-color: rgba(14, 10, 26, 0.92);
+  background-color: rgba(18, 22, 31, 0.92);
 }
 
 /* Solid brand buttons, badges & inline solid-purple blocks always use #1580D8 / #047857 + white text */
@@ -467,8 +467,8 @@
 :root:not(.dark) [class~="bg-[#2196F3]"],
 :root:not(.dark) [class~="bg-primary-700"],
 :root:not(.dark) [class~="bg-primary-600"],
-:root:not(.dark) [class~="bg-purple-700"],
-:root:not(.dark) [class~="bg-purple-600"],
+:root:not(.dark) [class~="bg-primary-700"],
+:root:not(.dark) [class~="bg-primary-600"],
 :root:not(.dark) [class~="bg-emerald-600"],
 :root:not(.dark) [class~="bg-emerald-700"],
 :root:not(.dark) [class~="bg-emerald-500/80"],
@@ -479,8 +479,8 @@
 :root:not(.dark) [class~="bg-[#2196F3]"] *,
 :root:not(.dark) [class~="bg-primary-700"] *,
 :root:not(.dark) [class~="bg-primary-600"] *,
-:root:not(.dark) [class~="bg-purple-700"] *,
-:root:not(.dark) [class~="bg-purple-600"] *,
+:root:not(.dark) [class~="bg-primary-700"] *,
+:root:not(.dark) [class~="bg-primary-600"] *,
 :root:not(.dark) [class~="bg-emerald-600"] *,
 :root:not(.dark) [class~="bg-emerald-700"] *,
 :root:not(.dark) [class~="bg-emerald-500/80"] *,
@@ -498,14 +498,14 @@
 }
 :root:not(.dark) [class~="bg-[#2196F3]"],
 :root:not(.dark) [class~="bg-primary-600"],
-:root:not(.dark) [class~="bg-purple-600"] {
+:root:not(.dark) [class~="bg-primary-600"] {
   background-color: #1580D8 !important;
 }
 
 /* Amber badge uses dark ink (declared last so bg-black/* parent doesn't turn it white) */
 [class~="bg-amber-500"],
 [class~="bg-amber-500"] * {
-  color: #140D26 !important;
+  color: #12161F !important;
 }
 [class~="bg-emerald-500/80"],
 [class~="bg-emerald-700"],

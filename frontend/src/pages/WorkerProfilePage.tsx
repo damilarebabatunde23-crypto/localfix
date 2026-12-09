@@ -461,10 +461,10 @@ export default function WorkerProfilePage() {
               })
               toast.success(`Starting live video inspection with ${safeName.split(' ')[0]}!`, { icon: '📹' })
             }}
-            className="py-4 rounded-2xl text-xs sm:text-sm font-bold text-purple-200 flex items-center justify-center gap-1.5 transition-all hover:bg-purple-600/30 bg-purple-950/40 border border-purple-500/40 cursor-pointer"
+            className="py-4 rounded-2xl text-xs sm:text-sm font-bold text-primary-200 flex items-center justify-center gap-1.5 transition-all hover:bg-primary-600/30 bg-primary-950/40 border border-primary-500/40 cursor-pointer"
             title="Start live video inspection on LocalFix"
           >
-            <Video className="w-4 h-4 text-purple-400" />
+            <Video className="w-4 h-4 text-primary-400" />
             <span>Live Video</span>
           </button>
 

@@ -26,7 +26,7 @@ export default function IncomingCallModal() {
   const contactName = incomingCall.contact.name || 'LocalFix User'
   const avatarUrl =
     incomingCall.contact.avatar ||
-    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(contactName)}&backgroundColor=6D28D9`
+    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(contactName)}&backgroundColor=1580D8`
 
   return (
     <AnimatePresence>

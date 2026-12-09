@@ -63,7 +63,7 @@ export default function TrackingPage() {
             id: String(w.id),
             name: w.displayName || 'Verified Artisan',
             profession: w.profession || 'Artisan Specialist',
-            avatar: w.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(w.displayName || 'Artisan')}&backgroundColor=6D28D9`,
+            avatar: w.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(w.displayName || 'Artisan')}&backgroundColor=1580D8`,
             lat,
             lng,
             phone: w.phone,
@@ -269,7 +269,7 @@ export default function TrackingPage() {
           bookingCode={activeCode || 'DISPATCH'}
           artisanName={worker?.displayName || 'Verified Artisan'}
           artisanProfession={worker?.profession || 'Artisan Specialist'}
-          artisanAvatar={worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=6D28D9`}
+          artisanAvatar={worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=1580D8`}
           artisanPhone={worker?.phone || '+234 800 000 0000'}
           artisanWhatsapp={worker?.whatsapp || '2348000000000'}
           customerAddress={customerAddress}
@@ -306,8 +306,8 @@ export default function TrackingPage() {
           </div>
 
           <div className="glass-panel rounded-2xl p-4 border border-white/10 space-y-2">
-            <div className="w-9 h-9 rounded-xl bg-purple-700/30 text-purple-300 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-purple-400" />
+            <div className="w-9 h-9 rounded-xl bg-primary-700/30 text-primary-300 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5 text-primary-400" />
             </div>
             <h4 className="font-bold text-white text-sm">Escrow & Direct Settlement</h4>
             <p className="text-xs text-gray-400 leading-relaxed">

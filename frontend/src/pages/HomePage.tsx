@@ -237,14 +237,14 @@ export default function HomePage() {
           <div
             className="absolute inset-0 z-0"
             style={{
-              background: 'linear-gradient(135deg, rgba(14,10,26,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(21, 128, 216,0.32) 100%)',
+              background: 'linear-gradient(135deg, rgba(18, 22, 31,0.82) 0%, rgba(20,14,38,0.68) 45%, rgba(21, 128, 216,0.32) 100%)',
             }}
           />
           {/* Ambient bottom rim lighting */}
           <div
             className="absolute inset-0 z-0"
             style={{
-              background: 'linear-gradient(to top, rgba(14,10,26,0.75) 0%, transparent 65%)',
+              background: 'linear-gradient(to top, rgba(18, 22, 31,0.75) 0%, transparent 65%)',
             }}
           />
 
@@ -266,7 +266,7 @@ export default function HomePage() {
                 style={{ fontSize: 'clamp(1.75rem, 1.15rem + 2.6vw, 3rem)' }}
               >
                 Vetted Repairs, <br />
-                <span className="text-[#8B5CF6] font-black">
+                <span className="text-[#2196F3] font-black">
                   Secured by Escrow.
                 </span>
               </h1>

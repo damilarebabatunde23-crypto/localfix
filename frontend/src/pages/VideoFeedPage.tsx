@@ -692,7 +692,7 @@ export default function VideoFeedPage() {
       {/* Feed tab bar */}
       <div
         className="sticky top-[60px] z-40 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
-        style={{ background: 'rgba(14,10,26,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(56, 189, 248,0.1)' }}
+        style={{ background: 'rgba(18, 22, 31,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(56, 189, 248,0.1)' }}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0 py-0.5">
           {FEED_TABS.map((tab) => (
@@ -1310,7 +1310,7 @@ export default function VideoFeedPage() {
                 <div
                   key={comment.id}
                   className={cn('p-3 rounded-xl', comment.isPinned ? 'border border-primary-700/40' : '')}
-                  style={{ background: comment.isPinned ? 'rgba(21, 128, 216,0.15)' : 'rgba(26,19,48,0.4)' }}
+                  style={{ background: comment.isPinned ? 'rgba(21, 128, 216,0.15)' : 'rgba(27, 33, 46,0.4)' }}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <div className="w-6 h-6 rounded-full bg-primary-700 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
@@ -1387,7 +1387,7 @@ export default function VideoFeedPage() {
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Add community tip or ask worker..."
                 className="flex-1 px-3 py-2 rounded-xl text-xs outline-none"
-                style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
+                style={{ background: 'rgba(27, 33, 46,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendComment()}
               />
               <button

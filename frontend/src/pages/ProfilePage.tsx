@@ -576,7 +576,7 @@ export default function ProfilePage() {
                 title="Click to edit profile & picture"
               >
                 <img
-                  src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                  src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
                   alt={`${profileData.firstName} ${profileData.lastName}`}
                   className="w-20 h-20 rounded-2xl object-cover border-2 border-primary-500/40 shadow-glow-sm transition-transform group-hover:scale-105"
                 />
@@ -847,7 +847,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-primary-500/20 text-primary-300 flex items-center justify-center flex-shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
@@ -979,7 +979,7 @@ export default function ProfilePage() {
             <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-primary-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                  src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
                   alt={profileData.firstName}
                   className="w-10 h-10 rounded-full object-cover border border-primary-500/40 flex-shrink-0"
                 />
@@ -1059,7 +1059,7 @@ export default function ProfilePage() {
                       <div className="p-4 pb-3 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
-                            src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                            src={profileData.avatar || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
                             alt={profileData.firstName}
                             className="w-9 h-9 rounded-full object-cover border border-primary-500/30 flex-shrink-0"
                           />
@@ -2790,7 +2790,7 @@ export default function ProfilePage() {
                           <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-base ${
                             type === 'escrow' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                             type === 'job' ? 'bg-primary-500/20 text-primary-300 border border-primary-500/30' :
-                            'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            'bg-primary-500/20 text-primary-300 border border-primary-500/30'
                           }`}>
                             {type === 'escrow' ? '🛡️' : type === 'job' ? '🔨' : '🔔'}
                           </div>
@@ -2799,7 +2799,7 @@ export default function ProfilePage() {
                             <div className="flex items-center gap-2">
                               <h4 className="font-bold text-white text-xs sm:text-sm group-hover:text-primary-300 transition-colors">{notif.title}</h4>
                               {isUnread && (
-                                <span className="w-2 h-2 rounded-full bg-primary-400 animate-pulse shadow-[0_0_8px_#a855f7]" />
+                                <span className="w-2 h-2 rounded-full bg-primary-400 animate-pulse shadow-[0_0_8px_#2196F3]" />
                               )}
                             </div>
                             <p className="text-gray-300 text-xs leading-relaxed">{notif.body}</p>
@@ -2878,7 +2878,7 @@ export default function ProfilePage() {
                   <div className="flex items-center gap-4 p-3 rounded-2xl bg-white/5 border border-white/10">
                     <div className="relative group flex-shrink-0">
                       <img
-                        src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=6D28D9`}
+                        src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
                         alt="Preview"
                         className="w-16 h-16 rounded-2xl object-cover border-2 border-primary-500/50"
                       />

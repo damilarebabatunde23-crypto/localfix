@@ -449,7 +449,7 @@ export default function FacebookChatDock() {
                   <img
                     src={
                       activeContact?.avatar ||
-                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeContact?.name || 'Artisan'}&backgroundColor=6D28D9`
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeContact?.name || 'Artisan'}&backgroundColor=1580D8`
                     }
                     alt=""
                     className="w-6 h-6 rounded-full object-cover flex-shrink-0"
@@ -572,7 +572,7 @@ export default function FacebookChatDock() {
               {input.trim().length === 0 ? (
                 <button
                   onClick={sendThumbsUp}
-                  className="p-1.5 rounded-full text-[#2196F3] hover:text-[#8B5CF6] hover:bg-primary-500/10 hover:scale-110 active:scale-90 transition-all cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2196F3] hover:text-[#2196F3] hover:bg-primary-500/10 hover:scale-110 active:scale-90 transition-all cursor-pointer"
                   title="Send Thumbs Up"
                 >
                   <ThumbsUp className="w-5 h-5 fill-[#2196F3]" />

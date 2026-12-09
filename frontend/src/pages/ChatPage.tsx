@@ -463,7 +463,7 @@ export default function ChatPage() {
                 >
                   <div className="relative">
                     <div className="w-12 h-12 rounded-full p-0.5 bg-primary-700 group-hover:scale-105 transition-transform">
-                      <img src={c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}&backgroundColor=6D28D9`} alt={c.name} className="w-full h-full rounded-full object-cover border-2 border-[#1B212E]" />
+                      <img src={c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}&backgroundColor=1580D8`} alt={c.name} className="w-full h-full rounded-full object-cover border-2 border-[#1B212E]" />
                     </div>
                     <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
                   </div>
@@ -509,7 +509,7 @@ export default function ChatPage() {
                 >
                   <div className="relative flex-shrink-0">
                     <img
-                      src={thread.user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${thread.user.name}&backgroundColor=6D28D9`}
+                      src={thread.user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${thread.user.name}&backgroundColor=1580D8`}
                       alt={thread.user.name}
                       className="w-12 h-12 rounded-full object-cover border border-white/10"
                     />
@@ -584,7 +584,7 @@ export default function ChatPage() {
               <img
                 src={
                   currentCounterpart.avatar ||
-                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=6D28D9`
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=1580D8`
                 }
                 alt={currentCounterpart.name}
                 className="w-10 h-10 rounded-full object-cover border border-primary-400/40"
@@ -751,7 +751,7 @@ export default function ChatPage() {
                     <img
                       src={
                         currentCounterpart.avatar ||
-                        `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=6D28D9`
+                        `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=1580D8`
                       }
                       alt=""
                       className="w-7 h-7 rounded-full object-cover flex-shrink-0 mb-1"
@@ -881,7 +881,7 @@ export default function ChatPage() {
               <img
                 src={
                   currentCounterpart.avatar ||
-                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=6D28D9`
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=1580D8`
                 }
                 alt=""
                 className="w-7 h-7 rounded-full object-cover flex-shrink-0"
@@ -1066,7 +1066,7 @@ export default function ChatPage() {
                 <img
                   src={
                     currentCounterpart.avatar ||
-                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=6D28D9`
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentCounterpart.name}&backgroundColor=1580D8`
                   }
                   alt={currentCounterpart.name}
                   className="w-20 h-20 rounded-full object-cover border-2 border-primary-400"

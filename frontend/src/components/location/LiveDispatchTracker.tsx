@@ -556,7 +556,7 @@ export default function LiveDispatchTracker({
       className: '',
       html: `
         <div style="position:relative; width:38px; height:38px; display:flex; align-items:center; justify-content:center;">
-          <div style="width:34px; height:34px; border-radius:50%; overflow:hidden; border:2.5px solid #8B5CF6; box-shadow:0 3px 12px rgba(0,0,0,0.55); background:#1B212E;">
+          <div style="width:34px; height:34px; border-radius:50%; overflow:hidden; border:2.5px solid #2196F3; box-shadow:0 3px 12px rgba(0,0,0,0.55); background:#1B212E;">
             <img src="${member.avatar}" style="width:100%; height:100%; object-fit:cover;" />
           </div>
           ${member.isOnline ? '<span style="position:absolute; bottom:0; right:0; width:10px; height:10px; border-radius:50%; background:#22C55E; border:2px solid #1B212E;"></span>' : ''}
@@ -785,7 +785,7 @@ export default function LiveDispatchTracker({
               center={[liveCustomerLat, liveCustomerLng]}
               radius={5000}
               pathOptions={{
-                color: '#8B5CF6',
+                color: '#2196F3',
                 fillColor: '#1580D8',
                 fillOpacity: 0.06,
                 weight: 1.5,
@@ -885,7 +885,7 @@ export default function LiveDispatchTracker({
             onClick={() => setMapLayer('dark')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               mapLayer === 'dark'
-                ? 'bg-purple-600 text-white shadow-md'
+                ? 'bg-primary-600 text-white shadow-md'
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -902,7 +902,7 @@ export default function LiveDispatchTracker({
               setFitTrigger((n) => n + 1)
             }}
             title="Show Both Client & Artisan on Map"
-            className="px-2.5 py-2 rounded-xl bg-[#1580D8] hover:bg-[#4C1D95] text-white text-[11px] font-bold border border-white/20 shadow-lg flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-2 rounded-xl bg-[#1580D8] hover:bg-[#0D5FA8] text-white text-[11px] font-bold border border-white/20 shadow-lg flex items-center gap-1 cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Show Both</span>
@@ -1027,7 +1027,7 @@ export default function LiveDispatchTracker({
               })
               toast.success(`Starting live video inspection with ${safeName.split(' ')[0]}!`, { icon: '📹' })
             }}
-            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#1580D8] hover:bg-[#4C1D95] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#1580D8] hover:bg-[#0D5FA8] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             title="Live Video Inspection"
           >
             <Video className="w-3.5 h-3.5" />

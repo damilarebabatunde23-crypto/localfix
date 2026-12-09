@@ -26,7 +26,7 @@ const FALLBACK_DISPUTE_WORKER = {
   id: 'verified-pro',
   displayName: 'Verified LocalFix Artisan',
   profession: 'Master Electrical & Solar Specialist',
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LocalFixPro&backgroundColor=6D28D9',
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LocalFixPro&backgroundColor=1580D8',
   rating: 4.9,
   reviewCount: 48,
   completedJobs: 112,
@@ -337,7 +337,7 @@ export default function DisputeMediationPage() {
                       alt="Audio / Video Log"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-bold bg-purple-700 text-white">
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-bold bg-primary-700 text-white">
                       AUDIO / VIDEO
                     </div>
                     <div className="absolute inset-0 flex items-center justify-center">

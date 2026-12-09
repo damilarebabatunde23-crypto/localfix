@@ -29,8 +29,8 @@ const createWorkerIcon = (worker: WorkerProfile, isActive = false) =>
     className: '',
     html: `<div style="
       width:44px; height:44px; border-radius:50%;
-      background:${isActive ? '#2196F3' : '#4C1D95'};
-      border:3px solid ${isActive ? '#F59E0B' : '#8B5CF6'};
+      background:${isActive ? '#2196F3' : '#0D5FA8'};
+      border:3px solid ${isActive ? '#F59E0B' : '#2196F3'};
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 6px 20px rgba(0,0,0,0.45);
       position:relative;
@@ -229,12 +229,12 @@ export default function ExploreMapPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search technician, trade, or issue (e.g. inverter, AC leak)..."
             className="w-full pl-9 pr-4 py-2 rounded-xl text-sm outline-none"
-            style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
+            style={{ background: 'rgba(27, 33, 46,0.6)', border: '1px solid rgba(56, 189, 248,0.2)', color: '#e2e0ff' }}
           />
         </div>
 
         {/* View mode toggle */}
-        <div className="order-2 md:order-3 flex items-center gap-1 rounded-xl p-1 flex-wrap" style={{ background: 'rgba(26,19,48,0.6)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
+        <div className="order-2 md:order-3 flex items-center gap-1 rounded-xl p-1 flex-wrap" style={{ background: 'rgba(27, 33, 46,0.6)', border: '1px solid rgba(56, 189, 248,0.15)' }}>
           {VIEW_MODES.map((mode) => {
             const Icon = mode.icon
             return (
@@ -312,7 +312,7 @@ export default function ExploreMapPage() {
                         style={{
                           background: activeCategories.includes(prof)
                             ? 'rgba(21, 128, 216,0.8)'
-                            : 'rgba(26,19,48,0.5)',
+                            : 'rgba(27, 33, 46,0.5)',
                           border: `1px solid ${activeCategories.includes(prof) ? 'rgba(56, 189, 248,0.5)' : 'rgba(56, 189, 248,0.15)'}`,
                         }}
                       >
@@ -327,7 +327,7 @@ export default function ExploreMapPage() {
                   <button
                     onClick={() => setShowVerifiedOnly(!showVerifiedOnly)}
                     className={cn('flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-all', showVerifiedOnly ? 'text-primary-300' : 'text-gray-400')}
-                    style={{ background: showVerifiedOnly ? 'rgba(21, 128, 216,0.25)' : 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}
+                    style={{ background: showVerifiedOnly ? 'rgba(21, 128, 216,0.25)' : 'rgba(27, 33, 46,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}
                   >
                     <div className={cn('w-3 h-3 rounded border', showVerifiedOnly ? 'bg-primary-600 border-primary-500' : 'border-gray-600')} />
                     Verified Trade License
@@ -335,13 +335,13 @@ export default function ExploreMapPage() {
                   <button
                     onClick={() => setShow4Plus(!show4Plus)}
                     className={cn('flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-all', show4Plus ? 'text-yellow-300' : 'text-gray-400')}
-                    style={{ background: show4Plus ? 'rgba(234,179,8,0.15)' : 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}
+                    style={{ background: show4Plus ? 'rgba(234,179,8,0.15)' : 'rgba(27, 33, 46,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}
                   >
                     <div className={cn('w-3 h-3 rounded border', show4Plus ? 'bg-yellow-500 border-yellow-400' : 'border-gray-600')} />
                     4.8+ Top Rated
                   </button>
                   <button className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-gray-400"
-                    style={{ background: 'rgba(26,19,48,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}>
+                    style={{ background: 'rgba(27, 33, 46,0.5)', border: '1px solid rgba(56, 189, 248,0.2)' }}>
                     <div className="w-3 h-3 rounded border border-gray-600" />
                     Emergency Express (Under 30m)
                   </button>
@@ -633,7 +633,7 @@ export default function ExploreMapPage() {
             {/* Zone notification */}
             <div className="hidden md:block absolute top-4 left-4 z-[1000]">
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white font-medium"
-                style={{ background: 'rgba(14,10,26,0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(56, 189, 248,0.2)' }}>
+                style={{ background: 'rgba(18, 22, 31,0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(56, 189, 248,0.2)' }}>
                 <div className="flex -space-x-1">
                   {['TH', 'NG', 'IM'].map((s) => (
                     <div key={s} className="w-5 h-5 rounded-full bg-primary-700 border border-dark-bg flex items-center justify-center text-[8px] font-bold">
@@ -650,7 +650,7 @@ export default function ExploreMapPage() {
 
       {/* Bottom Escrow guarantee bar */}
       <div className="px-4 py-3"
-        style={{ borderTop: '1px solid rgba(56, 189, 248,0.1)', background: 'rgba(14,10,26,0.6)' }}>
+        style={{ borderTop: '1px solid rgba(56, 189, 248,0.1)', background: 'rgba(18, 22, 31,0.6)' }}>
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="w-8 h-8 rounded-full bg-primary-700/30 flex items-center justify-center flex-shrink-0">
             <Shield className="w-4 h-4 text-primary-400" />

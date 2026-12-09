@@ -29,7 +29,7 @@ const FALLBACK_ESCROW_WORKER = {
   id: 'verified-pro',
   displayName: 'Verified LocalFix Artisan',
   profession: 'Master Electrical & Solar Specialist',
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LocalFixPro&backgroundColor=6D28D9',
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LocalFixPro&backgroundColor=1580D8',
   rating: 4.9,
   reviewCount: 48,
   completedJobs: 112,
@@ -556,7 +556,7 @@ export default function EscrowFundPage() {
               {paymentChannel === 'bank' && (
                 <div
                   className="p-4 rounded-2xl space-y-3"
-                  style={{ background: 'rgba(14,10,26,0.9)', border: '1px solid rgba(56, 189, 248,0.25)' }}
+                  style={{ background: 'rgba(18, 22, 31,0.9)', border: '1px solid rgba(56, 189, 248,0.25)' }}
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">

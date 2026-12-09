@@ -533,8 +533,8 @@ export default function AppDownloadPage() {
             {/* 5 */}
             <ScrollRevealItem>
             <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-transform">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-300 flex items-center justify-center">
-                <Zap className="w-6 h-6 text-purple-400" />
+              <div className="w-12 h-12 rounded-2xl bg-primary-500/20 border border-primary-500/30 text-primary-300 flex items-center justify-center">
+                <Zap className="w-6 h-6 text-primary-400" />
               </div>
               <h3 className="text-base font-bold text-white">Instant Push Emergency Alerts</h3>
               <p className="text-xs text-gray-400 leading-relaxed">

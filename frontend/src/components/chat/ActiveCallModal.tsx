@@ -509,7 +509,7 @@ export default function ActiveCallModal() {
         exit={{ scale: 0.8, opacity: 0, y: 50 }}
         className="fixed top-16 sm:top-20 right-3 sm:right-6 z-50 rounded-2xl p-2.5 sm:p-3 shadow-2xl flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none"
         style={{
-          background: 'rgba(30,22,54, 0.98)',
+          background: 'rgba(36, 43, 58, 0.98)',
           border: '1.5px solid rgba(56, 189, 248, 0.4)',
           boxShadow: '0 12px 35px rgba(0,0,0,0.6)',
         }}
@@ -519,7 +519,7 @@ export default function ActiveCallModal() {
           <img
             src={
               activeCall.contact.avatar ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=6D28D9`
+              `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=1580D8`
             }
             alt={activeCall.contact.name}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-primary-400"
@@ -672,7 +672,7 @@ export default function ActiveCallModal() {
                         <img
                           src={
                             activeCall.contact.avatar ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=6D28D9`
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=1580D8`
                           }
                           alt={activeCall.contact.name}
                           className="w-full h-full object-cover"
@@ -739,7 +739,7 @@ export default function ActiveCallModal() {
                         <img
                           src={
                             activeCall.contact.avatar ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=6D28D9`
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeCall.contact.name)}&backgroundColor=1580D8`
                           }
                           alt={activeCall.contact.name}
                           className="w-full h-full object-cover"
@@ -810,7 +810,7 @@ export default function ActiveCallModal() {
                       activeCall.contact.avatar ||
                       `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
                         activeCall.contact.name
-                      )}&backgroundColor=6D28D9`
+                      )}&backgroundColor=1580D8`
                     }
                     alt={activeCall.contact.name}
                     className="w-full h-full object-cover"

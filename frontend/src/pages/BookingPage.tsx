@@ -480,7 +480,7 @@ export default function BookingPage() {
             <div className="my-5 p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
               <div className="flex items-center gap-3">
                 {b.payment_method === 'escrow' ? (
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+                  <div className="w-10 h-10 rounded-xl bg-primary-500/20 text-primary-400 flex items-center justify-center border border-primary-500/30">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                 ) : (
@@ -603,7 +603,7 @@ export default function BookingPage() {
                     name: activeBooking?.customer_name || 'Client / Service Requester',
                     avatar:
                       activeBooking?.customer_avatar ||
-                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeBooking?.customer_name || 'Client')}&backgroundColor=6D28D9`,
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeBooking?.customer_name || 'Client')}&backgroundColor=1580D8`,
                     role: 'Client / Booking Owner',
                     phone: activeBooking?.customer_phone || '',
                     badge: 'Work Order Requester',
@@ -611,7 +611,7 @@ export default function BookingPage() {
                 : {
                     id: String(worker?.id || 'artisan'),
                     name: worker?.displayName || 'Verified Artisan',
-                    avatar: worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=6D28D9`,
+                    avatar: worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=1580D8`,
                     role: worker?.profession || 'Artisan',
                     phone: artisanPhone,
                     badge: '✓ Vetted Artisan',
@@ -679,7 +679,7 @@ export default function BookingPage() {
                         })
                         toast.success(`Starting live video inspection with ${firstName}!`, { icon: '📹' })
                       }}
-                      className="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-glow cursor-pointer"
+                      className="px-3.5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-glow cursor-pointer"
                       title={`Live Video Call with ${firstName}`}
                     >
                       <Video className="w-3.5 h-3.5" />
@@ -897,7 +897,7 @@ export default function BookingPage() {
                         useChatStore.getState().startCall('video', target)
                         toast.success(`Starting live video call with ${target.name} to inspect & negotiate!`, { icon: '📹' })
                       }}
-                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-purple-600/20 hover:bg-purple-600/35 text-purple-300 border border-purple-500/35 flex items-center gap-1.5 cursor-pointer transition-all"
+                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-primary-600/20 hover:bg-primary-600/35 text-primary-300 border border-primary-500/35 flex items-center gap-1.5 cursor-pointer transition-all"
                     >
                       <Video className="w-3.5 h-3.5" />
                       <span>Video Inspect</span>
@@ -1060,9 +1060,9 @@ export default function BookingPage() {
               {/* Negotiate / Propose Counter-Offer Price */}
               <button
                 onClick={() => setIsAdjustmentModalOpen(true)}
-                className="py-3 px-4 rounded-xl font-bold text-xs bg-purple-900/40 hover:bg-purple-900/60 text-purple-200 border border-purple-500/40 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="py-3 px-4 rounded-xl font-bold text-xs bg-primary-900/40 hover:bg-primary-900/60 text-primary-200 border border-primary-500/40 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <Wrench className="w-4 h-4 text-purple-300" />
+                <Wrench className="w-4 h-4 text-primary-300" />
                 <span>Negotiate / Counter-Offer Price</span>
               </button>
 
@@ -1099,7 +1099,7 @@ export default function BookingPage() {
             bookingCode={b.booking_code}
             artisanName={worker?.displayName || 'Verified Artisan'}
             artisanProfession={worker?.profession || 'Artisan Specialist'}
-            artisanAvatar={worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=6D28D9`}
+            artisanAvatar={worker?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=Artisan&backgroundColor=1580D8`}
             artisanPhone={artisanPhone}
             artisanWhatsapp={artisanWhatsapp}
             customerAddress={b.location_address || address}
@@ -1786,7 +1786,7 @@ export default function BookingPage() {
               className="flex items-start gap-3 p-3.5 rounded-2xl text-xs leading-relaxed"
               style={{ background: 'rgba(21, 128, 216, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)' }}
             >
-              <Wrench className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
+              <Wrench className="w-5 h-5 text-primary-400 flex-shrink-0 mt-0.5" />
               <div className="text-gray-300">
                 <strong className="text-white block mb-0.5">Flexible On-Site Variation & Parts Protection</strong>
                 If the technician discovers extra parts or work are needed after physical inspection, they will submit a digital Price Adjustment for your 1-click approval before any extra work begins.

@@ -21,7 +21,7 @@ import { useAppStore } from '@/stores/useAppStore'
 import toast from 'react-hot-toast'
 
 const LIVE_GIFTS = [
-  { name: 'Wrench', emoji: '🔧', coins: 10, color: 'from-violet-600 to-purple-500' },
+  { name: 'Wrench', emoji: '🔧', coins: 10, color: 'from-primary-600 to-primary-500' },
   { name: 'Hammer', emoji: '🔨', coins: 25, color: 'from-amber-500 to-orange-600' },
   { name: 'Screwdriver', emoji: '🪛', coins: 40, color: 'from-sky-500 to-blue-600' },
   { name: 'Power Saw', emoji: '🪚', coins: 75, color: 'from-rose-500 to-red-600' },
@@ -297,7 +297,7 @@ export default function LiveStreamPage() {
               <img
                 src={
                   activeStream.host_avatar ||
-                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeStream.host_name || 'Host')}&backgroundColor=6D28D9`
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeStream.host_name || 'Host')}&backgroundColor=1580D8`
                 }
                 alt={activeStream.host_name}
                 className="w-28 h-28 rounded-full object-cover border-4 border-red-500 shadow-2xl mb-4 animate-pulse"
@@ -318,7 +318,7 @@ export default function LiveStreamPage() {
               <img
                 src={
                   activeStream.host_avatar ||
-                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeStream.host_name || 'Host')}&backgroundColor=6D28D9`
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(activeStream.host_name || 'Host')}&backgroundColor=1580D8`
                 }
                 alt=""
                 className="w-8 h-8 rounded-full object-cover border border-red-400 flex-shrink-0"
@@ -659,7 +659,7 @@ export default function LiveStreamPage() {
                   <img
                     src={
                       s.host_avatar ||
-                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(s.host_name || 'Host')}&backgroundColor=6D28D9`
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(s.host_name || 'Host')}&backgroundColor=1580D8`
                     }
                     alt={s.host_name}
                     className="w-16 h-16 rounded-full object-cover border-2 border-red-500 mb-2 group-hover:scale-105 transition-transform"

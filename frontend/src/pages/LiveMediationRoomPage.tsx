@@ -288,7 +288,7 @@ export default function LiveMediationRoomPage() {
             <div>
               <div className="font-bold text-white flex items-center gap-1.5">
                 Amina Bello
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-500/30 text-purple-200 font-bold">
+                <span className="text-[9px] px-1.5 py-0.2 rounded bg-primary-500/30 text-primary-200 font-bold">
                   Referee
                 </span>
               </div>
@@ -331,7 +331,7 @@ export default function LiveMediationRoomPage() {
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded font-bold uppercase ${
                               msg.role === 'referee'
-                                ? 'bg-purple-500/30 text-purple-200'
+                                ? 'bg-primary-500/30 text-primary-200'
                                 : 'bg-primary-700/40 text-primary-300'
                             }`}
                           >

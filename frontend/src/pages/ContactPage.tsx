@@ -238,11 +238,11 @@ export default function ContactPage() {
           {/* Card 3: 24/7 Phone Lines */}
           <ScrollRevealItem>
           <div className="h-full p-6 rounded-3xl glass-panel border border-white/10 space-y-3 hover:-translate-y-1 transition-all">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center">
-              <Clock className="w-6 h-6 text-purple-400" />
+            <div className="w-12 h-12 rounded-2xl bg-primary-500/20 text-primary-300 flex items-center justify-center">
+              <Clock className="w-6 h-6 text-primary-400" />
             </div>
             <div>
-              <div className="text-xs font-bold text-purple-300 uppercase tracking-wider">Voice Calls</div>
+              <div className="text-xs font-bold text-primary-300 uppercase tracking-wider">Voice Calls</div>
               <h3 className="text-base font-bold text-white mt-0.5">Telephone Dispatch</h3>
               <p className="text-xs text-gray-400 mt-1">
                 Lagos: <a href="tel:+23418885622" className="text-white hover:underline">+234 1 888 5622</a><br />

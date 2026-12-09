@@ -24,7 +24,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           position="top-right"
           toastOptions={{
             style: {
-              background: 'rgba(26,19,48, 0.95)',
+              background: 'rgba(27, 33, 46, 0.95)',
               color: '#e2e0ff',
               border: '1px solid rgba(56, 189, 248,0.2)',
               backdropFilter: 'blur(16px)',

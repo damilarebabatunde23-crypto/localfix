@@ -171,7 +171,7 @@ export function getInitials(name: string): string {
 
 export function randomAvatar(seed: string): string {
   // Use DiceBear avatars as placeholder
-  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}&backgroundColor=6D28D9`
+  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}&backgroundColor=1580D8`
 }
 
 export function randomWorkerPhoto(seed: number): string {
@@ -198,7 +198,7 @@ export const SERVICE_CATEGORIES = [
   { id: '6', name: 'Painter & POP', slug: 'painter', icon: '🎨', color: '#EC4899', workerCount: 25, description: 'Painting, stucco, decoration' },
   { id: '7', name: 'Welder', slug: 'welder', icon: '🔩', color: '#EF4444', workerCount: 18, description: 'Welding, fabrication, gates' },
   { id: '8', name: 'Fumigation & Clean', slug: 'cleaning', icon: '🧹', color: '#10B981', workerCount: 22, description: 'Pest control, deep cleaning' },
-  { id: '9', name: 'Appliances', slug: 'appliances', icon: '🖥️', color: '#8B5CF6', workerCount: 31, description: 'Washing machine, oven repair' },
+  { id: '9', name: 'Appliances', slug: 'appliances', icon: '🖥️', color: '#2196F3', workerCount: 31, description: 'Washing machine, oven repair' },
   { id: '10', name: 'Phone / PC Tech', slug: 'tech-repair', icon: '📱', color: '#0EA5E9', workerCount: 44, description: 'Screen repair, data recovery' },
 ]
 
@@ -293,7 +293,7 @@ export function normalizeWorker(w: any): any {
       w.avatar ||
       w.user?.resolved_avatar ||
       w.user?.avatar ||
-      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(resolvedName)}&backgroundColor=6D28D9`,
+      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(resolvedName)}&backgroundColor=1580D8`,
     profession: w.profession || w.category_name || 'Specialist Technician',
     phone: resolvedPhone,
     whatsapp: w.whatsapp_number || w.whatsapp || resolvedPhone,

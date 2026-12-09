@@ -190,7 +190,7 @@ export default function AIAssistantPage() {
       {/* Top Header Bar */}
       <div
         className="px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10"
-        style={{ background: 'rgba(14,10,26,0.85)', backdropFilter: 'blur(16px)' }}
+        style={{ background: 'rgba(18, 22, 31,0.85)', backdropFilter: 'blur(16px)' }}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
@@ -425,7 +425,7 @@ export default function AIAssistantPage() {
       {/* Input & Photo Attachment Dock */}
       <div
         className="px-4 py-4 max-w-3xl mx-auto w-full border-t border-white/10"
-        style={{ background: 'rgba(14,10,26,0.95)' }}
+        style={{ background: 'rgba(18, 22, 31,0.95)' }}
       >
         {/* Photo preview pill if attached */}
         {photoPreview && (

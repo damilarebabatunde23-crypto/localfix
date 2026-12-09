@@ -74,7 +74,7 @@ export default function Footer() {
       className="mt-20 border-t transition-colors duration-300 pb-24 md:pb-12"
       style={{
         background: isDark
-          ? 'rgba(14,10,26,0.95)'
+          ? 'rgba(18, 22, 31,0.95)'
           : '#F8F7FF',
         borderColor: isDark ? 'rgba(56, 189, 248,0.18)' : 'rgba(21, 128, 216,0.15)',
         boxShadow: isDark
@@ -87,7 +87,7 @@ export default function Footer() {
         className="border-b px-4 py-4"
         style={{
           borderColor: isDark ? 'rgba(56, 189, 248,0.12)' : 'rgba(21, 128, 216,0.12)',
-          background: isDark ? 'rgba(26,19,48,0.4)' : 'rgba(255,255,255,0.6)',
+          background: isDark ? 'rgba(27, 33, 46,0.4)' : 'rgba(255,255,255,0.6)',
         }}
       >
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 text-xs">
@@ -102,7 +102,7 @@ export default function Footer() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+              <div className="w-6 h-6 rounded-lg bg-primary-500/20 text-primary-400 flex items-center justify-center border border-primary-500/30">
                 <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
               </div>
               <span className={isDark ? 'text-gray-200 font-semibold' : 'text-gray-800 font-bold'}>
@@ -128,7 +128,7 @@ export default function Footer() {
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                 isDark
                   ? 'bg-black/40 border-white/15 text-gray-200 hover:text-white hover:border-primary-400'
-                  : 'bg-white border-purple-200 text-gray-700 hover:text-primary-700 shadow-sm'
+                  : 'bg-white border-primary-200 text-gray-700 hover:text-primary-700 shadow-sm'
               }`}
               title="Click to re-acquire device GPS fix"
             >
@@ -145,7 +145,7 @@ export default function Footer() {
               className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus:outline-none ${
                 isDark
                   ? 'bg-black/40 border-white/15 text-white'
-                  : 'bg-white border-purple-200 text-gray-800 shadow-sm'
+                  : 'bg-white border-primary-200 text-gray-800 shadow-sm'
               }`}
             >
               {['USD', 'EUR', 'GBP', 'NGN', 'CAD', 'AUD', 'KES'].map((c) => (
@@ -271,7 +271,7 @@ export default function Footer() {
                   className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                     isDark
                       ? 'bg-black/40 border-white/10 text-gray-300'
-                      : 'bg-white border-purple-100 text-gray-700 shadow-xs'
+                      : 'bg-white border-primary-100 text-gray-700 shadow-xs'
                   }`}
                 >
                   {hub.name}
@@ -291,11 +291,11 @@ export default function Footer() {
           className="pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-center sm:text-left"
           style={{ borderColor: isDark ? 'rgba(56, 189, 248,0.08)' : 'rgba(21, 128, 216,0.08)' }}
         >
-          <p style={{ color: isDark ? '#A99BD0' : '#4A4160' }}>
+          <p style={{ color: isDark ? '#64748B' : '#64748B' }}>
             © 2026 LocalFix Platform Technologies Inc. All rights reserved. Worldwide Multi-Currency &amp; P2P Trade Network.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5" style={{ color: isDark ? '#A99BD0' : '#4A4160' }}>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5" style={{ color: isDark ? '#64748B' : '#64748B' }}>
             <Link to="/contact" className="hover:underline transition-colors">
               Privacy Policy
             </Link>
