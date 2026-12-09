@@ -724,7 +724,7 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
                 final likes = (p['likes'] as num?)?.toInt() ?? 0;
 
                 return GestureDetector(
-                  onTap: () => _openPostViewer(context, txt, img, vid, isVid, isDark),
+                  onTap: () => _openPostViewer(context, p, isDark),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
@@ -821,53 +821,424 @@ class _UserProfileSheetBodyState extends State<_UserProfileSheetBody> {
     );
   }
 
-  void _openPostViewer(BuildContext context, String txt, String img, String vid, bool isVid, bool isDark) {
-    showDialog(
+  void _openPostViewer(BuildContext context, Map<String, dynamic> post, bool isDark) {
+    final postId = (post['id'] as num?)?.toInt() ?? 0;
+    final txt = (post['text'] ?? '').toString();
+    final img = (post['image_url'] ?? '').toString();
+    final vid = (post['video_url'] ?? '').toString();
+    final isVid = vid.startsWith('http');
+    final settings = AppSettings();
+
+    bool likedByMe = post['liked_by_me'] == true;
+    int likesCount = (post['likes'] as num?)?.toInt() ?? 0;
+    int activeTab = 0; // 0 = Comments, 1 = People Who Liked
+    bool loadingMeta = true;
+    List<Map<String, dynamic>> comments = [];
+    List<Map<String, dynamic>> likers = [];
+    final commentCtrl = TextEditingController();
+    bool sendingComment = false;
+    bool initialized = false;
+
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.cardBg(isDark),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        insetPadding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _name,
-                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 14),
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          if (!initialized) {
+            initialized = true;
+            if (postId > 0) {
+              Future.wait([
+                MobileApiService().fetchPostComments(postId),
+                MobileApiService().fetchPostLikes(postId),
+              ]).then((results) {
+                if (!ctx.mounted) return;
+                setModalState(() {
+                  comments = results[0];
+                  likers = results[1];
+                  if (likers.length > likesCount) likesCount = likers.length;
+                  loadingMeta = false;
+                });
+              });
+            } else {
+              loadingMeta = false;
+            }
+          }
+
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.88,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+                child: Column(
+                  children: [
+                    // Drag handle + Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: AppColors.primary,
+                            backgroundImage: _avatar.startsWith('http') ? appImageProvider(_avatar) : null,
+                            child: !_avatar.startsWith('http')
+                                ? Text(_name.isNotEmpty ? _name[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 14),
+                                ),
+                                Text(
+                                  isVid ? 'Past Repair Video' : 'Repair Post',
+                                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark)),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark)),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
+                    const Divider(height: 1),
+
+                    // Scrollable Media + Likes & Comments Tabs
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(14),
+                        children: [
+                          if (isVid)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: AppVideoPlayer(videoUrl: vid, height: 280, autoPlay: true),
+                            )
+                          else if (img.startsWith('http'))
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: appImage(img, width: double.infinity, height: 240, fit: BoxFit.cover),
+                            ),
+                          if (txt.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              txt,
+                              style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, height: 1.4),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+
+                          // Facebook-style Action Bar: Like + View Likers + View Comments
+                          Row(
+                            children: [
+                              GestureDetector(
+                                onTap: () async {
+                                  if (postId <= 0 || settings.userEmail.isEmpty) return;
+                                  setModalState(() {
+                                    likedByMe = !likedByMe;
+                                    likesCount = (likesCount + (likedByMe ? 1 : -1)).clamp(0, 999999);
+                                  });
+                                  final res = await MobileApiService().togglePostLike(
+                                    postId: postId,
+                                    email: settings.userEmail,
+                                  );
+                                  final freshLikers = await MobileApiService().fetchPostLikes(postId);
+                                  if (!ctx.mounted) return;
+                                  setModalState(() {
+                                    if (res['likes'] is num) likesCount = (res['likes'] as num).toInt();
+                                    likers = freshLikers;
+                                    post['likes'] = likesCount;
+                                    post['liked_by_me'] = likedByMe;
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: likedByMe ? AppColors.fbLoveRed.withValues(alpha: 0.16) : AppColors.inputBg(isDark),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        likedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                        color: likedByMe ? AppColors.fbLoveRed : AppColors.textSecondaryCol(isDark),
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        likedByMe ? 'Liked' : 'Like',
+                                        style: TextStyle(
+                                          color: likedByMe ? AppColors.fbLoveRed : AppColors.textPrimaryCol(isDark),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setModalState(() => activeTab = 0),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: activeTab == 0 ? AppColors.primary : AppColors.inputBg(isDark),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '💬 Comments (${comments.length})',
+                                      style: TextStyle(
+                                        color: activeTab == 0 ? Colors.white : AppColors.textPrimaryCol(isDark),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setModalState(() => activeTab = 1),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: activeTab == 1 ? AppColors.fbLoveRed : AppColors.inputBg(isDark),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '❤️ Likes ($likesCount)',
+                                      style: TextStyle(
+                                        color: activeTab == 1 ? Colors.white : AppColors.textPrimaryCol(isDark),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          if (loadingMeta)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: Center(child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2)),
+                            )
+                          else if (activeTab == 1) ...[
+                            // Exact list of people who liked this past video / post!
+                            if (likers.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                child: Center(
+                                  child: Text(
+                                    'No likes yet. Be the first to like this!',
+                                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
+                                  ),
+                                ),
+                              )
+                            else
+                              ...likers.map((lk) {
+                                final lName = (lk['name'] ?? 'LocalFix User').toString();
+                                final lEmail = (lk['email'] ?? '').toString();
+                                final lAvatar = (lk['avatar'] ?? '').toString();
+                                final lRole = (lk['role'] ?? 'Customer').toString();
+                                final lTrade = (lk['trade'] ?? '').toString();
+                                final lCity = (lk['city'] ?? '').toString();
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: AppColors.primary,
+                                    backgroundImage: lAvatar.startsWith('http') ? appImageProvider(lAvatar) : null,
+                                    child: !lAvatar.startsWith('http')
+                                        ? Text(lName.isNotEmpty ? lName[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))
+                                        : null,
+                                  ),
+                                  title: Text(lName, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800, fontSize: 13)),
+                                  subtitle: Text(
+                                    lTrade.isNotEmpty ? '$lTrade · $lCity' : (lCity.isNotEmpty ? lCity : lRole),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
+                                  ),
+                                  trailing: const Icon(Icons.favorite_rounded, color: AppColors.fbLoveRed, size: 16),
+                                  onTap: lEmail.isEmpty
+                                      ? null
+                                      : () {
+                                          Navigator.pop(ctx);
+                                          UserProfileSheet.show(
+                                            context,
+                                            name: lName,
+                                            email: lEmail,
+                                            avatar: lAvatar,
+                                            role: lRole,
+                                            trade: lTrade,
+                                            city: lCity,
+                                            onMessageUser: widget.onMessageUser,
+                                          );
+                                        },
+                                );
+                              }),
+                          ] else ...[
+                            // Exact list of people who commented on this past video / post!
+                            if (comments.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                child: Center(
+                                  child: Text(
+                                    'No comments yet. Write the first comment below!',
+                                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
+                                  ),
+                                ),
+                              )
+                            else
+                              ...comments.map((cm) {
+                                final cName = (cm['author_name'] ?? 'Member').toString();
+                                final cEmail = (cm['author_email'] ?? '').toString();
+                                final cAvatar = (cm['author_avatar'] ?? '').toString();
+                                final cText = (cm['text'] ?? '').toString();
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      GestureDetector(
+                                        onTap: cEmail.isEmpty
+                                            ? null
+                                            : () {
+                                                Navigator.pop(ctx);
+                                                UserProfileSheet.show(
+                                                  context,
+                                                  name: cName,
+                                                  email: cEmail,
+                                                  avatar: cAvatar,
+                                                  onMessageUser: widget.onMessageUser,
+                                                );
+                                              },
+                                        child: CircleAvatar(
+                                          radius: 16,
+                                          backgroundColor: AppColors.primary,
+                                          backgroundImage: cAvatar.startsWith('http') ? appImageProvider(cAvatar) : null,
+                                          child: !cAvatar.startsWith('http')
+                                              ? Text(cName.isNotEmpty ? cName[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))
+                                              : null,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.inputBg(isDark),
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                cName,
+                                                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800, fontSize: 12),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                cText,
+                                                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12.5, height: 1.35),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    // Add Comment Input Bar (right inside the Profile Video/Post Viewer!)
+                    if (postId > 0)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBg(isDark),
+                          border: Border(top: BorderSide(color: AppColors.dividerCol(isDark))),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: commentCtrl,
+                                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                                decoration: InputDecoration(
+                                  hintText: 'Write a comment...',
+                                  hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
+                                  filled: true,
+                                  fillColor: AppColors.inputBg(isDark),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              onPressed: sendingComment
+                                  ? null
+                                  : () async {
+                                      final text = commentCtrl.text.trim();
+                                      if (text.isEmpty || settings.userEmail.isEmpty) return;
+                                      setModalState(() => sendingComment = true);
+                                      final res = await MobileApiService().addPostComment(
+                                        postId: postId,
+                                        authorName: settings.userName,
+                                        authorEmail: settings.userEmail,
+                                        authorAvatar: settings.userAvatarUrl,
+                                        text: text,
+                                      );
+                                      if (!ctx.mounted) return;
+                                      commentCtrl.clear();
+                                      final fresh = await MobileApiService().fetchPostComments(postId);
+                                      if (!ctx.mounted) return;
+                                      setModalState(() {
+                                        sendingComment = false;
+                                        comments = fresh;
+                                        activeTab = 0;
+                                        if (res['success'] == true) {
+                                          post['comments_count'] = fresh.length;
+                                        }
+                                      });
+                                    },
+                              icon: sendingComment
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+                                  : const Icon(Icons.send_rounded, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              if (isVid)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: AppVideoPlayer(videoUrl: vid, height: 320, autoPlay: true),
-                )
-              else if (img.startsWith('http'))
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: appImage(img, width: double.infinity, height: 260, fit: BoxFit.cover),
-                ),
-              if (txt.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  txt,
-                  style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, height: 1.4),
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

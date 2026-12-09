@@ -267,6 +267,22 @@ class MobileApiService {
   Future<Map<String, dynamic>> togglePostLike({required int postId, required String email}) =>
       _request('POST', '/feed/$postId/like/', body: {'email': email});
 
+  Future<List<Map<String, dynamic>>> fetchPostLikes(int postId) async {
+    final res = await _request('GET', '/feed/$postId/likes/');
+    if (res['success'] == true && res['likers'] is List) {
+      return (res['likers'] as List).whereType<Map<String, dynamic>>().toList();
+    }
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> fetchReelLikes(int reelId) async {
+    final res = await _request('GET', '/reels/$reelId/likes/');
+    if (res['success'] == true && res['likers'] is List) {
+      return (res['likers'] as List).whereType<Map<String, dynamic>>().toList();
+    }
+    return [];
+  }
+
   Future<List<Map<String, dynamic>>> fetchPostComments(int postId) async {
     final res = await _request('GET', '/feed/$postId/comments/');
     if (res['success'] == true && res['comments'] is List) {

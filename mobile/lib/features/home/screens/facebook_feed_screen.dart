@@ -317,6 +317,110 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
     );
   }
 
+  void _showRealLikesSheet(BuildContext context, _LiveFeedPost post) {
+    final isDark = _settings.isDarkMode;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => FutureBuilder<List<Map<String, dynamic>>>(
+        future: MobileApiService().fetchPostLikes(post.id),
+        builder: (ctx, snap) {
+          final likers = snap.data ?? const [];
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.55,
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: AppColors.dividerCol(isDark), borderRadius: BorderRadius.circular(4)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.thumb_up_rounded, color: AppColors.primary, size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          'People who liked this (${snap.hasData ? likers.length : post.likes})',
+                          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 15, fontWeight: FontWeight.w900),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: snap.connectionState == ConnectionState.waiting
+                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2))
+                        : likers.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No likes yet. Tap Like to be the first!',
+                                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
+                                ),
+                              )
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                itemCount: likers.length,
+                                itemBuilder: (_, idx) {
+                                  final lk = likers[idx];
+                                  final lName = (lk['name'] ?? 'LocalFix User').toString();
+                                  final lEmail = (lk['email'] ?? '').toString();
+                                  final lAvatar = (lk['avatar'] ?? '').toString();
+                                  final lRole = (lk['role'] ?? 'Customer').toString();
+                                  final lTrade = (lk['trade'] ?? '').toString();
+                                  final lCity = (lk['city'] ?? '').toString();
+                                  return ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: CircleAvatar(
+                                      radius: 19,
+                                      backgroundColor: AppColors.primary,
+                                      backgroundImage: lAvatar.startsWith('http') ? appImageProvider(lAvatar) : null,
+                                      child: !lAvatar.startsWith('http')
+                                          ? Text(lName.isNotEmpty ? lName[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))
+                                          : null,
+                                    ),
+                                    title: Text(lName, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800, fontSize: 13.5)),
+                                    subtitle: Text(
+                                      lTrade.isNotEmpty ? '$lTrade · $lCity' : (lCity.isNotEmpty ? lCity : lRole),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                                    ),
+                                    trailing: const Icon(Icons.favorite_rounded, color: AppColors.fbLoveRed, size: 17),
+                                    onTap: lEmail.isEmpty
+                                        ? null
+                                        : () {
+                                            Navigator.pop(ctx);
+                                            UserProfileSheet.show(
+                                              context,
+                                              name: lName,
+                                              email: lEmail,
+                                              avatar: lAvatar,
+                                              role: lRole,
+                                              trade: lTrade,
+                                              city: lCity,
+                                              onMessageUser: widget.onChatWithArtisan,
+                                            );
+                                          },
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = _settings.isDarkMode;
@@ -1273,20 +1377,23 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: const Icon(Icons.thumb_up_rounded, color: Colors.white, size: 10),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${post.likes}',
-                      style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
-                    ),
-                  ],
+                GestureDetector(
+                  onTap: () => _showRealLikesSheet(context, post),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                        child: const Icon(Icons.thumb_up_rounded, color: Colors.white, size: 10),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        post.likes == 1 ? '1 like' : '${post.likes} likes',
+                        style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
                 ),
                 Flexible(
                   child: GestureDetector(

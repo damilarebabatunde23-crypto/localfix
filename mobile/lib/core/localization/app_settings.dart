@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -484,6 +485,7 @@ class AppSettings extends ChangeNotifier {
       isDetectingLocation = false;
       notifyListeners();
       _persistSession();
+      startLiveLocationTracking();
       return true;
     } catch (_) {
       // Headless widget tests or GPS timeout fallback -> use IP location without crashing
@@ -491,6 +493,75 @@ class AppSettings extends ChangeNotifier {
       notifyListeners();
       return detectLocationFromIp();
     }
+  }
+
+  StreamSubscription<Position>? _gpsPositionSub;
+  DateTime? _lastMovedSyncAt;
+
+  /// Continuously tracks device movement and automatically updates city, country/currency,
+  /// and backend GPS coordinates whenever the user moves 80+ meters!
+  void startLiveLocationTracking() {
+    if (_gpsPositionSub != null) return;
+    try {
+      const settings = LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 80, // Auto-fires whenever user moves 80+ meters
+      );
+      _gpsPositionSub = Geolocator.getPositionStream(locationSettings: settings).listen(
+        (Position pos) async {
+          final now = DateTime.now();
+          if (_lastMovedSyncAt != null && now.difference(_lastMovedSyncAt!).inSeconds < 15) {
+            return;
+          }
+          _lastMovedSyncAt = now;
+
+          userLatitude = pos.latitude;
+          userLongitude = pos.longitude;
+          userGpsAccuracy = pos.accuracy;
+          locationStatusMessage = 'Live GPS Moving (±${pos.accuracy.toStringAsFixed(0)}m)';
+
+          String isoCode = '';
+          try {
+            final geo = await MobileApiService().reverseGeocodeCoordinates(pos.latitude, pos.longitude);
+            if (geo != null) {
+              if ((geo['exact_address'] ?? '').isNotEmpty) {
+                userExactAddress = geo['exact_address']!;
+              }
+              if ((geo['city'] ?? '').isNotEmpty) {
+                userCity = geo['city']!;
+              }
+              isoCode = (geo['country_code'] ?? '').toUpperCase();
+            }
+          } catch (_) {}
+
+          if (isoCode.isNotEmpty) {
+            final idx = supportedCountries.indexWhere((c) => c.code == isoCode);
+            if (idx != -1) {
+              _selectedCountryIndex = idx;
+            } else if (const {'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'PT', 'IE', 'AT', 'FI'}.contains(isoCode)) {
+              final euIdx = supportedCountries.indexWhere((c) => c.code == 'EU');
+              if (euIdx != -1) _selectedCountryIndex = euIdx;
+            }
+          }
+
+          notifyListeners();
+          _persistSession();
+
+          if (userEmail.isNotEmpty) {
+            MobileApiService().updateLiveGpsLocation(
+              email: userEmail,
+              latitude: pos.latitude,
+              longitude: pos.longitude,
+              exactAddress: userExactAddress,
+              city: userCity,
+              countryCode: isoCode,
+              accuracy: pos.accuracy,
+            );
+          }
+        },
+        onError: (_) {},
+      );
+    } catch (_) {}
   }
 
   /// Uploads a real profile photo from phone Camera/Gallery to Render Django DB storage
