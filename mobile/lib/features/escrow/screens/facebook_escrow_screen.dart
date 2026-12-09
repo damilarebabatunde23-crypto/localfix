@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
@@ -978,6 +979,23 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                               role: trade,
                             )),
                             label: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (bookingId > 0)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.receipt_long_rounded, size: 14),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.fbOrange,
+                              side: const BorderSide(color: AppColors.fbOrange),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: () async {
+                              final url = MobileApiService().bookingReceiptUrl(bookingId);
+                              final uri = Uri.tryParse(url);
+                              if (uri != null) {
+                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                              }
+                            },
+                            label: const Text('Receipt / PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
                       ],
                     ),

@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/legal_policies_sheet.dart';
+import '../../../core/widgets/referral_and_kyc_sheets.dart';
 
 class FacebookMenuScreen extends StatelessWidget {
   final VoidCallback onOpenProfile;
@@ -249,6 +250,18 @@ class FacebookMenuScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Help & Settings Section
+            _buildSettingsTile(
+              Icons.card_giftcard_rounded,
+              'Invite Friends & Earn +200 Coins',
+              isDark,
+              () => ReferralCoinsSheet.show(context),
+            ),
+            _buildSettingsTile(
+              Icons.verified_user_rounded,
+              'Verify ID (KYC Trust Badge)',
+              isDark,
+              () => KycVerificationSheet.show(context),
+            ),
             _buildSettingsTile(
               Icons.language_rounded,
               'Edit Profile, Currency & Language',

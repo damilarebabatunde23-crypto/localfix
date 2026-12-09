@@ -938,6 +938,29 @@ class MobileApiService {
         if (reviewText.isNotEmpty) 'review_text': reviewText,
       });
 
+  String bookingReceiptUrl(int bookingId) => '$baseUrl/bookings/$bookingId/receipt/';
+
+  Future<Map<String, dynamic>> fetchReferralInfo({required String email}) =>
+      _request('GET', '/referrals/?email=${Uri.encodeComponent(email)}');
+
+  Future<Map<String, dynamic>> applyReferralCode({required String email, required String code}) =>
+      _request('POST', '/referrals/', body: {'email': email, 'code': code});
+
+  Future<Map<String, dynamic>> submitKycVerification({
+    required String email,
+    required String idType,
+    required String idNumber,
+    String documentUrl = '',
+    String selfieUrl = '',
+  }) =>
+      _request('POST', '/kyc/submit/', body: {
+        'email': email,
+        'id_type': idType,
+        'id_number': idNumber,
+        'document_url': documentUrl,
+        'selfie_url': selfieUrl,
+      });
+
   Future<void> endLiveStream(int streamId) async {
     try {
       await _request('POST', '/live/$streamId/end/');

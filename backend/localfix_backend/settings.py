@@ -14,6 +14,11 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-localfix-hyperlocal-escrow
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 
 ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
+    'https://*.azurewebsites.net',
+    'https://*.azurestaticapps.net',
+]
 
 # Application definition
 INSTALLED_APPS = [
