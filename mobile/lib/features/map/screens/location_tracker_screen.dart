@@ -43,6 +43,8 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
   int _filterMode = 0; // 0: All, 1: My Team, 2: Following
   bool _isWorldwideMap = false; // false = 📍 Nearby, true = 🌍 Worldwide
   String _transportMode = 'car'; // 'car' | 'bike' | 'leg'
+  bool _isMapExpanded = false; // true = hides top search/filters for maximum wide map
+  bool _showBottomDetails = false; // false = compact 1-line bar so map with Car/Bike/Leg is HUGE!
   bool _isLoading = true;
 
   String _formatEtaForSelected() {
@@ -327,113 +329,115 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                     ],
                   ),
 
-                  // Search any employee worldwide by name, trade, city or street
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 4, 2),
-                    child: Container(
-                      height: 38,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: AppColors.inputBg(isDark),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.borderCol(isDark)),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: (_) => setState(() {}),
-                        style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
-                        decoration: InputDecoration(
-                          icon: const Icon(Icons.search_rounded, color: AppColors.primaryAccent, size: 18),
-                          hintText: 'Find employee by name, city, or country...',
-                          hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
-                          border: InputBorder.none,
-                          isDense: true,
+                  if (!_isMapExpanded) ...[
+                    // Search any employee worldwide by name, trade, city or street
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 2, 4, 2),
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.inputBg(isDark),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.borderCol(isDark)),
+                        ),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (_) => setState(() {}),
+                          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12.5),
+                          decoration: InputDecoration(
+                            icon: const Icon(Icons.search_rounded, color: AppColors.primaryAccent, size: 17),
+                            hintText: 'Find fixer by name, city, or country...',
+                            hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
+                            border: InputBorder.none,
+                            isDense: true,
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
-                  // Map Scope Toggle: 📍 Nearby vs 🌍 Worldwide
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 4, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() => _isWorldwideMap = false);
-                              if (_settings.userLatitude != null && _settings.userLongitude != null) {
-                                _moveMapTo(_settings.userLatitude!, _settings.userLongitude!, zoom: 13.5);
-                              } else if (_selectedUser != null && _selectedUser!.hasExactGps) {
-                                _moveMapTo(_selectedUser!.latitude!, _selectedUser!.longitude!, zoom: 13.5);
-                              }
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: !_isWorldwideMap ? AppColors.primary : AppColors.inputBg(isDark),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: !_isWorldwideMap ? AppColors.primary : AppColors.borderCol(isDark),
+                    // Map Scope Toggle: 📍 Nearby vs 🌍 Worldwide
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 5, 4, 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() => _isWorldwideMap = false);
+                                if (_settings.userLatitude != null && _settings.userLongitude != null) {
+                                  _moveMapTo(_settings.userLatitude!, _settings.userLongitude!, zoom: 13.5);
+                                } else if (_selectedUser != null && _selectedUser!.hasExactGps) {
+                                  _moveMapTo(_selectedUser!.latitude!, _selectedUser!.longitude!, zoom: 13.5);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: !_isWorldwideMap ? AppColors.primary : AppColors.inputBg(isDark),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: !_isWorldwideMap ? AppColors.primary : AppColors.borderCol(isDark),
+                                  ),
                                 ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '📍 Nearby Map',
-                                style: TextStyle(
-                                  color: !_isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '📍 Nearby Map',
+                                  style: TextStyle(
+                                    color: !_isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() => _isWorldwideMap = true);
-                              _moveMapTo(15.0, 12.0, zoom: 2.2);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: _isWorldwideMap ? AppColors.brandOrange : AppColors.inputBg(isDark),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: _isWorldwideMap ? AppColors.brandOrange : AppColors.borderCol(isDark),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() => _isWorldwideMap = true);
+                                _moveMapTo(15.0, 12.0, zoom: 2.2);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: _isWorldwideMap ? AppColors.brandOrange : AppColors.inputBg(isDark),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _isWorldwideMap ? AppColors.brandOrange : AppColors.borderCol(isDark),
+                                  ),
                                 ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '🌍 Worldwide (${_allUsers.length})',
-                                style: TextStyle(
-                                  color: _isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '🌍 Worldwide (${_allUsers.length})',
+                                  style: TextStyle(
+                                    color: _isWorldwideMap ? Colors.white : AppColors.textSecondaryCol(isDark),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
 
-                  // Employer Filter Tabs: All | My Team | Following
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 4, 2),
-                    child: Row(
-                      children: [
-                        _buildFilterChip('All (${_allUsers.length})', 0, isDark),
-                        const SizedBox(width: 6),
-                        _buildFilterChip('My Team ($teamCount)', 1, isDark, highlightGreen: true),
-                        const SizedBox(width: 6),
-                        _buildFilterChip('Following ($followingCount)', 2, isDark),
-                      ],
+                    // Employer Filter Tabs: All | My Team | Following
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 4, 2),
+                      child: Row(
+                        children: [
+                          _buildFilterChip('All (${_allUsers.length})', 0, isDark),
+                          const SizedBox(width: 6),
+                          _buildFilterChip('My Team ($teamCount)', 1, isDark, highlightGreen: true),
+                          const SizedBox(width: 6),
+                          _buildFilterChip('Following ($followingCount)', 2, isDark),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
 
                   // Active Booking Arrival Banner (when user booked an artisan and is tracking them coming!)
                   if (widget.isTrackingBookedArtisan && activeSelected != null)
@@ -739,6 +743,45 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
                     ),
                   ),
 
+                  // Bottom-Right Wide Map Expand / Collapse Toggle (opposite Car / Bike / Leg)
+                  Positioned(
+                    bottom: 12,
+                    right: 12,
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _isMapExpanded = !_isMapExpanded;
+                        if (_isMapExpanded) _showBottomDetails = false;
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: _isMapExpanded ? AppColors.primary : AppColors.cardBg(isDark).withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isMapExpanded ? Icons.close_fullscreen_rounded : Icons.open_in_full_rounded,
+                              size: 14,
+                              color: _isMapExpanded ? Colors.white : AppColors.primaryAccent,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _isMapExpanded ? 'Show Bar' : 'Full Map',
+                              style: TextStyle(
+                                color: _isMapExpanded ? Colors.white : AppColors.textPrimaryCol(isDark),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
                   // Top-Right Center on My GPS Button
                   Positioned(
                     top: 10,
@@ -771,142 +814,266 @@ class _LocationTrackerScreenState extends State<LocationTrackerScreen> {
               ),
             ),
 
-            // 3. Bottom Employer Exact Location Panel + Employee Selector
-            Container(
-              color: AppColors.cardBg(isDark),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: filtered.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Column(
+            // 3. Compact / Collapsible Bottom Panel (keeps the Map with Car/Bike/Leg HUGE by default!)
+            if (!_isMapExpanded)
+              Container(
+                color: AppColors.cardBg(isDark),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: filtered.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(Icons.people_outline_rounded, color: AppColors.textSecondaryCol(isDark), size: 22),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'No other registered users found yet. Switch to Worldwide to see everyone.',
+                                style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.people_outline_rounded, color: AppColors.textSecondaryCol(isDark), size: 32),
-                          const SizedBox(height: 6),
-                          Text(
-                            'No other registered employees found yet',
-                            style: TextStyle(
-                              color: AppColors.textPrimaryCol(isDark),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'When employees sign up and turn on location, their exact GPS pin anywhere in the world appears here.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Selected Employee Exact Place Details Card
-                        if (activeSelected != null) _buildSelectedEmployeeCard(activeSelected, isDark),
-
-                        if (filtered.length > 1) ...[
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: 54,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: filtered.length,
-                              separatorBuilder: (_, __) => const SizedBox(width: 8),
-                              itemBuilder: (_, idx) {
-                                final u = filtered[idx];
-                                final active = _selectedUser?.email == u.email;
-                                return GestureDetector(
-                                  onTap: () => _selectEmployee(u),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: active
-                                          ? AppColors.primary.withValues(alpha: isDark ? 0.28 : 0.12)
-                                          : AppColors.inputBg(isDark),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: active ? AppColors.primary : AppColors.borderCol(isDark),
-                                        width: active ? 1.6 : 1,
+                          if (activeSelected != null && !_showBottomDetails)
+                            Row(
+                              children: [
+                                GestureDetector(
+                                  onTap: () => UserProfileSheet.show(
+                                    context,
+                                    name: activeSelected.name,
+                                    email: activeSelected.email,
+                                    avatar: activeSelected.avatar ?? '',
+                                    role: activeSelected.accountRole,
+                                    trade: activeSelected.role,
+                                    city: activeSelected.city,
+                                    isVerified: activeSelected.isVerified,
+                                    isCompanyVerified: activeSelected.isCompanyVerified,
+                                    followersCount: activeSelected.followersCount,
+                                    isFollowing: activeSelected.isFollowing,
+                                    isOnline: activeSelected.isTrulyOnline,
+                                    statusLabel: activeSelected.presenceLabel,
+                                    onMessageUser: widget.onChatWithArtisan,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: AppColors.primary,
+                                        backgroundImage: (activeSelected.avatar != null && activeSelected.avatar!.startsWith('http'))
+                                            ? appImageProvider(activeSelected.avatar!)
+                                            : null,
+                                        child: (activeSelected.avatar == null || !activeSelected.avatar!.startsWith('http'))
+                                            ? Text(
+                                                activeSelected.name.isNotEmpty ? activeSelected.name[0].toUpperCase() : 'U',
+                                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                                              )
+                                            : null,
                                       ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _showBottomDetails = true),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            CircleAvatar(
-                                              radius: 16,
-                                              backgroundColor: AppColors.primary,
-                                              backgroundImage: (u.avatar != null && u.avatar!.startsWith('http'))
-                                                  ? appImageProvider(u.avatar!)
-                                                  : null,
-                                              onBackgroundImageError:
-                                                  (u.avatar != null && u.avatar!.startsWith('http')) ? (_, __) {} : null,
-                                              child: (u.avatar == null || !u.avatar!.startsWith('http'))
-                                                  ? Text(
-                                                      u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 11,
-                                                        fontWeight: FontWeight.bold,
-                                                      ),
-                                                    )
-                                                  : null,
-                                            ),
-                                            Positioned(
-                                              right: -1,
-                                              bottom: -1,
-                                              child: Container(
-                                                width: 10,
-                                                height: 10,
-                                                decoration: BoxDecoration(
-                                                  color: u.isTrulyOnline ? AppColors.fbGreen : const Color(0xFF9CA3AF),
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                        Text(
+                                          activeSelected.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: AppColors.textPrimaryCol(isDark),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w900,
+                                          ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              u.name,
-                                              style: TextStyle(
-                                                color: AppColors.textPrimaryCol(isDark),
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            Text(
-                                              u.hasExactGps ? _formatDistanceFromMe(u) : 'Waiting for GPS',
-                                              style: TextStyle(
-                                                color: u.hasExactGps
-                                                    ? AppColors.fbGreen
-                                                    : AppColors.textSecondaryCol(isDark),
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ],
+                                        Text(
+                                          '${activeSelected.role} · ${_formatDistanceAndMinutes(activeSelected)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
                                         ),
                                       ],
                                     ),
                                   ),
-                                );
-                              },
+                                ),
+                                GestureDetector(
+                                  onTap: () => UserProfileSheet.showBookArtisanDialog(
+                                    context,
+                                    artisanName: activeSelected.name,
+                                    artisanEmail: activeSelected.email,
+                                    artisanTrade: activeSelected.role,
+                                    artisanCity: activeSelected.city,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.brandOrange,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'Book',
+                                      style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                GestureDetector(
+                                  onTap: () => setState(() => _showBottomDetails = true),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.inputBg(isDark),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'More',
+                                          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 11, fontWeight: FontWeight.w800),
+                                        ),
+                                        Icon(Icons.keyboard_arrow_up_rounded, size: 16, color: AppColors.textPrimaryCol(isDark)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
+
+                          if (activeSelected != null && _showBottomDetails) ...[
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => setState(() => _showBottomDetails = false),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Hide Details (Wider Map)',
+                                          style: TextStyle(color: AppColors.primaryAccent, fontSize: 11, fontWeight: FontWeight.w800),
+                                        ),
+                                        const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.primaryAccent),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            _buildSelectedEmployeeCard(activeSelected, isDark),
+                          ],
+
+                          if (filtered.length > 1 && _showBottomDetails) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 54,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                itemBuilder: (_, idx) {
+                                  final u = filtered[idx];
+                                  final active = _selectedUser?.email == u.email;
+                                  return GestureDetector(
+                                    onTap: () => _selectEmployee(u),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? AppColors.primary.withValues(alpha: isDark ? 0.28 : 0.12)
+                                            : AppColors.inputBg(isDark),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: active ? AppColors.primary : AppColors.borderCol(isDark),
+                                          width: active ? 1.6 : 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              CircleAvatar(
+                                                radius: 16,
+                                                backgroundColor: AppColors.primary,
+                                                backgroundImage: (u.avatar != null && u.avatar!.startsWith('http'))
+                                                    ? appImageProvider(u.avatar!)
+                                                    : null,
+                                                onBackgroundImageError:
+                                                    (u.avatar != null && u.avatar!.startsWith('http')) ? (_, __) {} : null,
+                                                child: (u.avatar == null || !u.avatar!.startsWith('http'))
+                                                    ? Text(
+                                                        u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.bold,
+                                                        ),
+                                                      )
+                                                    : null,
+                                              ),
+                                              Positioned(
+                                                right: -1,
+                                                bottom: -1,
+                                                child: Container(
+                                                  width: 10,
+                                                  height: 10,
+                                                  decoration: BoxDecoration(
+                                                    color: u.isTrulyOnline ? AppColors.fbGreen : const Color(0xFF9CA3AF),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(color: AppColors.cardBg(isDark), width: 1.5),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                u.name,
+                                                style: TextStyle(
+                                                  color: AppColors.textPrimaryCol(isDark),
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              Text(
+                                                u.hasExactGps ? _formatDistanceFromMe(u) : 'Waiting for GPS',
+                                                style: TextStyle(
+                                                  color: u.hasExactGps
+                                                      ? AppColors.fbGreen
+                                                      : AppColors.textSecondaryCol(isDark),
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-            ),
+                      ),
+              ),
           ],
         ),
       ),

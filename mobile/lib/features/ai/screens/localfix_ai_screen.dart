@@ -259,15 +259,129 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
     );
 
     if (!mounted) return;
-    final reply = (res['success'] == true && (res['answer'] ?? '').toString().trim().isNotEmpty)
-        ? res['answer'].toString().trim()
-        : 'I could not reach the LocalFix AI server right now. Please check your internet connection and tap send again!';
+    final serverAnswer = (res['success'] == true) ? (res['answer'] ?? '').toString().trim() : '';
+    final reply = serverAnswer.isNotEmpty
+        ? serverAnswer
+        : _answerFromBuiltInBrain(q, hasPhoto: imageToSend != null);
 
     setState(() {
       _messages.add(_AiMessage(text: reply, isUser: false, time: timeStr));
       _isThinking = false;
     });
     _scrollToBottom();
+  }
+
+  /// Complete built-in LocalFix Expert Knowledge Base so LocalFix AI ALWAYS answers
+  /// every question about the app, features, payments, bookings, live, map, and repairs
+  /// even if the cloud server is waking up or offline.
+  String _answerFromBuiltInBrain(String question, {bool hasPhoto = false}) {
+    final q = question.toLowerCase();
+    final country = _settings.currentCountry;
+    final city = _settings.userCity;
+
+    if (hasPhoto) {
+      return '📸 Photo Received!\n\n'
+          'To get the fastest diagnosis and local quote in $city (${country.currencyCode}):\n'
+          '• Describe the symptom (e.g., leaking, sparking, not cooling, making noise).\n'
+          '• Safety first: turn off power/water supply before touching damaged wiring or pipes.\n'
+          '• Tap the **Nearby Map** tab or **Search (🔍)** to find a verified fixer near you and tap **Book** with Escrow Protection!';
+    }
+    if (q.contains('coin') || q.contains('buy coin') || q.contains('topup') || q.contains('top up') || q.contains('paystack') || q.contains('currency')) {
+      return '🪙 **Buying LocalFix Coins & Multi-Currency Payments (${country.flag} ${country.currencyCode}):**\n'
+          '• Open **Live** (via `+` → **Go Live / Live Hub**) and tap the **Coins / Wallet** pill or the **Buy Coins** button inside the Gift sheet.\n'
+          '• Coin prices automatically match your current country currency (Nigeria ₦ NGN, UK £ GBP, Germany/EU € EUR, USA \$ USD, Ghana GH₵ GHS, Kenya KSh KES, South Africa R ZAR, etc.).\n'
+          '• Tap the **${country.flag} ${country.currencyCode} ▾** country pill at the top of Buy Coins anytime to switch countries or tap **Auto GPS**.\n'
+          '• Pay securely via Paystack checkout and tap **Verify Payment & Credit Coins** (or wait for automatic webhook credit).';
+    }
+    if (q.contains('withdraw') || q.contains('payout') || q.contains('pin') || q.contains('bank') || q.contains('wallet') || q.contains('earn') || q.contains('cash out')) {
+      return '💸 **Live Wallet, Earnings & Bank Withdrawals:**\n'
+          '• Every Fix Gift you receive on Live and every 4-player PK game win adds coins to your LocalFix Wallet (**100 coins = ${_settings.formatLocalAmount(1.0)}**).\n'
+          '• Tap the **Coins / Wallet** pill in Live to open **Live Wallet & Payouts**.\n'
+          '• Choose **Bank Transfer** (select your Paystack-verified bank & tap **Verify** to auto-fill your account name), **Mobile Money** (OPay/PalmPay/M-Pesa), or **PayPal**.\n'
+          '• Enter your **4-Digit Withdrawal Security PIN** (created on your first payout) and withdraw (**min 500 coins = ${_settings.formatLocalAmount(5.0)}**).';
+    }
+    if (q.contains('book') || q.contains('hire') || q.contains('artisan') || q.contains('fixer') || q.contains('rate') || q.contains('review') || q.contains('star')) {
+      return '📅 **How to Book an Artisan & Track Escrow Orders:**\n'
+          '• Tap the orange **Book** button anywhere you see an artisan — on **Home posts**, **Watch videos**, **Search results**, **Nearby/Worldwide Map**, **Chat header**, or inside **their Profile**.\n'
+          '• Enter what needs fixing, your address, preferred schedule, and budget — it creates a real tracked booking and sends a booking card in Messenger.\n'
+          '• Open the **Alerts / Escrow Vault** tab to track status (`Requested → Accepted → Escrow Funded → Completed`), release funds safely, and leave a **5-Star Rating & Review**!';
+    }
+    if (q.contains('escrow') || q.contains('refund') || q.contains('dispute') || q.contains('safe') || q.contains('scam') || q.contains('fee')) {
+      return '🔐 **LocalFix Escrow Protection & Refund Policy:**\n'
+          '• Client payments stay locked safely in Escrow custody until the job is inspected and completed.\n'
+          '• **1% platform fee** on completed release; **0% fee (100% refund)** on cancelled jobs.\n'
+          '• Track all active bookings & release controls in **Alerts → Escrow Vault**, or review the full **Terms, Privacy & Escrow Policy** in **☰ Menu**.';
+    }
+    if (q.contains('live') || q.contains('stream') || q.contains('battle') || q.contains('voice') || q.contains('gift') || q.contains('4 player') || q.contains('cohost')) {
+      return '🔴 **LocalFix LIVE, 4-Player Joint Video, Voice Rooms & Fix Gifts:**\n'
+          '• Tap **`+`** in the top bar → **Go Live / Live Hub**.\n'
+          '• Choose **Solo Live**, **Joint Video (up to 4 players + 4-way PK Battle)**, or **Voice Group Call** (audio stage where the host can invite, mute/unmute, or remove speakers).\n'
+          '• Pick a **Fixer Group** (Electrical & Solar, Plumbing, Auto, Carpentry, AC, Building, Tech) and tap **Share** to invite online users.\n'
+          '• Send **100% Fix-themed animated gifts** (Wrench, Hammer, Power Saw, Welding Torch, Solar Panel, Heavy Crane, Service Truck, Rescue Jet, etc.)!';
+    }
+    if (q.contains('map') || q.contains('nearby') || q.contains('worldwide') || q.contains('gps') || q.contains('location') || q.contains('car') || q.contains('bike') || q.contains('leg')) {
+      return '📍 **Nearby & Worldwide Live GPS Map:**\n'
+          '• Open the **Nearby** tab on the bottom bar.\n'
+          '• Toggle between **📍 Nearby Map** (around your live GPS) and **🌍 Worldwide** (all LocalFix members globally), and switch ETA modes (**Car / Bike / Leg**).\n'
+          '• Tap **⛶ Wide** on the map for an expanded full view, tap any user pin or pill to see their live online status & distance, view their full profile, or tap **Book**!';
+    }
+    if (q.contains('profile') || q.contains('grid') || q.contains('video') || q.contains('watch') || q.contains('delete') || q.contains('upload')) {
+      return '👤 **Profiles, 4-Column Video Grid & Watch Reels:**\n'
+          '• Tap **any user\'s photo or name anywhere in the app** to view their full Facebook-style profile (online status, trade, location, phone, email, bio, Book/Chat/Follow, and a **4-column grid** of all their videos & posts).\n'
+          '• Upload repair clips via **`+` → Upload Video / Post**. Deleting your video on Home automatically deletes it on Watch too (and vice versa).';
+    }
+    if (q.contains('menu') || q.contains('hamburger') || q.contains('search') || q.contains('dark') || q.contains('light') || q.contains('theme') || q.contains('badge') || q.contains('verify')) {
+      return '☰ **Navigation, Search, Theme & Verification:**\n'
+          '• **☰ Hamburger Menu** (top-left before the LocalFix logo, or bottom-right **Menu** tab): opens all screens — Profile, Language & Currency, Dark/Light Mode, Escrow Vault, Marketplace, Gear Locker, AI, Support, and Terms/Privacy Policy.\n'
+          '• **🔍 Search** (top-right): search any fixer, trade, city, or repair video and Book in 1 tap.\n'
+          '• **Verified Badge**: Go to **☰ Menu → Profile → Get Verified Badge** (Weekly / Monthly / Yearly).';
+    }
+    if (q.contains('market') || q.contains('tool') || q.contains('rent') || q.contains('sell')) {
+      return '🛠️ **LocalFix Marketplace (Buy, Sell & Rent Tools):**\n'
+          '• Open the **Market** tab to browse tools and heavy equipment for Sale or Rent with Escrow deposit protection.\n'
+          '• Tap any seller to view their profile, chat directly, or request a rental.';
+    }
+    if (q.contains('call') || q.contains('chat') || q.contains('message') || q.contains('story') || q.contains('stories')) {
+      return '💬 **Messenger, Calls & 24h Stories:**\n'
+          '• Tap **💬 Messenger** (top-right) to chat, send photos/videos/voice notes, long-press to delete messages, or start echo-cancelled **Voice & Video Calls**.\n'
+          '• Tap **Add 24h Story** on Home to share repair updates that expire in 24 hours (tap the eye icon to see who viewed your story).';
+    }
+    if (q.contains('pipe') || q.contains('leak') || q.contains('plumb') || q.contains('water') || q.contains('toilet') || q.contains('sink')) {
+      return '🔧 **Plumbing & Leak Fix Guide ($city):**\n'
+          '1. Shut off the nearest isolation valve or main water supply immediately.\n'
+          '2. Dry the joint to spot whether the leak is at a threaded union (needs PTFE tape/washer) or a cracked PVC/copper section (needs coupling replacement).\n'
+          '3. Typical local callout: **${_settings.formatLocalAmount(20)} – ${_settings.formatLocalAmount(65)}** depending on parts.\n'
+          '4. Open **Search (🔍)** or **Nearby Map** and search **Plumber** to book a verified pro with Escrow!';
+    }
+    if (q.contains('ac') || q.contains('air con') || q.contains('cool') || q.contains('fridge') || q.contains('freezer')) {
+      return '❄️ **AC & Cooling Repair Guide ($city):**\n'
+          '1. Clean the indoor air filters first — clogged filters cause weak cooling and ice buildup.\n'
+          '2. Check if the outdoor compressor fan is spinning; if it hums without starting, the start capacitor likely needs replacement.\n'
+          '3. Low refrigerant means there is a leak that should be pressure-tested before regassing.\n'
+          '4. Typical service range: **${_settings.formatLocalAmount(25)} – ${_settings.formatLocalAmount(90)}**. Search **AC Tech** in **🔍 Search** to book a verified technician!';
+    }
+    if (q.contains('solar') || q.contains('inverter') || q.contains('electric') || q.contains('wire') || q.contains('socket') || q.contains('breaker') || q.contains('generator')) {
+      return '⚡ **Electrical, Solar & Generator Fix Guide ($city):**\n'
+          '1. **Safety First**: Always switch off the main breaker / inverter DC isolator before inspecting sockets or cables.\n'
+          '2. Tripping breakers usually mean an overloaded circuit or short; low inverter backup often indicates loose battery lugs or weak cells.\n'
+          '3. Typical diagnostic/repair range: **${_settings.formatLocalAmount(25)} – ${_settings.formatLocalAmount(85)}**.\n'
+          '4. Open **Nearby Map** or **Search (🔍)** → **Electrician / Solar** to book a verified pro with Escrow!';
+    }
+    if (q.contains('car') || q.contains('engine') || q.contains('brake') || q.contains('mechanic') || q.contains('tyre') || q.contains('battery')) {
+      return '🚗 **Auto & Mechanic Fix Guide ($city):**\n'
+          '1. Check dashboard warning lights, battery terminals, coolant level, and engine oil before driving.\n'
+          '2. Squealing brakes or overheating should be inspected immediately to avoid costly engine/rotor damage.\n'
+          '3. Search **Mechanic** in **🔍 Search** or **Nearby Map** to call or book a verified mobile mechanic near you!';
+    }
+
+    return '🤖 **LocalFix AI — Everything About LocalFix (${country.flag} ${country.currencyCode}):**\n\n'
+        'I can help you with **anything on LocalFix** or any repair question! Here is a quick overview:\n'
+        '• **☰ Menu (top-left before Logo):** Access Profile, Currency & Country, Dark/Light Mode, Escrow Vault, Marketplace, Gear Locker, and Legal Policies.\n'
+        '• **📅 Book Artisans Anywhere:** Tap the orange **Book** button on Home, Watch, Search, Nearby Map, Chat, or any Profile — then track & rate 5⭐ in **Escrow Vault**.\n'
+        '• **🪙 Buy Coins & Withdraw:** Tap **`+` → Go Live** → **Coins/Wallet** to buy coins in your country\'s currency (${country.currencyCode}) or withdraw earnings with Paystack Bank Verify & 4-digit PIN.\n'
+        '• **📍 Nearby & Worldwide Map:** Switch between local GPS & Worldwide view with Car/Bike/Leg ETAs and Wide Map mode.\n'
+        '• **🔴 Live, 4-Player Video, Voice Rooms & Fix Gifts:** Broadcast, battle, or host voice rooms by Fixer Group.\n\n'
+        'Ask me a specific question (like *"How do I buy coins?"*, *"How do I withdraw?"*, *"How do I book a plumber?"*, or describe any broken item to fix)!';
   }
 
   @override

@@ -463,7 +463,24 @@ class MobileApiService {
     final amPm = now.hour >= 12 ? 'PM' : 'AM';
     final clientTime = '$hour12:${now.minute.toString().padLeft(2, '0')} $amPm';
 
-    // 1. Primary: Main LocalFix Django AI Assistant with real Gemini Vision + full repair/general Q&A
+    // 1. Primary for text questions: LocalFix Mobile Backend AI (knows 100% of LocalFix mobile features + Gemini!)
+    if (imageBase64 == null || imageBase64.isEmpty) {
+      final mobileRes = await _request('POST', '/ai/ask/', body: {
+        'question': question,
+        'message': question,
+        'role': role,
+        'city': city,
+        'currency': currency,
+        'user_name': userName,
+        'client_date': clientDate,
+        'client_time': clientTime,
+      });
+      if (mobileRes['success'] == true && (mobileRes['answer'] ?? '').toString().trim().isNotEmpty) {
+        return mobileRes;
+      }
+    }
+
+    // 2. Vision / Secondary: Main LocalFix Django AI Assistant (supports Gemini Vision for uploaded photos)
     try {
       final uri = Uri.parse('https://localfix-qsv2.onrender.com/api/assistant/chat/');
       final req = await _httpClient.openUrl('POST', uri);
@@ -481,7 +498,7 @@ class MobileApiService {
         if (imageBase64 != null && imageBase64.isNotEmpty) 'image_base64': imageBase64,
         if (imageMimeType != null && imageMimeType.isNotEmpty) 'image_mime_type': imageMimeType,
       }));
-      final res = await req.close().timeout(const Duration(seconds: 35));
+      final res = await req.close().timeout(const Duration(seconds: 25));
       final raw = await res.transform(utf8.decoder).join();
       if (res.statusCode >= 200 && res.statusCode < 300 && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
@@ -493,10 +510,10 @@ class MobileApiService {
         }
       }
     } catch (_) {
-      // Fall through to secondary backend
+      // Fall through to mobile backend fallback
     }
 
-    // 2. Fallback: Secondary mobile backend AI endpoint
+    // 3. Final backend attempt (for image fallback)
     return _request('POST', '/ai/ask/', body: {
       'question': question,
       'message': question,
