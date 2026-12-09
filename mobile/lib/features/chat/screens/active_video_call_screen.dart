@@ -4,6 +4,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/call_ringtone_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
 import '../models/chat_model.dart';
@@ -321,6 +322,7 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
     }
 
     setState(() => _callStatusText = 'Ringing ${widget.counterpart.name}...');
+    CallRingtoneService().playOutgoingRingback();
 
     _startSignalingPoll();
   }
@@ -443,6 +445,7 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
   void _markConnected() {
     if (_isConnected) return;
     _isConnected = true;
+    CallRingtoneService().stop();
     _callStatusText = 'Connected';
     _durationTimer?.cancel();
     _durationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -541,6 +544,7 @@ class _ActiveVideoCallScreenState extends State<ActiveVideoCallScreen> {
 
   @override
   void dispose() {
+    CallRingtoneService().stop();
     _durationTimer?.cancel();
     _signalingPollTimer?.cancel();
     if (!_isEnding) {

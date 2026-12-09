@@ -786,6 +786,9 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
               final loc = (b['location'] ?? '').toString();
               final slot = (b['schedule_slot'] ?? '').toString();
               final budget = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+              final feePercent = (b['platform_fee_percent'] as num?)?.toDouble() ?? 5.0;
+              final feeUsd = (b['platform_fee_usd'] as num?)?.toDouble() ?? (budget * feePercent / 100.0);
+              final netPayoutUsd = (b['artisan_payout_usd'] as num?)?.toDouble() ?? (budget - feeUsd);
               final rating = (b['rating'] as num?)?.toInt();
               final reviewText = (b['review_text'] ?? '').toString();
               final stColor = statusColor(status);
@@ -857,6 +860,21 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                         ),
                       ],
                     ),
+                    if (budget > 0) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.inputBg(isDark),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'LocalFix Fee (${feePercent.toStringAsFixed(0)}%): ${_settings.formatLocalAmount(feeUsd)}  ·  Artisan Receives: ${_settings.formatLocalAmount(netPayoutUsd)}',
+                          style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
                     if (rating != null && rating > 0) ...[
                       const SizedBox(height: 8),
                       Row(

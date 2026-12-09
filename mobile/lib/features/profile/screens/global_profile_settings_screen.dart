@@ -61,6 +61,357 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
     }
   }
 
+  /// Full Facebook-style Past Video & Post Viewer on YOUR OWN Profile:
+  /// Plays past videos, lets you delete, Like, see EVERY commenter & add replies, and see EVERY liker!
+  void _openMyPostViewer(Map<String, dynamic> post, bool isDark) {
+    final postId = (post['id'] as num?)?.toInt() ?? 0;
+    final txt = (post['text'] ?? '').toString();
+    final img = (post['image_url'] ?? '').toString();
+    final vid = (post['video_url'] ?? '').toString();
+    final isVid = vid.startsWith('http');
+
+    bool likedByMe = post['liked_by_me'] == true;
+    int likesCount = (post['likes'] as num?)?.toInt() ?? 0;
+    int activeTab = 0; // 0 = Comments, 1 = People Who Liked
+    bool loadingMeta = true;
+    List<Map<String, dynamic>> comments = [];
+    List<Map<String, dynamic>> likers = [];
+    final commentCtrl = TextEditingController();
+    bool sendingComment = false;
+    bool initialized = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(isDark),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          if (!initialized) {
+            initialized = true;
+            if (postId > 0) {
+              Future.wait([
+                MobileApiService().fetchPostComments(postId),
+                MobileApiService().fetchPostLikes(postId),
+              ]).then((results) {
+                if (!ctx.mounted) return;
+                setModalState(() {
+                  comments = results[0];
+                  likers = results[1];
+                  if (likers.length > likesCount) likesCount = likers.length;
+                  loadingMeta = false;
+                });
+              });
+            } else {
+              loadingMeta = false;
+            }
+          }
+
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.88,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isVid ? 'My Past Video' : 'My Past Post',
+                              style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 15),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.fbLoveRed, size: 20),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _deleteMyPost(postId);
+                            },
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark)),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(14),
+                        children: [
+                          if (isVid)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: AppVideoPlayer(videoUrl: vid, height: 280, autoPlay: true),
+                            )
+                          else if (img.startsWith('http'))
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: appImage(img, width: double.infinity, height: 240, fit: BoxFit.cover),
+                            ),
+                          if (txt.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(txt, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5, height: 1.4)),
+                          ],
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              GestureDetector(
+                                onTap: () async {
+                                  if (postId <= 0 || _settings.userEmail.isEmpty) return;
+                                  setModalState(() {
+                                    likedByMe = !likedByMe;
+                                    likesCount = (likesCount + (likedByMe ? 1 : -1)).clamp(0, 999999);
+                                  });
+                                  final res = await MobileApiService().togglePostLike(
+                                    postId: postId,
+                                    email: _settings.userEmail,
+                                  );
+                                  final freshLikers = await MobileApiService().fetchPostLikes(postId);
+                                  if (!ctx.mounted) return;
+                                  setModalState(() {
+                                    if (res['likes'] is num) likesCount = (res['likes'] as num).toInt();
+                                    likers = freshLikers;
+                                    post['likes'] = likesCount;
+                                    post['liked_by_me'] = likedByMe;
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: likedByMe ? AppColors.fbLoveRed.withValues(alpha: 0.16) : AppColors.inputBg(isDark),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        likedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                        color: likedByMe ? AppColors.fbLoveRed : AppColors.textSecondaryCol(isDark),
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        likedByMe ? 'Liked' : 'Like',
+                                        style: TextStyle(
+                                          color: likedByMe ? AppColors.fbLoveRed : AppColors.textPrimaryCol(isDark),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setModalState(() => activeTab = 0),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: activeTab == 0 ? AppColors.primary : AppColors.inputBg(isDark),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '💬 Comments (${comments.length})',
+                                      style: TextStyle(
+                                        color: activeTab == 0 ? Colors.white : AppColors.textPrimaryCol(isDark),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setModalState(() => activeTab = 1),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: activeTab == 1 ? AppColors.fbLoveRed : AppColors.inputBg(isDark),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '❤️ Likes ($likesCount)',
+                                      style: TextStyle(
+                                        color: activeTab == 1 ? Colors.white : AppColors.textPrimaryCol(isDark),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (loadingMeta)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: Center(child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2)),
+                            )
+                          else if (activeTab == 1) ...[
+                            if (likers.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                child: Center(
+                                  child: Text('No likes yet.', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5)),
+                                ),
+                              )
+                            else
+                              ...likers.map((lk) {
+                                final lName = (lk['name'] ?? 'LocalFix User').toString();
+                                final lAvatar = (lk['avatar'] ?? '').toString();
+                                final lTrade = (lk['trade'] ?? '').toString();
+                                final lCity = (lk['city'] ?? '').toString();
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: AppColors.primary,
+                                    backgroundImage: lAvatar.startsWith('http') ? appImageProvider(lAvatar) : null,
+                                    child: !lAvatar.startsWith('http')
+                                        ? Text(lName.isNotEmpty ? lName[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))
+                                        : null,
+                                  ),
+                                  title: Text(lName, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800, fontSize: 13)),
+                                  subtitle: Text(
+                                    lTrade.isNotEmpty ? '$lTrade · $lCity' : lCity,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
+                                  ),
+                                  trailing: const Icon(Icons.favorite_rounded, color: AppColors.fbLoveRed, size: 16),
+                                );
+                              }),
+                          ] else ...[
+                            if (comments.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                child: Center(
+                                  child: Text('No comments yet. Reply below!', style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5)),
+                                ),
+                              )
+                            else
+                              ...comments.map((cm) {
+                                final cName = (cm['author_name'] ?? 'Member').toString();
+                                final cAvatar = (cm['author_avatar'] ?? '').toString();
+                                final cText = (cm['text'] ?? '').toString();
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: AppColors.primary,
+                                        backgroundImage: cAvatar.startsWith('http') ? appImageProvider(cAvatar) : null,
+                                        child: !cAvatar.startsWith('http')
+                                            ? Text(cName.isNotEmpty ? cName[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.inputBg(isDark),
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(cName, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800, fontSize: 12)),
+                                              const SizedBox(height: 2),
+                                              Text(cText, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12.5, height: 1.35)),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (postId > 0)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBg(isDark),
+                          border: Border(top: BorderSide(color: AppColors.dividerCol(isDark))),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: commentCtrl,
+                                style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+                                decoration: InputDecoration(
+                                  hintText: 'Write a comment or reply...',
+                                  hintStyle: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5),
+                                  filled: true,
+                                  fillColor: AppColors.inputBg(isDark),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              onPressed: sendingComment
+                                  ? null
+                                  : () async {
+                                      final text = commentCtrl.text.trim();
+                                      if (text.isEmpty || _settings.userEmail.isEmpty) return;
+                                      setModalState(() => sendingComment = true);
+                                      await MobileApiService().addPostComment(
+                                        postId: postId,
+                                        authorName: _settings.userName,
+                                        authorEmail: _settings.userEmail,
+                                        authorAvatar: _settings.userAvatarUrl,
+                                        text: text,
+                                      );
+                                      if (!ctx.mounted) return;
+                                      commentCtrl.clear();
+                                      final fresh = await MobileApiService().fetchPostComments(postId);
+                                      if (!ctx.mounted) return;
+                                      setModalState(() {
+                                        sendingComment = false;
+                                        comments = fresh;
+                                        activeTab = 0;
+                                        post['comments_count'] = fresh.length;
+                                      });
+                                    },
+                              icon: sendingComment
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+                                  : const Icon(Icons.send_rounded, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _pickAndUploadAvatar(ImageSource source, {StateSetter? modalSetter}) async {
     try {
       final XFile? picked = await _picker.pickImage(
@@ -1683,69 +2034,7 @@ class _GlobalProfileSettingsScreenState extends State<GlobalProfileSettingsScree
                   final comments = (p['comments_count'] as num?)?.toInt() ?? 0;
 
                   return GestureDetector(
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => Dialog(
-                          backgroundColor: AppColors.cardBg(isDark),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          insetPadding: const EdgeInsets.all(16),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      isVid ? 'My Video' : 'My Post',
-                                      style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 14),
-                                    ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.fbLoveRed, size: 20),
-                                          onPressed: () {
-                                            Navigator.pop(ctx);
-                                            _deleteMyPost(pid);
-                                          },
-                                        ),
-                                        IconButton(
-                                          icon: Icon(Icons.close_rounded, color: AppColors.iconCol(isDark), size: 20),
-                                          onPressed: () => Navigator.pop(ctx),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                if (isVid)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: AppVideoPlayer(videoUrl: vidUrl, height: 300, autoPlay: true),
-                                  )
-                                else if (imgUrl.startsWith('http'))
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: appImage(imgUrl, width: double.infinity, height: 240, fit: BoxFit.cover),
-                                  ),
-                                if (text.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  Text(text, style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13.5)),
-                                ],
-                                const SizedBox(height: 8),
-                                Text(
-                                  '👍 $likes likes · 💬 $comments comments',
-                                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                    onTap: () => _openMyPostViewer(p, isDark),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: Container(

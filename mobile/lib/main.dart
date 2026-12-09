@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'core/theme/app_colors.dart';
 import 'core/localization/app_settings.dart';
 import 'core/services/api_service.dart';
+import 'core/services/call_ringtone_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/widgets/localfix_logo.dart';
 import 'core/widgets/global_search_sheet.dart';
@@ -207,9 +208,11 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
         if (incoming != null) {
           if (_ringingIncomingCall?['id'] != incoming['id']) {
             setState(() => _ringingIncomingCall = incoming);
+            CallRingtoneService().playIncomingRingtone();
           }
         } else if (_ringingIncomingCall != null) {
           setState(() => _ringingIncomingCall = null);
+          CallRingtoneService().stop();
         }
       }
       _pollCycle++;
@@ -1345,7 +1348,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF1F123D), Color(0xFF3B1385)],
+              colors: [Color(0xFF1B212E), Color(0xFF1580D8)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -1387,6 +1390,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
+                  CallRingtoneService().stop();
                   if (callId != null) {
                     MobileApiService().endCall(callId, status: 'rejected');
                   }
@@ -1402,6 +1406,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               const SizedBox(width: 10),
               GestureDetector(
                 onTap: () {
+                  CallRingtoneService().stop();
                   setState(() {
                     _callCounterpart = ChatUser(
                       id: callerEmail,
