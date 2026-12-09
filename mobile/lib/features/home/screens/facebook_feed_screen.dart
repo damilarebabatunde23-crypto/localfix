@@ -405,7 +405,7 @@ class _FacebookFeedScreenState extends State<FacebookFeedScreen> {
                                               role: lRole,
                                               trade: lTrade,
                                               city: lCity,
-                                              onMessageUser: widget.onChatWithArtisan,
+                                              onMessageUser: widget.onOpenArtisanChat,
                                             );
                                           },
                                   );
