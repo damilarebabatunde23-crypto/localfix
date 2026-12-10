@@ -76,10 +76,29 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     if (res['success'] == true) {
       await _loadBookings();
       if (!mounted) return;
+      final hasReceipt = action == 'fund_escrow' || action == 'complete';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Booking #$bookingId updated (${action.replaceAll('_', ' ')})!'),
+          content: Text(
+            action == 'fund_escrow'
+                ? 'Escrow funded! Your Payment Receipt (PDF) is ready.'
+                : action == 'complete'
+                    ? 'Work completed & Escrow released! Your Final Receipt (PDF) is ready.'
+                    : 'Booking #$bookingId updated (${action.replaceAll('_', ' ')})!',
+          ),
           backgroundColor: AppColors.fbGreen,
+          action: hasReceipt
+              ? SnackBarAction(
+                  label: 'View PDF',
+                  textColor: Colors.white,
+                  onPressed: () async {
+                    final uri = Uri.tryParse(MobileApiService().bookingReceiptUrl(bookingId));
+                    if (uri != null) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                )
+              : null,
         ),
       );
     } else {
@@ -980,12 +999,12 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                             )),
                             label: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
-                        if (bookingId > 0)
+                        if (bookingId > 0 && (status == 'escrow_funded' || status == 'completed'))
                           OutlinedButton.icon(
                             icon: const Icon(Icons.receipt_long_rounded, size: 14),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.fbOrange,
-                              side: const BorderSide(color: AppColors.fbOrange),
+                              foregroundColor: status == 'completed' ? AppColors.fbGreen : AppColors.fbOrange,
+                              side: BorderSide(color: status == 'completed' ? AppColors.fbGreen : AppColors.fbOrange),
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             ),
                             onPressed: () async {
@@ -995,7 +1014,10 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                                 await launchUrl(uri, mode: LaunchMode.externalApplication);
                               }
                             },
-                            label: const Text('Receipt / PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            label: Text(
+                              status == 'completed' ? 'Final Receipt (PDF)' : 'Payment Receipt (PDF)',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                            ),
                           ),
                       ],
                     ),

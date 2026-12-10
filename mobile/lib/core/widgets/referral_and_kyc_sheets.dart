@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../localization/app_settings.dart';
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
@@ -270,7 +271,29 @@ class KycVerificationSheet {
                   'Submit your government ID details for LocalFix Admin review. Approved artisans receive a Verified Trust Badge.',
                   style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.fbOrange.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.fbOrange.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.payments_rounded, color: AppColors.fbOrange, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'One-time ID Verification Fee: ${settings.formatLocalAmount(2.0)} (${settings.currentCountry.flag} ${settings.currentCountry.currencyCode})',
+                          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: idType,
                   dropdownColor: AppColors.cardBg(isDark),
@@ -308,7 +331,7 @@ class KycVerificationSheet {
                   width: double.infinity,
                   height: 46,
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.send_rounded, size: 18),
+                    icon: const Icon(Icons.lock_rounded, size: 18),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -325,26 +348,40 @@ class KycVerificationSheet {
                               return;
                             }
                             setSheetState(() => submitting = true);
+                            final country = settings.currentCountry;
                             final res = await MobileApiService().submitKycVerification(
                               email: settings.userEmail,
                               idType: idType,
                               idNumber: idNum,
+                              currency: country.currencyCode,
+                              amountLocal: 2.0 * country.exchangeRateFromUsd,
                             );
                             if (!ctx.mounted) return;
                             setSheetState(() => submitting = false);
+                            final checkoutUrl = (res['checkout_url'] ?? '').toString();
                             Navigator.pop(ctx);
+                            if (checkoutUrl.isNotEmpty) {
+                              final uri = Uri.tryParse(checkoutUrl);
+                              if (uri != null) {
+                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                              }
+                            }
+                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   res['success'] == true
-                                      ? '✅ KYC submitted for LocalFix Admin review!'
+                                      ? (res['message'] ?? '✅ KYC submitted for LocalFix Admin review!').toString()
                                       : (res['error'] ?? 'Could not submit KYC.').toString(),
                                 ),
                                 backgroundColor: res['success'] == true ? AppColors.fbGreen : AppColors.fbLoveRed,
                               ),
                             );
                           },
-                    label: Text(submitting ? 'Submitting...' : 'Submit for Verification', style: const TextStyle(fontWeight: FontWeight.w900)),
+                    label: Text(
+                      submitting ? 'Submitting...' : 'Pay ${settings.formatLocalAmount(2.0)} & Submit KYC',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ),
               ],

@@ -950,6 +950,8 @@ class MobileApiService {
     required String email,
     required String idType,
     required String idNumber,
+    String currency = 'USD',
+    double? amountLocal,
     String documentUrl = '',
     String selfieUrl = '',
   }) =>
@@ -957,6 +959,8 @@ class MobileApiService {
         'email': email,
         'id_type': idType,
         'id_number': idNumber,
+        'currency': currency,
+        if (amountLocal != null) 'amount_local': double.parse(amountLocal.toStringAsFixed(2)),
         'document_url': documentUrl,
         'selfie_url': selfieUrl,
       });
