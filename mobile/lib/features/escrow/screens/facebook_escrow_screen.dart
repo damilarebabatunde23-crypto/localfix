@@ -40,6 +40,7 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
   // Real active escrow bookings for this user from PostgreSQL
   List<Map<String, dynamic>> _activeBookings = [];
   bool _loadingBookings = false;
+  int _escrowFilter = 0; // 0: All, 1: Negotiating, 2: In Escrow, 3: Completed
 
   @override
   void initState() {
@@ -65,10 +66,20 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     });
   }
 
-  Future<void> _runBookingAction(int bookingId, String action, {int? rating, String reviewText = ''}) async {
+  Future<void> _runBookingAction(
+    int bookingId,
+    String action, {
+    double? proposedBudgetUsd,
+    String note = '',
+    int? rating,
+    String reviewText = '',
+  }) async {
     final res = await MobileApiService().bookingAction(
       bookingId: bookingId,
       action: action,
+      actorEmail: _settings.userEmail,
+      proposedBudgetUsd: proposedBudgetUsd,
+      note: note,
       rating: rating,
       reviewText: reviewText,
     );
@@ -80,11 +91,15 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            action == 'fund_escrow'
-                ? 'Escrow funded! Your Payment Receipt (PDF) is ready.'
-                : action == 'complete'
-                    ? 'Work completed & Escrow released! Your Final Receipt (PDF) is ready.'
-                    : 'Booking #$bookingId updated (${action.replaceAll('_', ' ')})!',
+            action == 'negotiate'
+                ? 'Counter-offer sent! Waiting for the other party to agree or counter.'
+                : action == 'agree'
+                    ? 'Price agreed! Once both agree, Client can lock funds in Escrow.'
+                    : action == 'fund_escrow'
+                        ? 'Escrow funded! Your Payment Receipt (PDF) is ready.'
+                        : action == 'complete'
+                            ? 'Work completed & Escrow released! Your Final Receipt (PDF) is ready.'
+                            : 'Booking #$bookingId updated (${action.replaceAll('_', ' ')})!',
           ),
           backgroundColor: AppColors.fbGreen,
           action: hasReceipt
@@ -109,6 +124,83 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
         ),
       );
     }
+  }
+
+  void _openNegotiatePriceDialog(Map<String, dynamic> b) {
+    final isDark = _settings.isDarkMode;
+    final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+    final currentUsd = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+    final rate = _settings.currentCountry.exchangeRateFromUsd;
+    final sym = _settings.currentCountry.symbol;
+    final priceCtrl = TextEditingController(text: (currentUsd * rate).toStringAsFixed(0));
+    final noteCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardBg(isDark),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Negotiate Price ($sym ${_settings.currentCountry.currencyCode})',
+          style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w900, fontSize: 16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Both Client & Artisan can counter-offer until both agree. Escrow funds stay locked until the Client marks the job Complete.',
+              style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontWeight: FontWeight.w800),
+              decoration: InputDecoration(
+                labelText: 'Proposed Amount ($sym)',
+                filled: true,
+                fillColor: AppColors.inputBg(isDark),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: noteCtrl,
+              style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
+              decoration: InputDecoration(
+                labelText: 'Short note (e.g. includes materials)',
+                filled: true,
+                fillColor: AppColors.inputBg(isDark),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondaryCol(isDark))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.fbOrange, foregroundColor: Colors.white),
+            onPressed: () {
+              final localVal = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+              if (localVal <= 0) return;
+              final usdVal = rate > 0 ? (localVal / rate) : localVal;
+              Navigator.pop(ctx);
+              _runBookingAction(
+                bookingId,
+                'negotiate',
+                proposedBudgetUsd: usdVal,
+                note: noteCtrl.text.trim(),
+              );
+            },
+            child: const Text('Send Counter-Offer', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openRateBookingDialog(Map<String, dynamic> b) {
@@ -813,6 +905,19 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
               final reviewText = (b['review_text'] ?? '').toString();
               final stColor = statusColor(status);
 
+              final clientAgreed = b['client_agreed'] == true;
+              final artisanAgreed = b['artisan_agreed'] == true;
+              final bothAgreed = clientAgreed && artisanAgreed;
+              final negNote = (b['negotiation_note'] ?? '').toString();
+              final myPartyAgreed = iAmArtisanOnJob ? artisanAgreed : clientAgreed;
+              final stepIndex = status == 'completed'
+                  ? 4
+                  : status == 'escrow_funded'
+                      ? 3
+                      : (bothAgreed || status == 'accepted')
+                          ? 2
+                          : 1;
+
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
@@ -855,6 +960,56 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    // 4-Step Visual Escrow Progress Bar
+                    Row(
+                      children: [
+                        for (final step in const [
+                          (1, 'Booked'),
+                          (2, 'Agreed'),
+                          (3, 'In Escrow'),
+                          (4, 'Paid'),
+                        ])
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Container(
+                                  height: 4,
+                                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                                  decoration: BoxDecoration(
+                                    color: stepIndex >= step.$1 ? AppColors.fbGreen : AppColors.dividerCol(isDark),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  step.$2,
+                                  style: TextStyle(
+                                    color: stepIndex >= step.$1 ? AppColors.fbGreen : AppColors.textSecondaryCol(isDark),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (negNote.isNotEmpty && status != 'completed') ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.fbOrange.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '💬 Negotiation: $negNote · ${bothAgreed ? "Both Agreed ✅" : "Waiting for agreement"}',
+                          style: const TextStyle(color: AppColors.fbOrange, fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     if (desc.isNotEmpty)
                       Text(
@@ -929,7 +1084,29 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        if (status == 'requested' && iAmArtisanOnJob)
+                        if (status == 'requested' || status == 'accepted')
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.price_change_rounded, size: 15),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.fbOrange,
+                              side: const BorderSide(color: AppColors.fbOrange),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: () => _openNegotiatePriceDialog(b),
+                            label: const Text('Negotiate Price', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if ((status == 'requested' || status == 'accepted') && !myPartyAgreed)
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.handshake_rounded, size: 15),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.fbGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () => _runBookingAction(bookingId, 'agree'),
+                            label: const Text('Agree Price', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (status == 'requested' && iAmArtisanOnJob && myPartyAgreed)
                           ElevatedButton.icon(
                             icon: const Icon(Icons.check_circle_rounded, size: 15),
                             style: ElevatedButton.styleFrom(
@@ -949,9 +1126,9 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             ),
                             onPressed: () => _runBookingAction(bookingId, 'fund_escrow'),
-                            label: const Text('Fund Escrow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            label: const Text('Lock in Escrow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
-                        if ((status == 'accepted' || status == 'escrow_funded') && iAmCustomerOnJob)
+                        if (status == 'escrow_funded' && iAmCustomerOnJob)
                           ElevatedButton.icon(
                             icon: const Icon(Icons.verified_rounded, size: 15),
                             style: ElevatedButton.styleFrom(
@@ -961,6 +1138,17 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                             ),
                             onPressed: () => _runBookingAction(bookingId, 'complete'),
                             label: const Text('Release & Complete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        if (status == 'escrow_funded')
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.gavel_rounded, size: 14),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.fbLoveRed,
+                              side: const BorderSide(color: AppColors.fbLoveRed),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: widget.onRaiseDispute,
+                            label: const Text('Dispute', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
                         if (status == 'completed' && iAmCustomerOnJob && (rating == null || rating == 0))
                           ElevatedButton.icon(

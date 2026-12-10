@@ -209,10 +209,15 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
           if (_ringingIncomingCall?['id'] != incoming['id']) {
             setState(() => _ringingIncomingCall = incoming);
             CallRingtoneService().playIncomingRingtone();
+            LocalNotificationService().showIncomingCall(
+              callerName: (incoming['caller_name'] ?? 'LocalFix User').toString(),
+              isVideo: incoming['is_video'] == true,
+            );
           }
         } else if (_ringingIncomingCall != null) {
           setState(() => _ringingIncomingCall = null);
           CallRingtoneService().stop();
+          LocalNotificationService().cancelIncomingCall();
         }
       }
       _pollCycle++;
@@ -1391,6 +1396,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               GestureDetector(
                 onTap: () {
                   CallRingtoneService().stop();
+                  LocalNotificationService().cancelIncomingCall();
                   if (callId != null) {
                     MobileApiService().endCall(callId, status: 'rejected');
                   }
@@ -1407,6 +1413,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
               GestureDetector(
                 onTap: () {
                   CallRingtoneService().stop();
+                  LocalNotificationService().cancelIncomingCall();
                   setState(() {
                     _callCounterpart = ChatUser(
                       id: callerEmail,

@@ -286,7 +286,7 @@ class KycVerificationSheet {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'One-time ID Verification Fee: ${settings.formatLocalAmount(2.0)} (${settings.currentCountry.flag} ${settings.currentCountry.currencyCode})',
+                          'One-time ID Verification Fee: ${settings.formatLocalAmount(5.0)} (${settings.currentCountry.flag} ${settings.currentCountry.currencyCode}) · AI + Admin Checked',
                           style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -354,7 +354,7 @@ class KycVerificationSheet {
                               idType: idType,
                               idNumber: idNum,
                               currency: country.currencyCode,
-                              amountLocal: 2.0 * country.exchangeRateFromUsd,
+                              amountLocal: 5.0 * country.exchangeRateFromUsd,
                             );
                             if (!ctx.mounted) return;
                             setSheetState(() => submitting = false);
@@ -379,7 +379,7 @@ class KycVerificationSheet {
                             );
                           },
                     label: Text(
-                      submitting ? 'Submitting...' : 'Pay ${settings.formatLocalAmount(2.0)} & Submit KYC',
+                      submitting ? 'Submitting...' : 'Pay ${settings.formatLocalAmount(5.0)} & Submit KYC',
                       style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),

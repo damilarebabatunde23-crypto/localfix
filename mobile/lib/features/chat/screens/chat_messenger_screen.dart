@@ -179,33 +179,18 @@ class _ChatMessengerScreenState extends State<ChatMessengerScreen> {
                 ),
               ),
 
-            // Registered Users Row (Tap any real user to start chatting!)
-            Text(
-              'REGISTERED USERS (${filteredUsers.length})',
-              style: TextStyle(
-                color: AppColors.textSecondaryCol(isDark),
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-              )
-            else if (filteredUsers.isEmpty)
-              Container(
-                decoration: AppColors.clayCard(isDark: isDark, radius: 18),
-                padding: const EdgeInsets.all(18),
-                child: Text(
-                  'No other registered users found yet. Invite friends or register a second account on another phone to start real-time chatting!',
-                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 13),
+            // Show search matches ONLY when the user actively searches for someone to start a new chat
+            if (q.isNotEmpty && filteredUsers.isNotEmpty) ...[
+              Text(
+                'SEARCH RESULTS (${filteredUsers.length})',
+                style: TextStyle(
+                  color: AppColors.textSecondaryCol(isDark),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
                 ),
-              )
-            else
+              ),
+              const SizedBox(height: 10),
               SizedBox(
                 height: 102,
                 child: ListView.separated(
@@ -298,12 +283,12 @@ class _ChatMessengerScreenState extends State<ChatMessengerScreen> {
                   },
                 ),
               ),
+              const SizedBox(height: 14),
+            ],
 
-            const SizedBox(height: 18),
-
-            // Active Conversations
+            // Active Conversations (ONLY people you have actually chatted with!)
             Text(
-              'RECENT CHATS (${filteredConvs.length})',
+              'CHATS (${filteredConvs.length})',
               style: TextStyle(
                 color: AppColors.textSecondaryCol(isDark),
                 fontSize: 11,

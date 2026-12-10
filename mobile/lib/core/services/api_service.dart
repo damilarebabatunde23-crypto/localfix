@@ -929,11 +929,17 @@ class MobileApiService {
   Future<Map<String, dynamic>> bookingAction({
     required int bookingId,
     required String action,
+    String actorEmail = '',
+    double? proposedBudgetUsd,
+    String note = '',
     int? rating,
     String reviewText = '',
   }) =>
       _request('POST', '/bookings/$bookingId/action/', body: {
         'action': action,
+        if (actorEmail.isNotEmpty) 'actor_email': actorEmail,
+        if (proposedBudgetUsd != null) 'proposed_budget_usd': double.parse(proposedBudgetUsd.toStringAsFixed(2)),
+        if (note.isNotEmpty) 'note': note,
         if (rating != null) 'rating': rating,
         if (reviewText.isNotEmpty) 'review_text': reviewText,
       });
