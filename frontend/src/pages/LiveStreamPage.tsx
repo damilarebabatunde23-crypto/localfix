@@ -21,13 +21,14 @@ import { useAppStore } from '@/stores/useAppStore'
 import toast from 'react-hot-toast'
 
 const LIVE_GIFTS = [
-  { name: 'Wrench', emoji: '🔧', coins: 10, color: 'from-primary-600 to-primary-500' },
-  { name: 'Hammer', emoji: '🔨', coins: 25, color: 'from-amber-500 to-orange-600' },
-  { name: 'Screwdriver', emoji: '🪛', coins: 40, color: 'from-sky-500 to-blue-600' },
-  { name: 'Power Saw', emoji: '🪚', coins: 75, color: 'from-rose-500 to-red-600' },
-  { name: 'Pro Toolbox', emoji: '🧰', coins: 150, color: 'from-emerald-500 to-teal-600' },
-  { name: 'Power Drill', emoji: '⚡', coins: 300, color: 'from-yellow-400 to-amber-600' },
-  { name: 'Heavy Crane', emoji: '🏗️', coins: 500, color: 'from-fuchsia-600 to-pink-600' },
+  { name: 'Tape Measure', emoji: '📏', coins: 50, color: 'from-amber-500 to-orange-600' },
+  { name: 'Wrench', emoji: '🔧', coins: 75, color: 'from-primary-600 to-primary-500' },
+  { name: 'Hammer', emoji: '🔨', coins: 100, color: 'from-amber-500 to-orange-600' },
+  { name: 'Screwdriver', emoji: '🪛', coins: 150, color: 'from-sky-500 to-blue-600' },
+  { name: 'Power Saw', emoji: '🪚', coins: 300, color: 'from-rose-500 to-red-600' },
+  { name: 'Pro Toolbox', emoji: '🧰', coins: 500, color: 'from-emerald-500 to-teal-600' },
+  { name: 'Power Drill', emoji: '⚡', coins: 750, color: 'from-yellow-400 to-amber-600' },
+  { name: 'Heavy Crane', emoji: '🏗️', coins: 1500, color: 'from-primary-600 to-amber-500' },
 ]
 
 const LIKE_EMOJIS = ['❤️', '💖', '💜', '🔥', '👍']
