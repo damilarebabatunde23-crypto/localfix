@@ -1747,7 +1747,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     _playGiftShowcase(gift, _settings.userName);
   }
 
-  void _openGiftSheet() {
+  Future<void> _openGiftSheet() async {
     if (_isStreamerHost) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1757,6 +1757,12 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       );
       return;
     }
+    int myWalletCoins = 0;
+    if (_settings.userEmail.isNotEmpty) {
+      final w = await MobileApiService().fetchWallet(email: _settings.userEmail);
+      myWalletCoins = (w['wallet_coins'] as num?)?.toInt() ?? 0;
+    }
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1765,7 +1771,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
           child: SizedBox(
-            height: MediaQuery.of(ctx).size.height * 0.65,
+            height: MediaQuery.of(ctx).size.height * 0.68,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Column(
@@ -1783,18 +1789,32 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                     children: [
                       const Icon(Icons.card_giftcard_rounded, color: Color(0xFFF59E0B), size: 22),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Send a Live Gift',
-                        style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Send a Live Gift',
+                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+                            ),
+                            Text(
+                              'My Balance: 🪙 $myWalletCoins coins',
+                              style: TextStyle(
+                                color: myWalletCoins > 0 ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const Spacer(),
                       GestureDetector(
                         onTap: () {
                           Navigator.pop(ctx);
                           _openBuyCoinsSheet();
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: AppColors.fbOrange,
                             borderRadius: BorderRadius.circular(14),
@@ -1874,7 +1894,20 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                         final isMega = g.tier == 'mega';
                         final isEpic = g.tier == 'epic';
                         return GestureDetector(
-                          onTap: () => _sendGift(g),
+                          onTap: () {
+                            if (myWalletCoins < g.coins) {
+                              Navigator.pop(ctx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('You have $myWalletCoins coins (need ${g.coins} for ${g.name}). Buy Coins to send!'),
+                                  backgroundColor: AppColors.fbOrange,
+                                ),
+                              );
+                              _openBuyCoinsSheet();
+                              return;
+                            }
+                            _sendGift(g);
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                             decoration: BoxDecoration(
@@ -3404,6 +3437,7 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     ];
     int selectedCoins = 100;
     double selectedUsd = 1.0;
+    final customCoinsCtrl = TextEditingController();
     String pendingRef = '';
     bool busy = false;
     String statusMsg = '';
@@ -3592,6 +3626,31 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                       ),
                     );
                   }).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: customCoinsCtrl,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
+                  onChanged: (val) {
+                    final parsed = int.tryParse(val.trim());
+                    if (parsed != null && parsed >= 50) {
+                      setSheetState(() {
+                        selectedCoins = parsed;
+                        selectedUsd = parsed * 0.01;
+                      });
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Or enter custom coins (min 50 coins)',
+                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 12),
+                    prefixIcon: const Icon(Icons.edit_rounded, color: AppColors.fbOrange, size: 18),
+                    suffixText: _settings.formatLocalAmount(selectedUsd),
+                    suffixStyle: const TextStyle(color: Color(0xFFFDE68A), fontSize: 12, fontWeight: FontWeight.w900),
+                    filled: true,
+                    fillColor: Colors.white10,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
                 if (statusMsg.isNotEmpty) ...[
                   const SizedBox(height: 10),
