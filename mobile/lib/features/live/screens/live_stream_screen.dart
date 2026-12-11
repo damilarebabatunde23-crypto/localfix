@@ -219,22 +219,30 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
   ];
 
   // 100% Fix & Trade Gifts — NO Lion! Every single gift has its own custom animation & energetic sound!
-  // 100% Fix & Trade-Themed Gifts (Minimum gift = 50 coins · ZERO free coins!)
+  // 24 Unique Fix & Trade Gifts — EVERY gift has its own price (starting at 10 coins) + unique music & animation!
   static const List<_LiveGiftOption> _gifts = [
-    _LiveGiftOption(name: 'Tape Measure', emoji: '📏', coins: 50, tier: 'standard', subtitle: 'Exact spec', gradient: [Color(0xFFF59E0B), Color(0xFFD97706)]),
-    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 75, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF1580D8), Color(0xFF0D47A1)]),
-    _LiveGiftOption(name: 'Hammer', emoji: '🔨', coins: 100, tier: 'standard', subtitle: 'Heavy strike', gradient: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
-    _LiveGiftOption(name: 'Screwdriver', emoji: '🪛', coins: 150, tier: 'standard', subtitle: 'Precision turn', gradient: [Color(0xFF0EA5E9), Color(0xFF2563EB)]),
-    _LiveGiftOption(name: 'Welding Torch', emoji: '🔥', coins: 200, tier: 'standard', subtitle: 'Hot weld!', gradient: [Color(0xFFF97316), Color(0xFFDC2626)]),
-    _LiveGiftOption(name: 'Power Saw', emoji: '🪚', coins: 300, tier: 'standard', subtitle: 'Wood cutter', gradient: [Color(0xFFF43F5E), Color(0xFFBE123C)]),
-    _LiveGiftOption(name: 'Paint Roller', emoji: '🖌️', coins: 400, tier: 'standard', subtitle: 'Fresh coat', gradient: [Color(0xFFEC4899), Color(0xFF1580D8)]),
-    _LiveGiftOption(name: 'Pro Toolbox', emoji: '🧰', coins: 500, tier: 'standard', subtitle: 'Full fix kit', gradient: [Color(0xFF10B981), Color(0xFF0D9488)]),
-    _LiveGiftOption(name: 'Power Drill', emoji: '⚡', coins: 750, tier: 'standard', subtitle: 'High torque', gradient: [Color(0xFFFACC15), Color(0xFFD97706)]),
-    _LiveGiftOption(name: 'Solar Panel', emoji: '☀️', coins: 1000, tier: 'epic', subtitle: 'Clean energy', gradient: [Color(0xFFFBBF24), Color(0xFF0284C7)]),
-    _LiveGiftOption(name: 'Heavy Crane', emoji: '🏗️', coins: 1500, tier: 'epic', subtitle: 'Big builder', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
+    _LiveGiftOption(name: 'Tape Measure', emoji: '📏', coins: 10, tier: 'standard', subtitle: 'Exact spec', gradient: [Color(0xFFF59E0B), Color(0xFFD97706)]),
+    _LiveGiftOption(name: 'Hex Nut', emoji: '🔩', coins: 15, tier: 'standard', subtitle: 'Tight lock', gradient: [Color(0xFF64748B), Color(0xFF334155)]),
+    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 20, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF1580D8), Color(0xFF0D47A1)]),
+    _LiveGiftOption(name: 'Screwdriver', emoji: '🪛', coins: 30, tier: 'standard', subtitle: 'Precision turn', gradient: [Color(0xFF0EA5E9), Color(0xFF2563EB)]),
+    _LiveGiftOption(name: 'Hammer', emoji: '🔨', coins: 40, tier: 'standard', subtitle: 'Heavy strike', gradient: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
+    _LiveGiftOption(name: 'Power Plug', emoji: '🔌', coins: 50, tier: 'standard', subtitle: 'Live spark', gradient: [Color(0xFF22C55E), Color(0xFF15803D)]),
+    _LiveGiftOption(name: 'Smart Bulb', emoji: '💡', coins: 65, tier: 'standard', subtitle: 'Bright idea', gradient: [Color(0xFFFACC15), Color(0xFFF59E0B)]),
+    _LiveGiftOption(name: 'Power Saw', emoji: '🪚', coins: 80, tier: 'standard', subtitle: 'Wood cutter', gradient: [Color(0xFFF43F5E), Color(0xFFBE123C)]),
+    _LiveGiftOption(name: 'Welding Torch', emoji: '🔥', coins: 100, tier: 'standard', subtitle: 'Hot weld!', gradient: [Color(0xFFF97316), Color(0xFFDC2626)]),
+    _LiveGiftOption(name: 'Paint Roller', emoji: '🖌️', coins: 125, tier: 'standard', subtitle: 'Fresh coat', gradient: [Color(0xFFEC4899), Color(0xFF1580D8)]),
+    _LiveGiftOption(name: 'Brick Wall', emoji: '🧱', coins: 150, tier: 'standard', subtitle: 'Solid build', gradient: [Color(0xFFDC2626), Color(0xFF9A3412)]),
+    _LiveGiftOption(name: 'Pro Toolbox', emoji: '🧰', coins: 200, tier: 'standard', subtitle: 'Full fix kit', gradient: [Color(0xFF10B981), Color(0xFF0D9488)]),
+    _LiveGiftOption(name: 'Turbo Gear', emoji: '⚙️', coins: 250, tier: 'standard', subtitle: 'Max torque', gradient: [Color(0xFF38BDF8), Color(0xFF0284C7)]),
+    _LiveGiftOption(name: 'Power Drill', emoji: '⚡', coins: 350, tier: 'standard', subtitle: 'High speed', gradient: [Color(0xFFFACC15), Color(0xFFD97706)]),
+    _LiveGiftOption(name: 'AC Cooling', emoji: '❄️', coins: 500, tier: 'standard', subtitle: 'Ice cold!', gradient: [Color(0xFF06B6D4), Color(0xFF0284C7)]),
+    _LiveGiftOption(name: 'Solar Panel', emoji: '☀️', coins: 750, tier: 'standard', subtitle: 'Clean energy', gradient: [Color(0xFFFBBF24), Color(0xFF0284C7)]),
+    _LiveGiftOption(name: 'Mega Inverter', emoji: '🔋', coins: 1000, tier: 'epic', subtitle: 'EPIC POWER', gradient: [Color(0xFF10B981), Color(0xFF1580D8)]),
+    _LiveGiftOption(name: 'Heavy Crane', emoji: '🏗️', coins: 1500, tier: 'epic', subtitle: 'EPIC BUILDER', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
     _LiveGiftOption(name: 'Service Truck', emoji: '🚚', coins: 2500, tier: 'epic', subtitle: 'EPIC DISPATCH', gradient: [Color(0xFFEF4444), Color(0xFFF97316)]),
-    _LiveGiftOption(name: 'Rescue Jet', emoji: '✈️', coins: 5000, tier: 'epic', subtitle: 'EPIC FLYBY', gradient: [Color(0xFF38BDF8), Color(0xFF1580D8)]),
-    _LiveGiftOption(name: 'Master Workshop', emoji: '🏭', coins: 10000, tier: 'mega', subtitle: 'MEGA GARAGE', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
+    _LiveGiftOption(name: 'Fire Rescue Rig', emoji: '🚒', coins: 4000, tier: 'epic', subtitle: 'EPIC SIREN', gradient: [Color(0xFFDC2626), Color(0xFFF59E0B)]),
+    _LiveGiftOption(name: 'Rescue Jet', emoji: '✈️', coins: 6500, tier: 'mega', subtitle: 'MEGA FLYBY', gradient: [Color(0xFF38BDF8), Color(0xFF1580D8)]),
+    _LiveGiftOption(name: 'Master Workshop', emoji: '🏭', coins: 12000, tier: 'mega', subtitle: 'MEGA GARAGE', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
     _LiveGiftOption(name: 'Mega Excavator', emoji: '🚜', coins: 25000, tier: 'mega', subtitle: 'MEGA MACHINE', gradient: [Color(0xFFF59E0B), Color(0xFFB45309)]),
     _LiveGiftOption(name: 'Smart City Grid', emoji: '🏙️', coins: 50000, tier: 'mega', subtitle: 'ULTIMATE FIX', gradient: [Color(0xFF22D3EE), Color(0xFF1580D8)]),
   ];
@@ -1912,7 +1920,13 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
                                 ),
                                 Text(
                                   '🪙 ${g.coins}',
-                                  style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 9.5, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 9.5, fontWeight: FontWeight.w800),
+                                ),
+                                Text(
+                                  _settings.formatLocalAmount(g.coins * 0.01),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 8.5, fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
@@ -3383,13 +3397,13 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
       return;
     }
     const packs = [
-      (500, 5.0, 'Starter Pack', '🪙'),
-      (1500, 15.0, 'Fixer Pack', '⚡'),
-      (5000, 50.0, 'Pro Pack', '🔥'),
-      (15000, 150.0, 'Mega Sponsor', '👑'),
+      (100, 1.0, 'Starter Pack', '🪙'),
+      (300, 3.0, 'Popular Pack', '⚡'),
+      (1000, 10.0, 'Pro Pack', '🔥'),
+      (5000, 50.0, 'Mega Sponsor', '👑'),
     ];
-    int selectedCoins = 500;
-    double selectedUsd = 5.0;
+    int selectedCoins = 100;
+    double selectedUsd = 1.0;
     String pendingRef = '';
     bool busy = false;
     String statusMsg = '';
@@ -4082,22 +4096,58 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     final screenH = MediaQuery.of(context).size.height;
 
     return [
-      // Energetic radial stage glow for ALL gifts!
+      // Energetic radial stage glow + expanding shockwave ring & sparkle shower for ALL 24 gifts!
       IgnorePointer(
         child: AnimatedBuilder(
           animation: _giftAnimCtrl,
           builder: (_, __) {
-            return Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  radius: isMega ? 1.15 : 0.9,
-                  colors: [
-                    gift.gradient.first.withValues(alpha: isMega ? 0.55 : (isEpic ? 0.38 : 0.24)),
-                    gift.gradient.last.withValues(alpha: isMega ? 0.35 : 0.14),
-                    Colors.black.withValues(alpha: isMega ? 0.65 : 0.18),
-                  ],
+            final t = _giftAnimCtrl.value;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: isMega ? 1.2 : 0.95,
+                      colors: [
+                        gift.gradient.first.withValues(alpha: isMega ? 0.58 : (isEpic ? 0.42 : 0.28)),
+                        gift.gradient.last.withValues(alpha: isMega ? 0.36 : 0.16),
+                        Colors.black.withValues(alpha: isMega ? 0.65 : 0.18),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                // Expanding golden shockwave ring
+                Center(
+                  child: Opacity(
+                    opacity: (1.0 - t).clamp(0.0, 1.0),
+                    child: Container(
+                      width: 90 + t * (isMega ? 360 : 250),
+                      height: 90 + t * (isMega ? 360 : 250),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFFDE047).withValues(alpha: 0.75),
+                          width: isMega ? 4.5 : 2.8,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Orbiting sparkle & emoji celebration burst
+                for (int i = 0; i < (isMega ? 14 : (isEpic ? 10 : 7)); i++)
+                  Positioned(
+                    left: (screenW * 0.5) + math.cos((i * 0.9) + t * 4.5) * (55 + t * 145) - 14,
+                    top: (screenH * 0.44) + math.sin((i * 0.9) + t * 4.5) * (55 + t * 165) - (t * 50),
+                    child: Opacity(
+                      opacity: (1.0 - (t * 0.85)).clamp(0.0, 1.0),
+                      child: Text(
+                        i % 2 == 0 ? gift.emoji : '✨',
+                        style: TextStyle(fontSize: i % 2 == 0 ? (isMega ? 26 : 20) : 18),
+                      ),
+                    ),
+                  ),
+              ],
             );
           },
         ),
