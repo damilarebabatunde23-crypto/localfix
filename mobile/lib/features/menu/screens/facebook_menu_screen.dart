@@ -252,7 +252,7 @@ class FacebookMenuScreen extends StatelessWidget {
             // Help & Settings Section
             _buildSettingsTile(
               Icons.card_giftcard_rounded,
-              'Invite Friends & Earn +200 Coins',
+              'Invite Friends (Ambassador Code)',
               isDark,
               () => ReferralCoinsSheet.show(context),
             ),

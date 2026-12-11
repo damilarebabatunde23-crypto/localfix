@@ -900,6 +900,77 @@ class AppSettings extends ChangeNotifier {
   void setLanguage(String lang) {
     _selectedLanguage = lang;
     notifyListeners();
+    _persistSession();
+  }
+
+  /// Live multi-language translator for core app UI labels across all 9 supported languages!
+  String t(String key) {
+    final lang = _selectedLanguage.toLowerCase();
+    final map = <String, Map<String, String>>{
+      'home': {
+        'fr': 'Accueil', 'es': 'Inicio', 'ar': 'الرئيسية', 'de': 'Start',
+        'pt': 'Início', 'yo': 'Ile', 'ha': 'Gida', 'ig': 'Ụlọ',
+      },
+      'watch': {
+        'fr': 'Vidéos', 'es': 'Videos', 'ar': 'فيديو', 'de': 'Videos',
+        'pt': 'Vídeos', 'yo': 'Fídíò', 'ha': 'Bidiyo', 'ig': 'Vidio',
+      },
+      'nearby': {
+        'fr': 'Proche', 'es': 'Cerca', 'ar': 'قريب', 'de': 'In der Nähe',
+        'pt': 'Perto', 'yo': 'Nítòsí', 'ha': 'Kusa', 'ig': 'Nso',
+      },
+      'market': {
+        'fr': 'Marché', 'es': 'Mercado', 'ar': 'السوق', 'de': 'Markt',
+        'pt': 'Mercado', 'yo': 'Ọjà', 'ha': 'Kasuwa', 'ig': 'Ahịa',
+      },
+      'alerts': {
+        'fr': 'Alertes', 'es': 'Alertas', 'ar': 'تنبيهات', 'de': 'Hinweise',
+        'pt': 'Alertas', 'yo': 'Ìfitónilétí', 'ha': 'Sanarwa', 'ig': 'Ọkwa',
+      },
+      'menu': {
+        'fr': 'Menu', 'es': 'Menú', 'ar': 'القائمة', 'de': 'Menü',
+        'pt': 'Menu', 'yo': 'Àtòjọ', 'ha': 'Menu', 'ig': 'Nchịkọta',
+      },
+      'upload_video': {
+        'fr': 'Publier Vidéo / Post', 'es': 'Subir Video / Post', 'ar': 'رفع فيديو / منشور',
+        'de': 'Video / Beitrag teilen', 'pt': 'Enviar Vídeo / Post',
+        'yo': 'Fi Fídíò Sílẹ̀', 'ha': 'Loda Bidiyo', 'ig': 'Bulite Vidio',
+      },
+      'go_live': {
+        'fr': 'Passer en Direct', 'es': 'Ir en Vivo', 'ar': 'بث مباشر',
+        'de': 'Live gehen', 'pt': 'Ao Vivo',
+        'yo': 'Lọ Láyìfù', 'ha': 'Fara Live', 'ig': 'Gaa Live',
+      },
+      'ai_assistant': {
+        'fr': 'Assistant IA LocalFix', 'es': 'Asistente IA LocalFix', 'ar': 'مساعد LocalFix الذكي',
+        'de': 'LocalFix KI-Assistent', 'pt': 'Assistente IA LocalFix',
+        'yo': 'Olùrànlọ́wọ́ AI LocalFix', 'ha': 'Mataimakin AI LocalFix', 'ig': 'Enyemaka AI LocalFix',
+      },
+    };
+
+    String code = 'en';
+    if (lang.contains('français') || lang.contains('french')) code = 'fr';
+    else if (lang.contains('español') || lang.contains('spanish')) code = 'es';
+    else if (lang.contains('العربية') || lang.contains('arabic')) code = 'ar';
+    else if (lang.contains('deutsch') || lang.contains('german')) code = 'de';
+    else if (lang.contains('português') || lang.contains('portuguese')) code = 'pt';
+    else if (lang.contains('yorùbá') || lang.contains('yoruba')) code = 'yo';
+    else if (lang.contains('hausa')) code = 'ha';
+    else if (lang.contains('igbo')) code = 'ig';
+
+    if (code != 'en' && map[key]?[code] != null) return map[key]![code]!;
+    switch (key) {
+      case 'home': return 'Home';
+      case 'watch': return 'Watch';
+      case 'nearby': return 'Nearby';
+      case 'market': return 'Market';
+      case 'alerts': return 'Alerts';
+      case 'menu': return 'Menu';
+      case 'upload_video': return 'Upload Video / Post';
+      case 'go_live': return 'Go Live / Live Hub';
+      case 'ai_assistant': return 'LocalFix AI Assistant';
+      default: return key;
+    }
   }
 
   void setNotifications({

@@ -219,23 +219,24 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
   ];
 
   // 100% Fix & Trade Gifts — NO Lion! Every single gift has its own custom animation & energetic sound!
+  // 100% Fix & Trade-Themed Gifts (Minimum gift = 50 coins · ZERO free coins!)
   static const List<_LiveGiftOption> _gifts = [
-    _LiveGiftOption(name: 'Tape Measure', emoji: '📏', coins: 5, tier: 'standard', subtitle: 'Exact spec', gradient: [Color(0xFFF59E0B), Color(0xFFD97706)]),
-    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 10, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF1580D8), Color(0xFF9333EA)]),
-    _LiveGiftOption(name: 'Hammer', emoji: '🔨', coins: 25, tier: 'standard', subtitle: 'Heavy strike', gradient: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
-    _LiveGiftOption(name: 'Screwdriver', emoji: '🪛', coins: 40, tier: 'standard', subtitle: 'Precision turn', gradient: [Color(0xFF0EA5E9), Color(0xFF2563EB)]),
-    _LiveGiftOption(name: 'Welding Torch', emoji: '🔥', coins: 60, tier: 'standard', subtitle: 'Hot weld!', gradient: [Color(0xFFF97316), Color(0xFFDC2626)]),
-    _LiveGiftOption(name: 'Power Saw', emoji: '🪚', coins: 75, tier: 'standard', subtitle: 'Wood cutter', gradient: [Color(0xFFF43F5E), Color(0xFFBE123C)]),
-    _LiveGiftOption(name: 'Paint Roller', emoji: '🖌️', coins: 100, tier: 'standard', subtitle: 'Fresh coat', gradient: [Color(0xFFEC4899), Color(0xFF8B5CF6)]),
-    _LiveGiftOption(name: 'Pro Toolbox', emoji: '🧰', coins: 150, tier: 'standard', subtitle: 'Full fix kit', gradient: [Color(0xFF10B981), Color(0xFF0D9488)]),
-    _LiveGiftOption(name: 'Power Drill', emoji: '⚡', coins: 300, tier: 'standard', subtitle: 'High torque', gradient: [Color(0xFFFACC15), Color(0xFFD97706)]),
-    _LiveGiftOption(name: 'Solar Panel', emoji: '☀️', coins: 400, tier: 'standard', subtitle: 'Clean energy', gradient: [Color(0xFFFBBF24), Color(0xFF0284C7)]),
-    _LiveGiftOption(name: 'Heavy Crane', emoji: '🏗️', coins: 500, tier: 'standard', subtitle: 'Big builder', gradient: [Color(0xFFC026D3), Color(0xFFEC4899)]),
-    _LiveGiftOption(name: 'Service Truck', emoji: '🚚', coins: 1000, tier: 'epic', subtitle: 'EPIC DISPATCH', gradient: [Color(0xFFEF4444), Color(0xFFF97316)]),
-    _LiveGiftOption(name: 'Rescue Jet', emoji: '✈️', coins: 2500, tier: 'epic', subtitle: 'EPIC FLYBY', gradient: [Color(0xFF38BDF8), Color(0xFF4F46E5)]),
-    _LiveGiftOption(name: 'Master Workshop', emoji: '🏭', coins: 10000, tier: 'mega', subtitle: 'MEGA GARAGE', gradient: [Color(0xFFA855F7), Color(0xFFEC4899)]),
+    _LiveGiftOption(name: 'Tape Measure', emoji: '📏', coins: 50, tier: 'standard', subtitle: 'Exact spec', gradient: [Color(0xFFF59E0B), Color(0xFFD97706)]),
+    _LiveGiftOption(name: 'Wrench', emoji: '🔧', coins: 75, tier: 'standard', subtitle: 'Pro ratchet', gradient: [Color(0xFF1580D8), Color(0xFF0D47A1)]),
+    _LiveGiftOption(name: 'Hammer', emoji: '🔨', coins: 100, tier: 'standard', subtitle: 'Heavy strike', gradient: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
+    _LiveGiftOption(name: 'Screwdriver', emoji: '🪛', coins: 150, tier: 'standard', subtitle: 'Precision turn', gradient: [Color(0xFF0EA5E9), Color(0xFF2563EB)]),
+    _LiveGiftOption(name: 'Welding Torch', emoji: '🔥', coins: 200, tier: 'standard', subtitle: 'Hot weld!', gradient: [Color(0xFFF97316), Color(0xFFDC2626)]),
+    _LiveGiftOption(name: 'Power Saw', emoji: '🪚', coins: 300, tier: 'standard', subtitle: 'Wood cutter', gradient: [Color(0xFFF43F5E), Color(0xFFBE123C)]),
+    _LiveGiftOption(name: 'Paint Roller', emoji: '🖌️', coins: 400, tier: 'standard', subtitle: 'Fresh coat', gradient: [Color(0xFFEC4899), Color(0xFF1580D8)]),
+    _LiveGiftOption(name: 'Pro Toolbox', emoji: '🧰', coins: 500, tier: 'standard', subtitle: 'Full fix kit', gradient: [Color(0xFF10B981), Color(0xFF0D9488)]),
+    _LiveGiftOption(name: 'Power Drill', emoji: '⚡', coins: 750, tier: 'standard', subtitle: 'High torque', gradient: [Color(0xFFFACC15), Color(0xFFD97706)]),
+    _LiveGiftOption(name: 'Solar Panel', emoji: '☀️', coins: 1000, tier: 'epic', subtitle: 'Clean energy', gradient: [Color(0xFFFBBF24), Color(0xFF0284C7)]),
+    _LiveGiftOption(name: 'Heavy Crane', emoji: '🏗️', coins: 1500, tier: 'epic', subtitle: 'Big builder', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
+    _LiveGiftOption(name: 'Service Truck', emoji: '🚚', coins: 2500, tier: 'epic', subtitle: 'EPIC DISPATCH', gradient: [Color(0xFFEF4444), Color(0xFFF97316)]),
+    _LiveGiftOption(name: 'Rescue Jet', emoji: '✈️', coins: 5000, tier: 'epic', subtitle: 'EPIC FLYBY', gradient: [Color(0xFF38BDF8), Color(0xFF1580D8)]),
+    _LiveGiftOption(name: 'Master Workshop', emoji: '🏭', coins: 10000, tier: 'mega', subtitle: 'MEGA GARAGE', gradient: [Color(0xFF1580D8), Color(0xFFF58220)]),
     _LiveGiftOption(name: 'Mega Excavator', emoji: '🚜', coins: 25000, tier: 'mega', subtitle: 'MEGA MACHINE', gradient: [Color(0xFFF59E0B), Color(0xFFB45309)]),
-    _LiveGiftOption(name: 'Smart City Grid', emoji: '🏙️', coins: 50000, tier: 'mega', subtitle: 'ULTIMATE FIX', gradient: [Color(0xFF22D3EE), Color(0xFF6366F1)]),
+    _LiveGiftOption(name: 'Smart City Grid', emoji: '🏙️', coins: 50000, tier: 'mega', subtitle: 'ULTIMATE FIX', gradient: [Color(0xFF22D3EE), Color(0xFF1580D8)]),
   ];
 
   @override

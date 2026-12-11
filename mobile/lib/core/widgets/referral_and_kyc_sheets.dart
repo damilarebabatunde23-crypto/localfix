@@ -71,7 +71,7 @@ class ReferralCoinsSheet {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Invite Friends & Earn +200 Coins',
+                          'Invite Friends to LocalFix',
                           style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 16.5, fontWeight: FontWeight.w900),
                         ),
                       ),
@@ -79,7 +79,7 @@ class ReferralCoinsSheet {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Share your personal code below. When a friend enters it, BOTH of you instantly receive +200 LocalFix Coins!',
+                    'Share your personal invite code to build your LocalFix Ambassador network and track every friend who joins.',
                     style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
                   ),
                   const SizedBox(height: 14),

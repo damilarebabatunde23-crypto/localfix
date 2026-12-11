@@ -827,31 +827,31 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
             _buildBottomNavItem(
               index: 0,
               icon: _activeTabIndex == 0 ? Icons.home_filled : Icons.home_outlined,
-              label: 'Home',
+              label: AppSettings().t('home'),
               isDark: isDark,
             ),
             _buildBottomNavItem(
               index: 1,
               icon: _activeTabIndex == 1 ? Icons.smart_display : Icons.smart_display_outlined,
-              label: 'Watch',
+              label: AppSettings().t('watch'),
               isDark: isDark,
             ),
             _buildBottomNavItem(
               index: 2,
               icon: _activeTabIndex == 2 ? Icons.people_alt : Icons.people_alt_outlined,
-              label: 'Nearby',
+              label: AppSettings().t('nearby'),
               isDark: isDark,
             ),
             _buildBottomNavItem(
               index: 3,
               icon: _activeTabIndex == 3 ? Icons.storefront : Icons.storefront_outlined,
-              label: 'Market',
+              label: AppSettings().t('market'),
               isDark: isDark,
             ),
             _buildBottomNavItem(
               index: 4,
               icon: _activeTabIndex == 4 ? Icons.notifications : Icons.notifications_none_rounded,
-              label: 'Alerts',
+              label: AppSettings().t('alerts'),
               badgeText: _unreadNotificationsCount > 0
                   ? (_unreadNotificationsCount > 9 ? '9+' : '$_unreadNotificationsCount')
                   : null,
@@ -860,7 +860,7 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
             _buildBottomNavItem(
               index: 5,
               icon: Icons.menu_rounded,
-              label: 'Menu',
+              label: AppSettings().t('menu'),
               isDark: isDark,
             ),
           ],

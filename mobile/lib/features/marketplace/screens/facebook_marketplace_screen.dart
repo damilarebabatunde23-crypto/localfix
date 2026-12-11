@@ -407,7 +407,9 @@ class _FacebookMarketplaceScreenState extends State<FacebookMarketplaceScreen> {
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           style: TextStyle(color: AppColors.textPrimaryCol(isDark)),
                           decoration: InputDecoration(
-                            labelText: mode == 'rent' ? 'Rent Rate (USD)' : 'Price (USD)',
+                            labelText: mode == 'rent'
+                                ? 'Rent Rate (${_settings.currentCountry.symbol} ${_settings.currentCountry.currencyCode})'
+                                : 'Price (${_settings.currentCountry.symbol} ${_settings.currentCountry.currencyCode})',
                             filled: true,
                             fillColor: AppColors.inputBg(isDark),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -529,6 +531,10 @@ class _FacebookMarketplaceScreenState extends State<FacebookMarketplaceScreen> {
                                 return;
                               }
                               setSheetState(() => submitting = true);
+                              final rate = _settings.currentCountry.exchangeRateFromUsd;
+                              final localDeposit = double.tryParse(depositCtrl.text.trim()) ?? 0;
+                              final priceInUsd = rate > 0 ? (p / rate) : p;
+                              final depositInUsd = rate > 0 ? (localDeposit / rate) : localDeposit;
                               final res = await MobileApiService().createMarketplaceListing(
                                 sellerEmail: _settings.userEmail,
                                 sellerName: _settings.userName,
@@ -539,9 +545,9 @@ class _FacebookMarketplaceScreenState extends State<FacebookMarketplaceScreen> {
                                 description: descCtrl.text.trim(),
                                 category: category,
                                 condition: condition,
-                                priceUsd: p,
+                                priceUsd: double.parse(priceInUsd.toStringAsFixed(2)),
                                 rentUnit: rentUnit,
-                                depositUsd: double.tryParse(depositCtrl.text.trim()) ?? 0,
+                                depositUsd: double.parse(depositInUsd.toStringAsFixed(2)),
                                 location: _settings.userCity,
                                 imageUrl: uploadedImageUrl ?? '',
                               );
