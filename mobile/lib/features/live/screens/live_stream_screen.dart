@@ -1691,33 +1691,41 @@ class _LiveStreamScreenState extends State<LiveStreamScreen> with TickerProvider
     }
     Navigator.pop(context);
 
-    if (_streamId != null) {
-      final res = await MobileApiService().interactLiveStream(
-        _streamId!,
-        action: 'gift',
-        userName: _settings.userName,
-        userEmail: _settings.userEmail,
-        giftName: gift.name,
-        giftEmoji: gift.emoji,
-        coins: gift.coins,
-        tier: gift.tier,
-        target: (_cohostMode == 'battle' || _cohosts.isNotEmpty) ? _giftTarget : 'host',
+    if (_streamId == null || _settings.userEmail.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please log in and join an active Live stream to send gifts.'),
+          backgroundColor: AppColors.fbLoveRed,
+        ),
       );
-      if (!mounted) return;
-      if (res != null && res['insufficient_coins'] == true) {
-        final bal = (res['wallet_coins'] as num?)?.toInt() ?? 0;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Not enough coins ($bal available, need ${gift.coins}). Top up your wallet!'),
-            backgroundColor: AppColors.fbOrange,
-          ),
-        );
-        _openBuyCoinsSheet();
-        return;
-      }
+      return;
     }
 
+    final res = await MobileApiService().interactLiveStream(
+      _streamId!,
+      action: 'gift',
+      userName: _settings.userName,
+      userEmail: _settings.userEmail,
+      giftName: gift.name,
+      giftEmoji: gift.emoji,
+      coins: gift.coins,
+      tier: gift.tier,
+      target: (_cohostMode == 'battle' || _cohosts.isNotEmpty) ? _giftTarget : 'host',
+    );
     if (!mounted) return;
+    if (res == null || res['insufficient_coins'] == true || res['success'] == false) {
+      final bal = (res?['wallet_coins'] as num?)?.toInt() ?? 0;
+      final errMsg = (res?['error'] ?? 'Not enough coins ($bal available, need ${gift.coins}). Buy Coins to send gifts!').toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errMsg),
+          backgroundColor: AppColors.fbOrange,
+        ),
+      );
+      _openBuyCoinsSheet();
+      return;
+    }
+
     setState(() {
       _totalGiftCoins += gift.coins;
       _comments.add(_LiveChatEntry(
