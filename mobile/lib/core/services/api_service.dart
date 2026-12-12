@@ -944,6 +944,24 @@ class MobileApiService {
         if (reviewText.isNotEmpty) 'review_text': reviewText,
       });
 
+  Future<Map<String, dynamic>> initBookingEscrowPay({
+    required int bookingId,
+    required String email,
+    required String currency,
+  }) =>
+      _request('POST', '/bookings/$bookingId/pay/init/', body: {
+        'email': email,
+        'currency': currency,
+      });
+
+  Future<Map<String, dynamic>> verifyBookingEscrowPay({
+    required int bookingId,
+    required String reference,
+  }) =>
+      _request('POST', '/bookings/$bookingId/pay/verify/', body: {
+        'reference': reference,
+      });
+
   String bookingReceiptUrl(int bookingId) => '$baseUrl/bookings/$bookingId/receipt/';
 
   Future<Map<String, dynamic>> fetchReferralInfo({required String email}) =>

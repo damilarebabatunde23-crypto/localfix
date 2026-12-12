@@ -6,18 +6,21 @@ import '../../../core/localization/app_settings.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/localfix_logo.dart';
+import '../../../core/widgets/user_profile_sheet.dart';
 
 class _AiMessage {
   final String text;
   final bool isUser;
   final String time;
   final String? localImagePath;
+  final List<Map<String, dynamic>> recommendedUsers;
 
   const _AiMessage({
     required this.text,
     required this.isUser,
     required this.time,
     this.localImagePath,
+    this.recommendedUsers = const [],
   });
 }
 
@@ -56,10 +59,10 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
             'How do I attract more clients?',
           ]
         : const [
+            'Recommend a plumber or electrician near me',
             'My pipe is leaking — how do I fix it?',
-            'Estimate cost to fix AC or Solar',
-            'How does Escrow (1% fee / 0% cancel) work?',
-            'Show me available artisans right now',
+            'How does 5% Escrow & Paystack PDF receipt work?',
+            'Tell me everything about LocalFix App & Website',
           ];
 
     _messages.add(
@@ -260,12 +263,21 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
 
     if (!mounted) return;
     final serverAnswer = (res['success'] == true) ? (res['answer'] ?? '').toString().trim() : '';
+    final rawRecs = (res['recommended_users'] is List)
+        ? res['recommended_users'] as List
+        : (res['recommended_workers'] is List ? res['recommended_workers'] as List : const []);
+    final recs = rawRecs.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     final reply = serverAnswer.isNotEmpty
         ? serverAnswer
         : _answerFromBuiltInBrain(q, hasPhoto: imageToSend != null);
 
     setState(() {
-      _messages.add(_AiMessage(text: reply, isUser: false, time: timeStr));
+      _messages.add(_AiMessage(
+        text: reply,
+        isUser: false,
+        time: timeStr,
+        recommendedUsers: recs,
+      ));
       _isThinking = false;
     });
     _scrollToBottom();
@@ -306,11 +318,11 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
           '• Enter what needs fixing, your address, preferred schedule, and budget — it creates a real tracked booking and sends a booking card in Messenger.\n'
           '• Open the **Alerts / Escrow Vault** tab to track status (`Requested → Accepted → Escrow Funded → Completed`), release funds safely, and leave a **5-Star Rating & Review**!';
     }
-    if (q.contains('escrow') || q.contains('refund') || q.contains('dispute') || q.contains('safe') || q.contains('scam') || q.contains('fee')) {
-      return '🔐 **LocalFix Escrow Protection & Refund Policy:**\n'
-          '• Client payments stay locked safely in Escrow custody until the job is inspected and completed.\n'
-          '• **1% platform fee** on completed release; **0% fee (100% refund)** on cancelled jobs.\n'
-          '• Track all active bookings & release controls in **Alerts → Escrow Vault**, or review the full **Terms, Privacy & Escrow Policy** in **☰ Menu**.';
+    if (q.contains('escrow') || q.contains('refund') || q.contains('dispute') || q.contains('safe') || q.contains('scam') || q.contains('fee') || q.contains('receipt') || q.contains('pdf')) {
+      return '🔐 **LocalFix Escrow Protection, 5% Fee & Paystack PDF Receipts:**\n'
+          '• **Step 1 (Negotiate Free):** Client & Artisan negotiate in Escrow Vault until both agree on the price. No PDF receipt is issued before payment.\n'
+          '• **Step 2 (Pay & Fund Escrow via Paystack):** Client pays securely via Paystack in local currency — funds lock in Escrow custody and the **Paystack-Verified PDF Receipt** unlocks immediately.\n'
+          '• **Step 3 (Release & Complete):** Only the Client can release funds when work is done — LocalFix retains **5% Escrow fee** and credits **95%** to the Artisan\'s Wallet!';
     }
     if (q.contains('live') || q.contains('stream') || q.contains('battle') || q.contains('voice') || q.contains('gift') || q.contains('4 player') || q.contains('cohost')) {
       return '🔴 **LocalFix LIVE, 4-Player Joint Video, Voice Rooms & Fix Gifts:**\n'
@@ -542,6 +554,111 @@ class _LocalFixAiScreenState extends State<LocalFixAiScreen> {
                             height: 1.4,
                           ),
                         ),
+                        if (!msg.isUser && msg.recommendedUsers.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          ...msg.recommendedUsers.map((u) {
+                            final name = (u['name'] ?? 'LocalFix User').toString();
+                            final email = (u['email'] ?? '').toString();
+                            final trade = (u['trade'] ?? u['profession'] ?? 'Verified Fixer').toString();
+                            final userCity = (u['city'] ?? 'Global').toString();
+                            final avatar = (u['avatar_url'] ?? u['avatar'] ?? '').toString();
+                            final role = (u['role'] ?? 'Artisan').toString();
+                            final isVer = u['is_verified'] == true;
+                            final isComp = u['is_company_verified'] == true;
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 7),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: AppColors.scaffoldBg(isDark),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: AppColors.primary,
+                                    backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                                    child: avatar.isEmpty
+                                        ? Text(
+                                            name.isNotEmpty ? name[0].toUpperCase() : 'L',
+                                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: AppColors.textPrimaryCol(isDark),
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12.5,
+                                                ),
+                                              ),
+                                            ),
+                                            if (isVer || isComp) ...[
+                                              const SizedBox(width: 4),
+                                              Icon(
+                                                Icons.verified_rounded,
+                                                size: 14,
+                                                color: isComp ? AppColors.fbOrange : AppColors.primary,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        Text(
+                                          '$trade · $userCity',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: AppColors.textSecondaryCol(isDark),
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.fbOrange,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () {
+                                      UserProfileSheet.show(
+                                        context,
+                                        name: name,
+                                        email: email,
+                                        avatar: avatar,
+                                        role: role,
+                                        trade: trade,
+                                        city: userCity,
+                                        isVerified: isVer,
+                                        isCompanyVerified: isComp,
+                                      );
+                                    },
+                                    child: const Text(
+                                      'Profile / Book',
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
                         const SizedBox(height: 4),
                         Text(
                           msg.time,

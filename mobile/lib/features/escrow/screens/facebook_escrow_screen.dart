@@ -126,6 +126,209 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     }
   }
 
+  Future<void> _payAndFundEscrow(Map<String, dynamic> b) async {
+    final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+    if (bookingId <= 0) return;
+    final budgetUsd = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+    if (budgetUsd <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please negotiate and agree on a price greater than 0 before funding Escrow.'),
+          backgroundColor: AppColors.fbOrange,
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Opening Paystack Escrow Checkout...'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    final res = await MobileApiService().initBookingEscrowPay(
+      bookingId: bookingId,
+      email: _settings.userEmail.isNotEmpty
+          ? _settings.userEmail
+          : (b['customer_email'] ?? '').toString(),
+      currency: _settings.currentCountry.currencyCode,
+    );
+    if (!mounted) return;
+
+    if (res['already_paid'] == true) {
+      await _loadBookings();
+      return;
+    }
+
+    final authUrl = (res['authorization_url'] ?? '').toString();
+    final ref = (res['reference'] ?? '').toString();
+    if (res['success'] != true || authUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text((res['error'] ?? 'Could not start Paystack Escrow payment.').toString()),
+          backgroundColor: AppColors.fbLoveRed,
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri.tryParse(authUrl);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+
+    if (!mounted) return;
+    final isDark = _settings.isDarkMode;
+    final chargeCurr = (res['charge_currency'] ?? _settings.currentCountry.currencyCode).toString();
+    final chargeAmt = (res['charge_amount'] as num?)?.toDouble() ?? 0.0;
+    final feePct = (res['platform_fee_percent'] as num?)?.toDouble() ?? 5.0;
+    final feeUsd = (res['platform_fee_usd'] as num?)?.toDouble() ?? (budgetUsd * feePct / 100);
+    final netUsd = (res['artisan_payout_usd'] as num?)?.toDouble() ?? (budgetUsd - feeUsd);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        bool verifying = false;
+        return StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            backgroundColor: AppColors.cardBg(isDark),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
+              children: [
+                const Icon(Icons.verified_user_rounded, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Verify Paystack Escrow',
+                    style: TextStyle(
+                      color: AppColors.textPrimaryCol(isDark),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Complete payment on the Paystack checkout page, then tap Verify below to lock Escrow and unlock your official PDF Receipt.',
+                  style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 12.5, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.scaffoldBg(isDark),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dividerCol(isDark)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Paystack Total: $chargeCurr ${chargeAmt.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          color: AppColors.textPrimaryCol(isDark),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'LocalFix Escrow Fee (${feePct.toStringAsFixed(0)}%): ${_settings.formatLocalAmount(feeUsd)}',
+                        style: const TextStyle(color: AppColors.fbOrange, fontWeight: FontWeight.w700, fontSize: 12),
+                      ),
+                      Text(
+                        'Artisan Net Payout (${(100 - feePct).toStringAsFixed(0)}%): ${_settings.formatLocalAmount(netUsd)}',
+                        style: const TextStyle(color: AppColors.fbGreen, fontWeight: FontWeight.w800, fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Ref: $ref',
+                        style: TextStyle(color: AppColors.textSecondaryCol(isDark), fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: verifying ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: verifying
+                    ? null
+                    : () async {
+                        if (uri != null) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                child: const Text('Re-open Paystack'),
+              ),
+              ElevatedButton.icon(
+                icon: verifying
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.check_circle_rounded, size: 16),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.fbGreen,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: verifying
+                    ? null
+                    : () async {
+                        setDlg(() => verifying = true);
+                        final vRes = await MobileApiService().verifyBookingEscrowPay(
+                          bookingId: bookingId,
+                          reference: ref,
+                        );
+                        setDlg(() => verifying = false);
+                        if (!mounted) return;
+                        if (vRes['success'] == true && vRes['paid'] == true) {
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _loadBookings();
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text('Escrow funded via Paystack! Official PDF Receipt unlocked.'),
+                              backgroundColor: AppColors.fbGreen,
+                              action: SnackBarAction(
+                                label: 'View PDF',
+                                textColor: Colors.white,
+                                onPressed: () async {
+                                  final rUri = Uri.tryParse(MobileApiService().bookingReceiptUrl(bookingId));
+                                  if (rUri != null) {
+                                    await launchUrl(rUri, mode: LaunchMode.externalApplication);
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text((vRes['error'] ?? 'Payment not confirmed yet. Finish Paystack checkout and tap Verify again.').toString()),
+                              backgroundColor: AppColors.fbOrange,
+                            ),
+                          );
+                        }
+                      },
+                label: const Text('I Have Paid · Verify'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _openNegotiatePriceDialog(Map<String, dynamic> b) {
     final isDark = _settings.isDarkMode;
     final bookingId = (b['id'] as num?)?.toInt() ?? 0;
@@ -1125,8 +1328,8 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             ),
-                            onPressed: () => _runBookingAction(bookingId, 'fund_escrow'),
-                            label: const Text('Lock in Escrow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            onPressed: () => _payAndFundEscrow(b),
+                            label: const Text('Pay & Fund Escrow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
                         if (status == 'escrow_funded' && iAmCustomerOnJob)
                           ElevatedButton.icon(
@@ -1187,7 +1390,9 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                             )),
                             label: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                           ),
-                        if (bookingId > 0 && (status == 'escrow_funded' || status == 'completed'))
+                        if (bookingId > 0 &&
+                            (b['escrow_paid'] == true || b['receipt_available'] == true) &&
+                            (status == 'escrow_funded' || status == 'completed'))
                           OutlinedButton.icon(
                             icon: const Icon(Icons.receipt_long_rounded, size: 14),
                             style: OutlinedButton.styleFrom(
@@ -1205,6 +1410,19 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                             label: Text(
                               status == 'completed' ? 'Final Receipt (PDF)' : 'Payment Receipt (PDF)',
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        if (status == 'requested' || status == 'accepted')
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: AppColors.fbOrange.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.fbOrange.withValues(alpha: 0.35)),
+                            ),
+                            child: const Text(
+                              '🔒 PDF Receipt unlocks after Paystack Escrow payment (5% fee)',
+                              style: TextStyle(color: AppColors.fbOrange, fontSize: 11, fontWeight: FontWeight.w700),
                             ),
                           ),
                       ],

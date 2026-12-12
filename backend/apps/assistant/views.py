@@ -806,6 +806,32 @@ class AssistantChatView(APIView):
                 print(f"Could not fetch photo_url for Gemini vision: {exc}")
         return None
 
+    def _match_workers_for_prompt(self, text, currency='USD', limit=4):
+        """Find real registered WorkerProfiles matching the user's question/trade."""
+        q = (text or '').lower()
+        trade_keywords = [
+            'plumb', 'electr', 'solar', 'inverter', 'ac', 'hvac', 'fridge', 'mechanic',
+            'auto', 'car', 'generator', 'carpent', 'wood', 'paint', 'weld', 'mason',
+            'tile', 'phone', 'laptop', 'appliance', 'lock', 'roof', 'tech', 'repair',
+        ]
+        matched_tokens = [k for k in trade_keywords if k in q]
+        wants_rec = bool(matched_tokens) or any(
+            w in q for w in ('recommend', 'who can', 'find', 'artisan', 'fixer', 'worker', 'user', 'hire', 'near me', 'best')
+        )
+        if not wants_rec:
+            return []
+        qs = WorkerProfile.objects.select_related('user').all()
+        if matched_tokens:
+            cond = Q()
+            for tok in matched_tokens[:6]:
+                cond |= Q(profession__icontains=tok) | Q(bio__icontains=tok) | Q(user__full_name__icontains=tok)
+            found = list(qs.filter(cond).order_by('-rating')[:limit])
+        else:
+            found = []
+        if not found:
+            found = list(qs.order_by('-rating')[:limit])
+        return self._serialize_workers(found, currency=currency)
+
     def call_gemini(
         self,
         text,
@@ -819,18 +845,28 @@ class AssistantChatView(APIView):
         resolved_time='',
         resolved_tz='UTC',
     ):
+        rec_workers = self._match_workers_for_prompt(text, currency=currency, limit=4)
+        rec_block = ''
+        if rec_workers:
+            lines = [f"- {w['name']} ({w['profession']}, Rating {w['rating']}★, {w['callout_rate']})" for w in rec_workers]
+            rec_block = (
+                " REAL REGISTERED LOCALFIX ARTISANS MATCHING THIS REQUEST (recommend them by name & trade when helpful):\n"
+                + "\n".join(lines) + "\n"
+            )
+
         system_instruction = (
-            f"You are the LocalFix AI Assistant & Expert Repair Vision Copilot for a worldwide artisan service platform. "
+            f"You are the LocalFix AI Assistant & Expert Repair Vision Copilot across BOTH the LocalFix Website and the LocalFix Mobile App (Android/iOS). "
             f"Today's date is {resolved_date} and the current time is {resolved_time} ({resolved_tz}). "
             f"The user is based in or near {location}, using currency {currency}. "
-            f"Answer ANY question the user asks clearly, accurately, and directly — whether it is about a photo they uploaded, "
-            f"a repair/fix (plumbing, electrical, solar, AC, car, phone, appliance, carpentry, painting, welding, etc.), "
-            f"general knowledge, math, or LocalFix app features. "
-            f"When an image is attached, carefully examine the image and explain: "
-            f"1) Exactly what you see in the photo and what is wrong or damaged, "
-            f"2) Clear step-by-step fix instructions & materials/tools needed, "
-            f"3) Important safety warnings, "
-            f"4) Estimated repair cost in {currency} and which LocalFix artisan specialty to book if a pro is needed."
+            f"{rec_block}"
+            f"Answer ANY question clearly, accurately, and directly — including: "
+            f"(A) ALL repair & fix topics (plumbing, electrical, solar/inverter, AC/HVAC, fridge, car/mechanic, generator, phone/laptop/TV, carpentry, roofing, painting, welding, masonry, appliances, locks, home safety); "
+            f"(B) Recommending real LocalFix artisans/users on the platform; "
+            f"(C) Everything about BOTH the LocalFix Website and the LocalFix Mobile App: "
+            f"1) Escrow & 5% Platform Fee: Negotiation is free; when agreed, Client funds Escrow via real Paystack Checkout in their regional currency, which unlocks the official Paystack-verified PDF Receipt; when the Client marks the job complete, LocalFix keeps 5% Escrow protection fee and releases 95% to the Artisan's withdrawable Wallet. "
+            f"2) Mobile App Live & Paid Fix Gifts: 24 animated Fix Gifts with custom music (zero free coins; buy coins via Paystack in 20+ currencies; TikTok-style 70% streamer / 30% LocalFix split; bank withdrawal with 4-digit PIN). "
+            f"3) Profiles, 4-Column Video Grid & Past Video Comments, Nearby & Worldwide Live GPS Map, Voice/Video Calls with ringtones, Marketplace tool rentals/sales, AI KYC Verification ($5 fee), and Fixes-Only moderation. "
+            f"When an image is attached, explain: 1) What is wrong/damaged, 2) Step-by-step fix & materials, 3) Safety warnings, 4) Estimated cost in {currency} and which LocalFix artisan specialty to book."
         )
 
         user_prompt = text.strip() if (text and text.strip()) else "Please inspect this photo and tell me what is wrong, how to fix it, what materials/tools are needed, and the estimated cost."
@@ -861,9 +897,10 @@ class AssistantChatView(APIView):
                     return {
                         'reply': candidate,
                         'category': 'photo_diagnosis' if inline_img else 'ai_diagnosed',
+                        'recommended_workers': rec_workers,
                         'suggested_questions': [
                             'What materials do I need to fix this?',
-                            'Show me available artisans right now',
+                            'Recommend an artisan near me for this job',
                         ],
                         'action_links': [
                             {'label': '🛠️ Browse Verified Artisans', 'url': '/services'},
