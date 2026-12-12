@@ -39,13 +39,13 @@ import { resolveNotificationTarget, showSystemNotification } from '@/lib/notific
 import { cn, formatTimeAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
-// Facebook-style 5 center icon tabs
+// 5 core web navigation tabs (Live Streaming stays mobile-first; Web features Live GPS Tracker)
 const CENTER_TABS = [
   { label: 'Home', path: '/', icon: Home },
   { label: 'Watch', path: '/feed', icon: Tv },
   { label: 'Marketplace', path: '/marketplace', icon: Store },
   { label: 'Nearby Map', path: '/map', icon: MapPin },
-  { label: 'Live', path: '/live', icon: Radio, isLive: true },
+  { label: 'Track Job', path: '/tracking', icon: Navigation },
 ]
 
 // Everything else neatly organized inside the Hamburger Menu
@@ -495,9 +495,6 @@ export default function Navbar() {
                         )}
                         strokeWidth={isActive ? 2.4 : 1.9}
                       />
-                      {tab.isLive && (
-                        <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1B212E]" />
-                      )}
                     </div>
                     {isActive && (
                       <span className="absolute bottom-0 left-2 right-2 h-[3px] rounded-t-full bg-[#1580D8]" />

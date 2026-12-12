@@ -169,29 +169,74 @@ export default function AIAssistantPopup() {
     setLoading(true)
 
     try {
-      const data = await assistantApi.sendChat(
-        promptText,
-        sessionId,
-        currency,
-        locationName,
-        currentPhotoUrl,
-        currentImageBase64
-      )
+      let data: any = null
+      try {
+        data = await assistantApi.sendChat(
+          promptText,
+          sessionId,
+          currency,
+          locationName,
+          currentPhotoUrl,
+          currentImageBase64
+        )
+      } catch {
+        data = null
+      }
+
+      // If web backend is unavailable or returned an empty reply, use the same live Gemini AI endpoint as Mobile!
+      let replyText = (data?.reply || data?.answer || data?.message || '').toString().trim()
+      let recommendedWorkers = data?.recommended_workers || []
+
+      if (!replyText) {
+        try {
+          const cleanB64 = currentImageBase64?.includes(',')
+            ? currentImageBase64.split(',')[1]
+            : currentImageBase64
+          const mobileRes = await fetch('https://localfix-app-backend.onrender.com/api/ai/ask/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              question: promptText,
+              message: promptText,
+              city: locationName || 'Worldwide',
+              currency: currency || 'USD',
+              role: useAppStore.getState().user?.role || 'customer',
+              user_name: useAppStore.getState().user?.firstName || 'Guest',
+              ...(cleanB64 ? { image_base64: cleanB64 } : {}),
+            }),
+          })
+          if (mobileRes.ok) {
+            const mobileJson = await mobileRes.json()
+            replyText = (mobileJson?.answer || mobileJson?.reply || '').toString().trim()
+            if (Array.isArray(mobileJson?.recommended_workers) && mobileJson.recommended_workers.length > 0) {
+              recommendedWorkers = mobileJson.recommended_workers
+            }
+          }
+        } catch {
+          // fall through to helpful built-in guidance
+        }
+      }
+
       if (data?.session_id) setSessionId(data.session_id)
+
+      if (!replyText) {
+        replyText = `Here is a quick LocalFix triage for **"${promptText}"**:\n\n• **Safety First:** Turn off the main breaker, water valve, or fuel supply before inspecting.\n• **Next Step:** Browse verified local technicians on the Home page or Nearby Map and book with **Escrow Protection** so funds are released only after you inspect and approve the fix.`
+      }
+
       setMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: data.reply,
+          content: replyText,
           timestamp: new Date(),
           metadata: {
-            category: data.category,
-            recommended_workers: data.recommended_workers,
-            diagnostic_checks: data.diagnostic_checks,
-            estimated_cost_range: data.estimated_cost_range,
-            suggested_questions: data.suggested_questions,
-            action_links: data.action_links,
+            category: data?.category,
+            recommended_workers: recommendedWorkers,
+            diagnostic_checks: data?.diagnostic_checks,
+            estimated_cost_range: data?.estimated_cost_range,
+            suggested_questions: data?.suggested_questions,
+            action_links: data?.action_links,
           },
         },
       ])
@@ -255,26 +300,33 @@ export default function AIAssistantPopup() {
         )}
       </AnimatePresence>
 
-      {/* Resizable AI Popup Window */}
+      {/* Resizable AI Popup Window (wrapped in flex container so expand never shifts/disfigures page) */}
       <AnimatePresence>
         {isAIPopupOpen && (
-          <motion.div
-            role="dialog"
-            aria-label="LocalFix AI Copilot"
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ duration: 0.2 }}
-            className={`fixed z-[80] flex flex-col overflow-hidden rounded-2xl shadow-2xl border transition-[width,height,inset] duration-250 ${
+          <div
+            className={`fixed inset-0 z-[80] pointer-events-none flex ${
               isExpanded
-                ? 'inset-3 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[min(860px,calc(100vw-3rem))] sm:h-[min(84dvh,780px)]'
-                : 'bottom-20 md:bottom-5 right-3 sm:right-5 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[520px] max-h-[76dvh]'
-            } ${
-              isDark
-                ? 'bg-[#1B212E] border-[#2D3648] text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                ? 'items-center justify-center p-3 sm:p-6'
+                : 'items-end justify-end p-3 sm:p-5 pb-20 md:pb-5'
             }`}
           >
+            <motion.div
+              role="dialog"
+              aria-label="LocalFix AI Copilot"
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.97 }}
+              transition={{ duration: 0.18 }}
+              className={`pointer-events-auto flex flex-col overflow-hidden rounded-2xl shadow-2xl border ${
+                isExpanded
+                  ? 'w-full max-w-[840px] h-[min(84dvh,760px)]'
+                  : 'w-full max-w-[400px] h-[520px] max-h-[76dvh]'
+              } ${
+                isDark
+                  ? 'bg-[#1B212E] border-[#2D3648] text-white'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
             {/* Header */}
             <div
               className={`px-4 py-3 flex items-center justify-between gap-2 border-b flex-shrink-0 ${
@@ -586,6 +638,7 @@ export default function AIAssistantPopup() {
               </div>
             </div>
           </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </>

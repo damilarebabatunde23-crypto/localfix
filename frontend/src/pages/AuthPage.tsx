@@ -542,7 +542,13 @@ export default function AuthPage() {
       }
     } catch (err: any) {
       toast.dismiss(t)
-      const msg = err.response?.data?.error || err.message || 'Google authentication failed.'
+      const msg =
+        err.response?.data?.error ||
+        err.response?.data?.detail ||
+        (err.code === 'ERR_NETWORK'
+          ? 'Cannot reach the LocalFix server right now. Please try again in a moment.'
+          : err.message) ||
+        'Google authentication failed.'
       toast.error(msg)
     } finally {
       setGoogleLoading(false)
@@ -1073,8 +1079,8 @@ export default function AuthPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (!profession.trim() || profession.trim().length < 2) {
-                              toast.error('Please enter your profession first before signing up.')
+                            if (accountType === 'worker' && (!profession.trim() || profession.trim().length < 2)) {
+                              toast.error('Please enter your profession first before signing up as an Artisan.')
                               return
                             }
                             handleRealGoogleSignIn(accountType)

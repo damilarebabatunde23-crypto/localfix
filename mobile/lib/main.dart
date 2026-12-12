@@ -618,10 +618,9 @@ class _FacebookMainShellState extends State<FacebookMainShell> with WidgetsBindi
                   child: GestureDetector(
                     onTap: () => _switchTab(0),
                     child: LocalFixLogo(
-                      size: 28,
-                      showWordmark: true,
+                      size: 42,
+                      showWordmark: false,
                       isDark: isDark,
-                      fontSize: 22,
                     ),
                   ),
                 ),
