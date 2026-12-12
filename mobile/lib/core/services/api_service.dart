@@ -913,6 +913,8 @@ class MobileApiService {
     required String location,
     required String scheduleSlot,
     required double budgetUsd,
+    double? amountLocal,
+    String currency = 'USD',
   }) =>
       _request('POST', '/bookings/', body: {
         'customer_email': customerEmail,
@@ -923,7 +925,9 @@ class MobileApiService {
         'service_description': serviceDescription,
         'location': location,
         'schedule_slot': scheduleSlot,
-        'budget_usd': budgetUsd,
+        'budget_usd': double.parse(budgetUsd.toStringAsFixed(2)),
+        if (amountLocal != null && amountLocal > 0) 'amount_local': double.parse(amountLocal.toStringAsFixed(2)),
+        'currency': currency,
       });
 
   Future<Map<String, dynamic>> bookingAction({
@@ -931,6 +935,8 @@ class MobileApiService {
     required String action,
     String actorEmail = '',
     double? proposedBudgetUsd,
+    double? proposedAmountLocal,
+    String currency = '',
     String note = '',
     int? rating,
     String reviewText = '',
@@ -939,6 +945,9 @@ class MobileApiService {
         'action': action,
         if (actorEmail.isNotEmpty) 'actor_email': actorEmail,
         if (proposedBudgetUsd != null) 'proposed_budget_usd': double.parse(proposedBudgetUsd.toStringAsFixed(2)),
+        if (proposedAmountLocal != null && proposedAmountLocal > 0)
+          'proposed_amount_local': double.parse(proposedAmountLocal.toStringAsFixed(2)),
+        if (currency.isNotEmpty) 'currency': currency,
         if (note.isNotEmpty) 'note': note,
         if (rating != null) 'rating': rating,
         if (reviewText.isNotEmpty) 'review_text': reviewText,
@@ -948,10 +957,12 @@ class MobileApiService {
     required int bookingId,
     required String email,
     required String currency,
+    double? amountLocal,
   }) =>
       _request('POST', '/bookings/$bookingId/pay/init/', body: {
         'email': email,
         'currency': currency,
+        if (amountLocal != null && amountLocal > 0) 'amount_local': double.parse(amountLocal.toStringAsFixed(2)),
       });
 
   Future<Map<String, dynamic>> verifyBookingEscrowPay({

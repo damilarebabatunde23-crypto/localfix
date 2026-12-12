@@ -68,7 +68,7 @@ class UserProfileSheet {
     final settings = AppSettings();
     final isDark = settings.isDarkMode;
     final issueCtrl = TextEditingController();
-    final budgetCtrl = TextEditingController(text: '50');
+    final budgetCtrl = TextEditingController();
     final locationCtrl = TextEditingController(
       text: settings.userCity.isNotEmpty ? settings.userCity : artisanCity,
     );
@@ -175,10 +175,11 @@ class UserProfileSheet {
                       width: 120,
                       child: TextField(
                         controller: budgetCtrl,
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         style: TextStyle(color: AppColors.textPrimaryCol(isDark), fontSize: 13),
                         decoration: InputDecoration(
-                          labelText: 'Budget (${settings.currentCountry.symbol})',
+                          labelText: 'Your Price (${settings.currentCountry.symbol})',
+                          hintText: 'Enter price',
                           filled: true,
                           fillColor: AppColors.inputBg(isDark),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -248,7 +249,20 @@ class UserProfileSheet {
                               return;
                             }
                             setSheetState(() => submitting = true);
-                            final budget = budgetCtrl.text.trim();
+                            final budgetRaw = budgetCtrl.text.trim().replaceAll(',', '');
+                            final parsedLocal = double.tryParse(budgetRaw) ?? 0.0;
+                            if (parsedLocal <= 0) {
+                              setSheetState(() => submitting = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Please enter your proposed price in ${settings.currentCountry.currencyCode}.'),
+                                  backgroundColor: AppColors.fbOrange,
+                                ),
+                              );
+                              return;
+                            }
+                            final rate = settings.currentCountry.exchangeRateFromUsd;
+                            final budgetUsdVal = rate > 0 ? (parsedLocal / rate) : parsedLocal;
                             final loc = locationCtrl.text.trim();
                             final sym = settings.currentCountry.symbol;
                             if (artisanEmail.isNotEmpty && settings.userEmail.isNotEmpty) {
@@ -261,7 +275,9 @@ class UserProfileSheet {
                                 serviceDescription: desc,
                                 location: loc,
                                 scheduleSlot: urgency,
-                                budgetUsd: double.tryParse(budget) ?? 50.0,
+                                budgetUsd: budgetUsdVal,
+                                amountLocal: parsedLocal,
+                                currency: settings.currentCountry.currencyCode,
                               );
                               await MobileApiService().sendChatMessage(
                                 senderEmail: settings.userEmail,
@@ -272,7 +288,7 @@ class UserProfileSheet {
                                     '• Service: $desc\n'
                                     '• Schedule: $urgency\n'
                                     '• Location: $loc\n'
-                                    '• Proposed Budget: $sym$budget (Escrow Protected)',
+                                    '• Proposed Budget: $sym$budgetRaw (Escrow Protected)',
                               );
                             }
                             if (!ctx.mounted) return;

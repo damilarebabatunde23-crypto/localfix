@@ -70,6 +70,8 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     int bookingId,
     String action, {
     double? proposedBudgetUsd,
+    double? proposedAmountLocal,
+    String currency = '',
     String note = '',
     int? rating,
     String reviewText = '',
@@ -79,6 +81,8 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
       action: action,
       actorEmail: _settings.userEmail,
       proposedBudgetUsd: proposedBudgetUsd,
+      proposedAmountLocal: proposedAmountLocal,
+      currency: currency,
       note: note,
       rating: rating,
       reviewText: reviewText,
@@ -130,7 +134,9 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
     final bookingId = (b['id'] as num?)?.toInt() ?? 0;
     if (bookingId <= 0) return;
     final budgetUsd = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
-    if (budgetUsd <= 0) {
+    final storedLocal = (b['paid_amount_local'] as num?)?.toDouble() ?? 0.0;
+    final localToCharge = storedLocal > 0 ? storedLocal : budgetUsd;
+    if (localToCharge <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please negotiate and agree on a price greater than 0 before funding Escrow.'),
@@ -152,7 +158,10 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
       email: _settings.userEmail.isNotEmpty
           ? _settings.userEmail
           : (b['customer_email'] ?? '').toString(),
-      currency: _settings.currentCountry.currencyCode,
+      currency: (b['paid_currency'] ?? '').toString().isNotEmpty && storedLocal > 0
+          ? b['paid_currency'].toString()
+          : _settings.currentCountry.currencyCode,
+      amountLocal: localToCharge,
     );
     if (!mounted) return;
 
@@ -332,10 +341,14 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
   void _openNegotiatePriceDialog(Map<String, dynamic> b) {
     final isDark = _settings.isDarkMode;
     final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+    final storedLocal = (b['paid_amount_local'] as num?)?.toDouble() ?? 0.0;
     final currentUsd = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
     final rate = _settings.currentCountry.exchangeRateFromUsd;
     final sym = _settings.currentCountry.symbol;
-    final priceCtrl = TextEditingController(text: (currentUsd * rate).toStringAsFixed(0));
+    final initialLocal = storedLocal > 0 ? storedLocal : currentUsd;
+    final priceCtrl = TextEditingController(
+      text: initialLocal > 0 ? initialLocal.toStringAsFixed(0) : '',
+    );
     final noteCtrl = TextEditingController();
 
     showDialog(
@@ -388,7 +401,7 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.fbOrange, foregroundColor: Colors.white),
             onPressed: () {
-              final localVal = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+              final localVal = double.tryParse(priceCtrl.text.trim().replaceAll(',', '')) ?? 0.0;
               if (localVal <= 0) return;
               final usdVal = rate > 0 ? (localVal / rate) : localVal;
               Navigator.pop(ctx);
@@ -396,6 +409,8 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
                 bookingId,
                 'negotiate',
                 proposedBudgetUsd: usdVal,
+                proposedAmountLocal: localVal,
+                currency: _settings.currentCountry.currencyCode,
                 note: noteCtrl.text.trim(),
               );
             },
@@ -1100,10 +1115,12 @@ class _FacebookEscrowScreenState extends State<FacebookEscrowScreen> {
               final desc = (b['service_description'] ?? '').toString();
               final loc = (b['location'] ?? '').toString();
               final slot = (b['schedule_slot'] ?? '').toString();
-              final budget = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+              final budgetUsd = (b['budget_usd'] as num?)?.toDouble() ?? 0.0;
+              final storedLocal = (b['paid_amount_local'] as num?)?.toDouble() ?? 0.0;
+              final budget = storedLocal > 0 ? storedLocal : budgetUsd;
               final feePercent = (b['platform_fee_percent'] as num?)?.toDouble() ?? 5.0;
-              final feeUsd = (b['platform_fee_usd'] as num?)?.toDouble() ?? (budget * feePercent / 100.0);
-              final netPayoutUsd = (b['artisan_payout_usd'] as num?)?.toDouble() ?? (budget - feeUsd);
+              final feeUsd = (budget * feePercent / 100.0);
+              final netPayoutUsd = (budget - feeUsd);
               final rating = (b['rating'] as num?)?.toInt();
               final reviewText = (b['review_text'] ?? '').toString();
               final stColor = statusColor(status);
