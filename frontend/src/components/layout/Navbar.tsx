@@ -507,8 +507,23 @@ export default function Navbar() {
               })}
             </nav>
 
-            {/* ── RIGHT ZONE (Messenger, Notifications, Profile Avatar) ── */}
+            {/* ── RIGHT ZONE (Theme Toggle, Messenger, Notifications, Profile Avatar) ── */}
             <div className="flex items-center gap-2 flex-shrink-0">
+
+              {/* 0. Light / Dark Mode Toggle Button */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className={circleBtnClass(false)}
+              >
+                {isDark ? (
+                  <Sun className="w-5 h-5 text-amber-300" />
+                ) : (
+                  <Moon className="w-5 h-5 text-slate-700" />
+                )}
+              </button>
 
               {/* 1. Messenger Circular Button */}
               <button

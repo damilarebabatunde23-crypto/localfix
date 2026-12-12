@@ -122,7 +122,7 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-dvh pt-[58px] pb-16 transition-colors ${
+      className={`min-h-dvh pb-16 transition-colors ${
         isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >

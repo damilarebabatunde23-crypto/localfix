@@ -655,7 +655,7 @@ export default function AuthPage() {
 
   return (
     <div
-      className={`relative min-h-screen pt-16 overflow-x-hidden transition-colors ${
+      className={`relative min-h-screen overflow-x-hidden transition-colors ${
         isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >
