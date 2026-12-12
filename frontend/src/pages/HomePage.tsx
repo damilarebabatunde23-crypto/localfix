@@ -126,14 +126,46 @@ export default function HomePage() {
         isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >
-      {/* ── 1. Full-Bleed Landing Hero Banner (shows entire uploaded image cleanly without cropping) ── */}
-      <section className="w-full bg-[#0F172A]">
-        <div className="max-w-[1440px] mx-auto">
+      {/* ── 1. Full-Width Landing Hero Banner with Text Over Clean Left Canvas ── */}
+      <section className="relative w-full bg-[#0D1522] overflow-hidden">
+        <div className="relative max-w-[1440px] mx-auto">
+          {/* Full background image */}
           <img
             src="/hero-bg.jpg"
-            alt="LocalFix — Skilled Hands. Trusted Repairs. Everywhere in the World."
-            className="w-full h-auto block object-contain"
+            alt="LocalFix — Skilled hands and trusted repairs worldwide"
+            className="w-full h-[300px] sm:h-[400px] md:h-[470px] lg:h-[540px] object-cover object-right block"
           />
+
+          {/* Subtle left gradient on small screens so text stays legible over image */}
+          <div
+            className="absolute inset-0 md:hidden pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(13, 21, 34, 0.92) 0%, rgba(13, 21, 34, 0.72) 55%, rgba(13, 21, 34, 0.2) 100%)',
+            }}
+          />
+
+          {/* Left-aligned landing text on the dark left canvas */}
+          <div className="on-brand absolute inset-0 flex items-center">
+            <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-10">
+              <div className="max-w-[78%] sm:max-w-[56%] md:max-w-[46%] lg:max-w-[44%] space-y-3 sm:space-y-4 text-white">
+                <h1
+                  className="font-black tracking-tight leading-[1.08] uppercase text-white"
+                  style={{ fontSize: 'clamp(1.35rem, 0.85rem + 2.3vw, 3rem)' }}
+                >
+                  Skilled hands.{' '}
+                  <span className="text-[#F58220] block">Trusted repairs.</span>
+                  <span className="block">Wherever you are in the world.</span>
+                </h1>
+                <p
+                  className="text-slate-200 leading-relaxed font-medium"
+                  style={{ fontSize: 'clamp(0.78rem, 0.65rem + 0.55vw, 1.08rem)' }}
+                >
+                  LocalFix connects reliable local artisans with homes and businesses across every country.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
