@@ -132,16 +132,9 @@ export default function AuthPage() {
   // Determine initial mode from URL
   const initialMode: AuthMode = location.pathname === '/register' ? 'register' : 'login'
   const [mode, setMode] = useState<AuthMode>(initialMode)
-  const [hasChosenRegisterRole, setHasChosenRegisterRole] = useState(false)
-  const [showRoleChooserModal, setShowRoleChooserModal] = useState(initialMode === 'register')
+  const [hasChosenRegisterRole, setHasChosenRegisterRole] = useState(true)
+  const [showRoleChooserModal, setShowRoleChooserModal] = useState(false)
   const [roleModalStep, setRoleModalStep] = useState<'choose' | 'artisan-role'>('choose')
-
-  // Automatically pop up Artisan vs Client chooser whenever user switches to Register mode
-  useEffect(() => {
-    if (mode === 'register' && !hasChosenRegisterRole) {
-      setShowRoleChooserModal(true)
-    }
-  }, [mode, hasChosenRegisterRole])
 
   // Shared form state
   const [identifier, setIdentifier] = useState('')
@@ -1042,72 +1035,17 @@ export default function AuthPage() {
                   </motion.div>
                 )}
 
-                {/* ── REGISTER ── */}
+                {/* ── REGISTER (Single-step: choose role once, enter profession once if Artisan, then Sign Up with Google) ── */}
                 {mode === 'register' && (
                   <motion.div key="register" {...fadeVariants} transition={{ duration: 0.2 }} className="space-y-4">
 
-                    {/* Direct Google-Only Sign-Up Highlight Banner */}
-                    <div className="p-4 rounded-2xl bg-[#242B3A] border border-primary-500/30 space-y-3 shadow-glow-sm">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-primary-300 uppercase tracking-wider flex items-center gap-1.5">
-                          <Wrench className="w-3.5 h-3.5 text-primary-400" />
-                          Google-Only Onboarding
-                        </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-500/20 text-primary-200 border border-primary-500/30 font-bold">
-                          Google Only
-                        </span>
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-white">Create Account with Google</h4>
-                        <p className="text-[11px] text-gray-300 mt-0.5">
-                          Enter your profession below (any legitimate craft or profession worldwide is welcome), choose your role, and sign up with Google.
-                        </p>
-                      </div>
-                      <div className="space-y-2.5">
-                        <div className="pt-1">
-                          <label className="block text-[10px] font-bold text-primary-200 mb-1">
-                            Your Profession / Craft *
-                          </label>
-                          <input
-                            type="text"
-                            value={profession}
-                            onChange={(e) => setProfession(e.target.value)}
-                            placeholder="e.g. Electrician, Plumber, Tailor, Watchmaker..."
-                            className="w-full px-3 py-2.5 rounded-xl bg-dark-bg/80 border border-primary-500/40 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (accountType === 'worker' && (!profession.trim() || profession.trim().length < 2)) {
-                              toast.error('Please enter your profession first before signing up as an Artisan.')
-                              return
-                            }
-                            handleRealGoogleSignIn(accountType)
-                          }}
-                          disabled={googleLoading}
-                          className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/15 border border-white/20 flex items-center justify-center gap-2.5 transition-all shadow-glow cursor-pointer disabled:opacity-60"
-                        >
-                          <svg className="w-4 h-4" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                          </svg>
-                          <span>Sign Up with Google</span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary-700/60 text-primary-200 font-mono">1-Click</span>
-                        </button>
-
-                        {/* Official Google Button Render Container */}
-                        <div id="real-google-btn-register" className="w-full flex justify-center empty:hidden" />
-                      </div>
-                    </div>
-
-                    {/* Account type selector */}
+                    {/* Step 1: Choose Account Role (Once) */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[11px] font-bold text-gray-300">Choose Account Role *</label>
-                        <span className="text-[10px] text-primary-400 font-semibold">
+                        <label className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+                          1. Choose Account Role *
+                        </label>
+                        <span className="text-[11px] text-[#1580D8] font-semibold">
                           {accountType === 'worker' ? 'Artisan / Trade Pro' : 'Client / Employer'}
                         </span>
                       </div>
@@ -1116,21 +1054,23 @@ export default function AuthPage() {
                           key="customer"
                           type="button"
                           onClick={() => { setAccountType('customer'); setGoogleRole('customer') }}
-                          className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                             accountType === 'customer'
-                              ? 'bg-primary-900/40 border-primary-500 shadow-glow-sm text-white ring-1 ring-primary-500'
-                              : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
+                              ? 'bg-[#1580D8]/12 border-[#1580D8] ring-1 ring-[#1580D8]'
+                              : isDark
+                              ? 'bg-[#242B3A] border-[#2D3648] hover:border-slate-500'
+                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <User className={`w-4 h-4 ${accountType === 'customer' ? 'text-primary-400' : 'text-gray-500'}`} />
+                            <User className={`w-4 h-4 ${accountType === 'customer' ? 'text-[#1580D8]' : 'text-slate-400'}`} />
                             {accountType === 'customer' && (
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                              <span className="w-2 h-2 rounded-full bg-emerald-500" />
                             )}
                           </div>
-                          <div className="text-xs font-bold text-white">Client / Employer</div>
-                          <div className="text-[10px] text-gray-400 mt-0.5 leading-snug">
-                            Hire vetted artisans & escrow-protect project funds
+                          <div className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Client / Employer</div>
+                          <div className={`text-[10px] mt-0.5 leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            Hire vetted artisans with escrow protection
                           </div>
                         </button>
 
@@ -1138,33 +1078,108 @@ export default function AuthPage() {
                           key="worker"
                           type="button"
                           onClick={() => { setAccountType('worker'); setGoogleRole('worker') }}
-                          className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                             accountType === 'worker'
-                              ? 'bg-primary-900/40 border-primary-500 shadow-glow-sm text-white ring-1 ring-primary-500'
-                              : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
+                              ? 'bg-[#1580D8]/12 border-[#1580D8] ring-1 ring-[#1580D8]'
+                              : isDark
+                              ? 'bg-[#242B3A] border-[#2D3648] hover:border-slate-500'
+                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <Briefcase className={`w-4 h-4 ${accountType === 'worker' ? 'text-primary-400' : 'text-gray-500'}`} />
+                            <Briefcase className={`w-4 h-4 ${accountType === 'worker' ? 'text-[#1580D8]' : 'text-slate-400'}`} />
                             {accountType === 'worker' && (
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                              <span className="w-2 h-2 rounded-full bg-emerald-500" />
                             )}
                           </div>
-                          <div className="text-xs font-bold text-white">Artisan / Employee</div>
-                          <div className="text-[10px] text-gray-400 mt-0.5 leading-snug">
-                            Receive direct callouts, bookings & guaranteed payouts
+                          <div className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Artisan / Employee</div>
+                          <div className={`text-[10px] mt-0.5 leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            Receive direct bookings &amp; guaranteed payouts
                           </div>
                         </button>
                       </div>
                     </div>
 
+                    {/* Step 2: Profession input (ONLY when Artisan is selected — entered once!) */}
+                    {accountType === 'worker' && (
+                      <div
+                        className={`p-4 rounded-2xl border space-y-2.5 ${
+                          isDark ? 'bg-[#242B3A] border-[#2D3648]' : 'bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        <label className={`block text-xs font-bold ${isDark ? 'text-white' : 'text-slate-800'}`}>
+                          2. Your Profession / Trade *
+                        </label>
+                        <input
+                          type="text"
+                          value={profession}
+                          onChange={(e) => setProfession(e.target.value)}
+                          placeholder="e.g. Electrician, Plumber, Mechanic, Tailor..."
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none transition-colors ${
+                            isDark
+                              ? 'bg-[#12161F] border-[#2D3648] text-white placeholder-slate-400 focus:border-[#1580D8]'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-[#1580D8]'
+                          }`}
+                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          {['Electrician', 'Plumber', 'AC & Fridge Tech', 'Auto Mechanic', 'Carpenter', 'Solar & Inverter Tech', 'Welder'].map((roleName) => (
+                            <button
+                              key={roleName}
+                              type="button"
+                              onClick={() => setProfession(roleName)}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                profession.toLowerCase() === roleName.toLowerCase()
+                                  ? 'on-brand bg-[#1580D8] text-white border-[#1580D8]'
+                                  : isDark
+                                  ? 'bg-[#1B212E] text-slate-300 border-[#2D3648] hover:border-[#1580D8]'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-[#1580D8]'
+                              }`}
+                            >
+                              {roleName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
+                    {/* Step 3: Sign Up with Google */}
+                    <div className="space-y-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (accountType === 'worker' && (!profession.trim() || profession.trim().length < 2)) {
+                            toast.error('Please enter your profession first before signing up as an Artisan.')
+                            return
+                          }
+                          handleRealGoogleSignIn(accountType)
+                        }}
+                        disabled={googleLoading}
+                        className="on-brand w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[#1580D8] hover:bg-[#0D6EBF] flex items-center justify-center gap-2.5 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+                      >
+                        <svg className="w-4 h-4 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                        </svg>
+                        <span>
+                          {accountType === 'worker' && profession.trim()
+                            ? `Sign Up as ${profession.trim()} with Google`
+                            : accountType === 'worker'
+                            ? 'Sign Up as Artisan with Google'
+                            : 'Sign Up as Client with Google'}
+                        </span>
+                      </button>
 
-                    <p className="text-center text-[11px] text-gray-400 pt-1 border-t border-white/10">
+                      {/* Official Google Button Render Container */}
+                      <div id="real-google-btn-register" className="w-full flex justify-center empty:hidden" />
+                    </div>
+
+                    <p className={`text-center text-[11px] pt-2 border-t ${isDark ? 'text-slate-400 border-[#2D3648]' : 'text-slate-500 border-slate-200'}`}>
                       Already have an account?{' '}
                       <button
                         onClick={() => { setMode('login'); navigate('/login') }}
-                        className="text-primary-400 hover:text-primary-300 font-semibold"
+                        className="text-[#1580D8] hover:underline font-semibold cursor-pointer"
                       >
                         Sign in →
                       </button>
@@ -1287,28 +1302,49 @@ export default function AuthPage() {
                 </div>
               </div>
 
-              {/* Role Selection */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-gray-300">Choose your account type:</span>
-                  <div className="inline-flex rounded-lg bg-white/5 p-0.5 border border-white/10">
-                    <button
-                      type="button"
-                      onClick={() => setGoogleRole('customer')}
-                      className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${googleRole === 'customer' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
-                    >
-                      Client
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGoogleRole('worker')}
-                      className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${googleRole === 'worker' ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
-                    >
-                      Artisan
-                    </button>
+              {/* Role Summary (no need to re-select if already chosen on Register form) */}
+              {mode === 'register' ? (
+                <div
+                  className={`px-3.5 py-2 rounded-xl border flex items-center justify-between text-xs ${
+                    isDark
+                      ? 'bg-[#242B3A] border-[#2D3648] text-slate-200'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span className="font-medium">Registering as:</span>
+                  <span className="font-bold text-[#1580D8]">
+                    {accountType === 'worker'
+                      ? profession.trim()
+                        ? `Artisan · ${profession.trim()}`
+                        : 'Artisan'
+                      : 'Client / Employer'}
+                  </span>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      Account type:
+                    </span>
+                    <div className={`inline-flex rounded-lg p-0.5 border ${isDark ? 'bg-white/5 border-white/10' : 'bg-slate-100 border-slate-200'}`}>
+                      <button
+                        type="button"
+                        onClick={() => setGoogleRole('customer')}
+                        className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${googleRole === 'customer' ? 'on-brand bg-[#1580D8] text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                      >
+                        Client
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGoogleRole('worker')}
+                        className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${googleRole === 'worker' ? 'on-brand bg-[#1580D8] text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                      >
+                        Artisan
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Google Account List (1-Click Selection & Universal Email Sign-in) */}
               <div className="space-y-3 pt-1">
