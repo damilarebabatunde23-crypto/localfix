@@ -79,13 +79,13 @@ export async function showSystemNotification(title: string, body: string, url = 
       const reg = await navigator.serviceWorker.ready
       await reg.showNotification(title, {
         body,
-        icon: '/logo.jpg',
-        badge: '/logo.jpg',
+        icon: '/logo-icon.png',
+        badge: '/logo-icon.png',
         data: { url },
       })
       return
     }
-    const n = new Notification(title, { body, icon: '/logo.jpg' })
+    const n = new Notification(title, { body, icon: '/logo-icon.png' })
     n.onclick = () => {
       window.focus()
       window.location.href = url

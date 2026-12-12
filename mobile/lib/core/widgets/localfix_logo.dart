@@ -34,21 +34,24 @@ class LocalFixLogo extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular((radius - 1.5).clamp(0, radius)),
-        child: Image.asset(
-          'assets/images/logo_pro.png',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Image.asset(
-            'assets/images/logo.jpg',
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              color: Colors.transparent,
-              alignment: Alignment.center,
-              child: Text(
-                'LF',
-                style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF111827),
-                  fontWeight: FontWeight.w900,
-                  fontSize: size * 0.42,
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.06),
+          child: Image.asset(
+            'assets/images/logo_pro.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Image.asset(
+              'assets/images/logo.jpg',
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Container(
+                color: Colors.transparent,
+                alignment: Alignment.center,
+                child: Text(
+                  'LF',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : const Color(0xFF111827),
+                    fontWeight: FontWeight.w900,
+                    fontSize: size * 0.42,
+                  ),
                 ),
               ),
             ),

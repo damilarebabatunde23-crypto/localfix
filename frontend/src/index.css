@@ -22,13 +22,13 @@
     --lf-primary-deep: #0D47A1;
     --lf-orange: #F58220;
 
-    /* Light theme (app: fbLightBg / fbWhite / fbLightBorder / fbLightText*) */
-    --lf-bg: #F2F5F9;
+    /* Light theme (clean pure white mode without distraction) */
+    --lf-bg: #F8FAFC;
     --lf-card: #FFFFFF;
-    --lf-input: #E8EEF5;
-    --lf-border: #D5DFEC;
-    --lf-divider: #E1E8F2;
-    --lf-text: #121826;
+    --lf-input: #F1F5F9;
+    --lf-border: #E2E8F0;
+    --lf-divider: #E2E8F0;
+    --lf-text: #0F172A;
     --lf-text-2: #475569;
     --lf-text-3: #64748B;
     --lf-link: #1580D8;
@@ -354,15 +354,21 @@
 /* Surfaces & translucent tint badges */
 :root:not(.dark) .bg-dark-bg,
 :root:not(.dark) [class*="bg-dark-bg/"],
-:root:not(.dark) [class*="bg-[#12161F]"] { background-color: var(--lf-bg); }
+:root:not(.dark) [class*="bg-[#12161F]"],
+:root:not(.dark) [class*="bg-gray-950"],
+:root:not(.dark) [class*="bg-gray-900"],
+:root:not(.dark) [class*="bg-slate-950"],
+:root:not(.dark) [class*="bg-slate-900"] { background-color: var(--lf-bg); }
 :root:not(.dark) .bg-dark-card,
 :root:not(.dark) .bg-dark-surface,
 :root:not(.dark) [class*="bg-dark-card/"],
 :root:not(.dark) [class*="bg-dark-surface/"],
 :root:not(.dark) [class*="bg-[#1B212E]"],
-:root:not(.dark) [class*="bg-[#242B3A]"] { background-color: var(--lf-card); }
-:root:not(.dark) [class*="bg-white/"] { background-color: rgba(21, 128, 216, 0.06); }
-:root:not(.dark) [class*="hover:bg-white/"]:hover { background-color: rgba(21, 128, 216, 0.1); }
+:root:not(.dark) [class*="bg-[#242B3A]"],
+:root:not(.dark) [class*="bg-gray-800"],
+:root:not(.dark) [class*="bg-slate-800"] { background-color: var(--lf-card); }
+:root:not(.dark) [class*="bg-white/"] { background-color: rgba(15, 23, 42, 0.04); }
+:root:not(.dark) [class*="hover:bg-white/"]:hover { background-color: rgba(15, 23, 42, 0.07); }
 :root:not(.dark) [class*="bg-primary-900/"],
 :root:not(.dark) [class*="bg-primary-950/"],
 :root:not(.dark) [class*="bg-primary-800/"],

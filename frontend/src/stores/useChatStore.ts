@@ -85,7 +85,7 @@ interface ChatStoreState {
 export const LOCALFIX_CONCIERGE_CONTACT: ChatContact = {
   id: 'localfix-concierge',
   name: 'LocalFix Concierge',
-  avatar: '/logo.jpg',
+  avatar: '/logo-icon.png',
   role: 'Official Platform Concierge',
   online: true,
   phone: '+234 800 LOCALFIX',
@@ -196,7 +196,7 @@ export const useChatStore = create<ChatStoreState>()(
         const targetContact: ChatContact = {
           id: targetId,
           name: contact?.name || (isTargetConcierge ? 'LocalFix Concierge' : current.name),
-          avatar: contact?.avatar || (isTargetConcierge ? '/logo.jpg' : current.avatar),
+          avatar: contact?.avatar || (isTargetConcierge ? '/logo-icon.png' : current.avatar),
           role: contact?.role || (isTargetConcierge ? 'Official Platform Concierge' : current.role),
           online: contact?.online ?? true,
           conversationId: conversationId || contact?.conversationId || (isTargetConcierge ? 'conv-localfix-concierge' : undefined),
@@ -650,7 +650,6 @@ export const useChatStore = create<ChatStoreState>()(
     {
       name: 'localfix-chat-v7',
       partialize: (state) => ({
-        isMinimized: state.isMinimized,
         activeContact: state.activeContact,
         activeConversationId: state.activeConversationId,
       }),
@@ -664,6 +663,9 @@ export const useChatStore = create<ChatStoreState>()(
         } catch {}
 
         if (state) {
+          // Always start closed on entry so the user lands on Home without chat popping up
+          state.isOpen = false
+          state.isMinimized = true
           state.messages = []
           const contact = state.activeContact
           if (
@@ -676,14 +678,8 @@ export const useChatStore = create<ChatStoreState>()(
           ) {
             state.activeContact = LOCALFIX_CONCIERGE_CONTACT
             state.activeConversationId = 'conv-localfix-concierge'
-            state.isOpen = true
-            state.isMinimized = true
           } else if (contact.id === 'localfix-concierge' || contact.id === 'localfix-support') {
             state.messages = []
-          } else {
-            if (state.activeConversationId && !state.activeConversationId.startsWith('worker-')) {
-              useChatStore.getState().loadMessagesForConversation(state.activeConversationId)
-            }
           }
         }
       },

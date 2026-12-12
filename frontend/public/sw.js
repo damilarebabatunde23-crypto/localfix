@@ -22,8 +22,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/logo.jpg',
-      badge: '/logo.jpg',
+      icon: '/logo-icon.png',
+      badge: '/logo-icon.png',
       vibrate: [200, 100, 200],
       data: { url: payload.url || '/' },
     })

@@ -302,20 +302,17 @@ export default function Navbar() {
                             {HAMBURGER_SHORTCUTS.map((item) => {
                               const Icon = item.icon
                               const active = currentPath === item.path
-                              return (
-                                <Link
-                                  key={item.path}
-                                  to={item.path}
-                                  onClick={() => setMenuOpen(false)}
-                                  className={cn(
-                                    'flex items-start gap-2.5 p-2.5 rounded-xl transition-colors border',
-                                    active
-                                      ? 'border-[#1580D8] bg-[#1580D8]/15'
-                                      : isDark
-                                      ? 'border-[#2D3648] bg-[#242B3A]/70 hover:bg-[#2D3648]'
-                                      : 'border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF4FA]'
-                                  )}
-                                >
+                              const isAI = item.path === '/assistant'
+                              const cardClass = cn(
+                                'flex items-start gap-2.5 p-2.5 rounded-xl transition-colors border text-left w-full cursor-pointer',
+                                active
+                                  ? 'border-[#1580D8] bg-[#1580D8]/15'
+                                  : isDark
+                                  ? 'border-[#2D3648] bg-[#242B3A]/70 hover:bg-[#2D3648]'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF4FA]'
+                              )
+                              const content = (
+                                <>
                                   <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', item.color)}>
                                     <Icon className="w-4 h-4" />
                                   </div>
@@ -327,6 +324,31 @@ export default function Navbar() {
                                       {item.desc}
                                     </div>
                                   </div>
+                                </>
+                              )
+                              if (isAI) {
+                                return (
+                                  <button
+                                    key={item.path}
+                                    type="button"
+                                    onClick={() => {
+                                      setMenuOpen(false)
+                                      useAppStore.getState().openAIPopup()
+                                    }}
+                                    className={cardClass}
+                                  >
+                                    {content}
+                                  </button>
+                                )
+                              }
+                              return (
+                                <Link
+                                  key={item.path}
+                                  to={item.path}
+                                  onClick={() => setMenuOpen(false)}
+                                  className={cardClass}
+                                >
+                                  {content}
                                 </Link>
                               )
                             })}
@@ -407,26 +429,11 @@ export default function Navbar() {
               </div>
 
               <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
-                <div
-                  className={cn(
-                    'w-10 h-10 rounded-full overflow-hidden border-[1.5px] flex-shrink-0',
-                    isDark ? 'border-white/25' : 'border-[#1580D8]/40'
-                  )}
-                >
-                  <img
-                    src="/logo.jpg"
-                    alt="LocalFix"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                </div>
-                <span
-                  className={cn(
-                    'font-black text-lg tracking-tight hidden sm:inline xl:hidden',
-                    isDark ? 'text-white' : 'text-[#1580D8]'
-                  )}
-                >
-                  LocalFix
-                </span>
+                <img
+                  src="/logo.png"
+                  alt="LocalFix Services"
+                  className="h-10 sm:h-11 w-auto object-contain group-hover:scale-[1.03] transition-transform"
+                />
               </Link>
 
               <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center relative">

@@ -37,6 +37,15 @@ interface AppState {
   unreadNotifications: number
   setUnreadCounts: (messages: number, notifications: number) => void
 
+  // Global AI Assistant Popup
+  isAIPopupOpen: boolean
+  aiPopupSize: 'compact' | 'expanded'
+  aiInitialPrompt: string | null
+  openAIPopup: (prompt?: string) => void
+  closeAIPopup: () => void
+  toggleAIPopupSize: () => void
+  clearAIInitialPrompt: () => void
+
   // Search
   searchQuery: string
   setSearchQuery: (q: string) => void
@@ -254,6 +263,22 @@ export const useAppStore = create<AppState>()(
       unreadNotifications: 0,
       setUnreadCounts: (messages, notifications) =>
         set({ unreadMessages: messages, unreadNotifications: notifications }),
+
+      // Global AI Assistant Popup
+      isAIPopupOpen: false,
+      aiPopupSize: 'compact',
+      aiInitialPrompt: null,
+      openAIPopup: (prompt) =>
+        set({
+          isAIPopupOpen: true,
+          ...(prompt ? { aiInitialPrompt: prompt } : {}),
+        }),
+      closeAIPopup: () => set({ isAIPopupOpen: false }),
+      toggleAIPopupSize: () =>
+        set((state) => ({
+          aiPopupSize: state.aiPopupSize === 'compact' ? 'expanded' : 'compact',
+        })),
+      clearAIInitialPrompt: () => set({ aiInitialPrompt: null }),
 
       // Search
       searchQuery: '',

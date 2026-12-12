@@ -71,23 +71,18 @@ export default function Footer() {
 
   return (
     <footer
-      className="mt-20 border-t transition-colors duration-300 pb-24 md:pb-12"
+      className="mt-16 border-t transition-colors duration-300 pb-24 md:pb-12"
       style={{
-        background: isDark
-          ? 'rgba(18, 22, 31,0.95)'
-          : '#F8F7FF',
-        borderColor: isDark ? 'rgba(56, 189, 248,0.18)' : 'rgba(21, 128, 216,0.15)',
-        boxShadow: isDark
-          ? '0 -10px 40px rgba(0,0,0,0.35)'
-          : '0 -10px 30px rgba(21, 128, 216,0.06)',
+        background: isDark ? '#12161F' : '#FFFFFF',
+        borderColor: isDark ? '#2D3648' : '#E2E8F0',
       }}
     >
       {/* ── Top Guarantee & Trust Assurance Strip ── */}
       <div
         className="border-b px-4 py-4"
         style={{
-          borderColor: isDark ? 'rgba(56, 189, 248,0.12)' : 'rgba(21, 128, 216,0.12)',
-          background: isDark ? 'rgba(27, 33, 46,0.4)' : 'rgba(255,255,255,0.6)',
+          borderColor: isDark ? '#2D3648' : '#E2E8F0',
+          background: isDark ? '#1B212E' : '#F8FAFC',
         }}
       >
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 text-xs">
@@ -149,7 +144,7 @@ export default function Footer() {
               }`}
             >
               {['USD', 'EUR', 'GBP', 'NGN', 'CAD', 'AUD', 'KES'].map((c) => (
-                <option key={c} value={c} className="bg-gray-900 text-white">
+                <option key={c} value={c} className={isDark ? 'bg-[#1B212E] text-white' : 'bg-white text-slate-900'}>
                   {c}
                 </option>
               ))}
@@ -164,26 +159,11 @@ export default function Footer() {
           {/* Brand & Mission Column */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div
-                className="w-11 h-11 rounded-2xl overflow-hidden border-[1.5px] flex items-center justify-center bg-transparent"
-                style={{
-                  borderColor: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(21, 128, 216,0.45)',
-                  background: 'transparent',
-                }}
-              >
-                <img src="/logo.jpg" alt="LocalFix" className="w-full h-full object-cover" />
-              </div>
-              <div>
-                <span
-                  className="font-black text-xl tracking-tight block leading-none"
-                  style={{ color: isDark ? '#ffffff' : '#111827' }}
-                >
-                  LocalFix
-                </span>
-                <span className="text-[10px] text-primary-400 font-extrabold uppercase tracking-widest">
-                  Global Artisan & Trade Dispatch
-                </span>
-              </div>
+              <img
+                src="/logo.png"
+                alt="LocalFix Services"
+                className="h-12 w-auto object-contain"
+              />
             </div>
 
             <p

@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAppStore } from '@/stores/useAppStore'
 import { authApi } from '@/lib/api'
@@ -9,6 +9,7 @@ import Navbar from '@/components/layout/Navbar'
 import MobileBottomNav from '@/components/layout/MobileBottomNav'
 import Footer from '@/components/layout/Footer'
 import FacebookChatDock from '@/components/chat/FacebookChatDock'
+import AIAssistantPopup from '@/components/ai/AIAssistantPopup'
 import ActiveCallModal from '@/components/chat/ActiveCallModal'
 import IncomingCallModal from '@/components/chat/IncomingCallModal'
 import LocationPromptModal from '@/components/location/LocationPromptModal'
@@ -24,7 +25,6 @@ import { registerNotificationServiceWorker, requestBrowserNotificationPermission
 import MarketplacePage from '@/pages/MarketplacePage'
 import AuthPage from '@/pages/AuthPage'
 import WorkerProfilePage from '@/pages/WorkerProfilePage'
-import AIAssistantPage from '@/pages/AIAssistantPage'
 import ChatPage from '@/pages/ChatPage'
 import BookingPage from '@/pages/BookingPage'
 import TrackingPage from '@/pages/TrackingPage'
@@ -39,9 +39,16 @@ import ContactPage from '@/pages/ContactPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 
 // Pages that should NOT render the standard footer
-const NO_FOOTER_ROUTES = ['/feed', '/messages', '/chat', '/assistant']
+const NO_FOOTER_ROUTES = ['/feed', '/messages', '/chat']
 // Full-height pages (no footer, different layout)
-const FULL_HEIGHT_ROUTES = ['/messages', '/chat', '/assistant']
+const FULL_HEIGHT_ROUTES = ['/messages', '/chat']
+
+function AssistantPopupRedirect() {
+  useEffect(() => {
+    useAppStore.getState().openAIPopup()
+  }, [])
+  return <Navigate to="/" replace />
+}
 
 export default function App() {
   const { theme } = useAppStore()
@@ -128,7 +135,7 @@ export default function App() {
           <Route path="/messages/new" element={<ChatPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/chat/:id" element={<ChatPage />} />
-          <Route path="/assistant" element={<AIAssistantPage />} />
+          <Route path="/assistant" element={<AssistantPopupRedirect />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/app" element={<AppDownloadPage />} />
           <Route path="/download" element={<AppDownloadPage />} />
@@ -143,6 +150,9 @@ export default function App() {
 
       {/* Global Facebook-style Messenger Dock (hidden on dedicated /chat, /messages, auth, and Services page) */}
       {!isDedicatedChatPage && !isAuthRoute && !isServicePage && <FacebookChatDock />}
+
+      {/* Global Resizable LocalFix AI Popup */}
+      <AIAssistantPopup />
 
       {/* Global Interactive Audio & Video Call Modal */}
       <ActiveCallModal />

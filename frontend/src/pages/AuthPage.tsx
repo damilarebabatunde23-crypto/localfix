@@ -126,7 +126,8 @@ const DEMO_USERS = {
 export default function AuthPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { setUser, setAccessToken, currency } = useAppStore()
+  const { setUser, setAccessToken, currency, theme, openAIPopup } = useAppStore()
+  const isDark = theme === 'dark'
 
   // Determine initial mode from URL
   const initialMode: AuthMode = location.pathname === '/register' ? 'register' : 'login'
@@ -653,9 +654,18 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="hero-banner relative min-h-screen text-white overflow-hidden" style={{ backgroundColor: '#12161F' }}>
-      {/* ── CINEMATIC FIXER BACKGROUND VIDEO (MAXIMUM VISIBILITY) ── */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#12161F]" aria-hidden>
+    <div
+      className={`relative min-h-screen pt-16 overflow-x-hidden transition-colors ${
+        isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
+      }`}
+    >
+      {/* ── STUCK FIXER BACKGROUND (absolute so it sticks to the page instead of floating) ── */}
+      <div
+        className={`absolute inset-0 overflow-hidden pointer-events-none z-0 ${
+          isDark ? 'bg-[#12161F]' : 'bg-[#F8FAFC]'
+        }`}
+        aria-hidden
+      >
         <video
           ref={videoRef}
           key={currentScene.id}
@@ -666,56 +676,82 @@ export default function AuthPage() {
           poster="/hero-bg.jpg"
           className="w-full h-full object-cover transition-opacity duration-500"
           style={{
-            opacity: videoClarity === 'max' ? 1.0 : videoClarity === 'high' ? 0.92 : 0.70,
-            filter: 'brightness(1.1) contrast(1.15) saturate(1.25)',
+            opacity: isDark
+              ? videoClarity === 'max'
+                ? 0.45
+                : videoClarity === 'high'
+                ? 0.32
+                : 0.2
+              : videoClarity === 'max'
+              ? 0.16
+              : videoClarity === 'high'
+              ? 0.1
+              : 0.06,
           }}
         >
           {currentScene.mp4 && <source src={currentScene.mp4} type="video/mp4" />}
           <source src={currentScene.webm} type="video/webm" />
         </video>
 
-        {/* Minimal soft vignette overlay: keeps the artisan video highly prominent and visible */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/45 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/40 pointer-events-none" />
-
-        {/* Ambient atmospheric brand light glows */}
+        {/* Clean theme-matched overlay: pure white wash in Light Mode, deep dark wash in Dark Mode */}
+        <div
+          className={`absolute inset-0 pointer-events-none ${
+            isDark
+              ? 'bg-gradient-to-b from-[#12161F]/70 via-[#12161F]/80 to-[#12161F]/95'
+              : 'bg-gradient-to-b from-white/85 via-white/90 to-[#F8FAFC]/95'
+          }`}
+        />
       </div>
 
       <div className="relative z-10 max-w-[1360px] mx-auto px-4 py-6">
 
         {/* Top Security & Live Fixer Video Banner */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs py-2.5 px-4 rounded-2xl glass-panel mb-8 border border-white/10 shadow-lg">
-          <div className="flex flex-wrap items-center gap-2.5 text-gray-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-            <span className="font-semibold text-gray-200">LIVE HYPERLOCAL TRUST PORTAL</span>
-            <span className="hidden sm:inline text-gray-500">•</span>
-            <span className="hidden sm:inline text-gray-400">Worldwide Escrow & Vetted Artisan Mesh Active</span>
+        <div
+          className={`flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs py-2.5 px-4 rounded-2xl mb-8 border shadow-sm ${
+            isDark
+              ? 'bg-[#1B212E] border-[#2D3648] text-slate-300'
+              : 'bg-white border-slate-200 text-slate-700'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              LIVE HYPERLOCAL TRUST PORTAL
+            </span>
+            <span className="hidden sm:inline opacity-40">•</span>
+            <span className={`hidden sm:inline ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Worldwide Escrow &amp; Vetted Artisan Mesh Active
+            </span>
           </div>
 
           {/* Interactive Fixer Video Controls Pill */}
           <div className="flex items-center justify-start sm:justify-end gap-2 text-[11px] max-w-full">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl sm:rounded-full bg-black/75 backdrop-blur-md border border-white/20 text-white shadow-md max-w-full">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+            <div
+              className={`flex flex-wrap items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl sm:rounded-full border max-w-full ${
+                isDark
+                  ? 'bg-[#12161F] border-[#2D3648] text-slate-200'
+                  : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 opacity-75">
+                <Film className="w-3 h-3 text-[#1580D8]" /> Scene:
               </span>
-              <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1">
-                <Film className="w-3 h-3 text-primary-400" /> Fixer Video:
-              </span>
-              <span className="text-[11px] font-semibold text-primary-300 flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-[#1580D8] flex items-center gap-1">
                 {currentScene.icon} {currentScene.trade}
               </span>
 
-              <div className="h-3 w-px bg-white/20 mx-1" />
+              <div className={`h-3 w-px mx-1 ${isDark ? 'bg-white/15' : 'bg-slate-300'}`} />
 
               {/* Play / Pause */}
               <button
                 type="button"
                 onClick={toggleVideoPlay}
                 title={isVideoPlaying ? 'Pause background video' : 'Play background video'}
-                className="p-1 rounded-full hover:bg-white/15 text-gray-300 hover:text-white transition-colors"
+                className={`p-1 rounded-full transition-colors cursor-pointer ${
+                  isDark ? 'hover:bg-white/10 text-slate-300' : 'hover:bg-slate-200 text-slate-600'
+                }`}
               >
-                {isVideoPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-400" />}
+                {isVideoPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-500" />}
               </button>
 
               {/* Mute / Unmute */}
@@ -723,23 +759,11 @@ export default function AuthPage() {
                 type="button"
                 onClick={toggleVideoMute}
                 title={isVideoMuted ? 'Unmute video sound' : 'Mute video sound'}
-                className="p-1 rounded-full hover:bg-white/15 text-gray-300 hover:text-white transition-colors"
+                className={`p-1 rounded-full transition-colors cursor-pointer ${
+                  isDark ? 'hover:bg-white/10 text-slate-300' : 'hover:bg-slate-200 text-slate-600'
+                }`}
               >
-                {isVideoMuted ? <VolumeX className="w-3 h-3 text-gray-400" /> : <Volume2 className="w-3 h-3 text-primary-400" />}
-              </button>
-
-              {/* Visibility / Clarity Toggle Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = videoClarity === 'high' ? 'max' : videoClarity === 'max' ? 'cinema' : 'high'
-                  setVideoClarity(next)
-                  toast(`Fixer Video Visibility: ${next === 'max' ? '100% Maximum' : next === 'high' ? '88% High Clarity' : '65% Cinema'}`, { icon: '👁️' })
-                }}
-                className="text-[10px] px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-gray-200 border border-white/15 font-semibold transition-all flex items-center gap-1"
-                title="Adjust background video visibility level (88% -> 100% -> 65%)"
-              >
-                👁️ {videoClarity === 'max' ? '100% Max' : videoClarity === 'high' ? '88% Clear' : 'Dim'}
+                {isVideoMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3 text-[#1580D8]" />}
               </button>
 
               {/* Scene Switcher Dropdown */}
@@ -747,14 +771,18 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowSceneMenu(!showSceneMenu)}
-                  className="text-[10px] px-2 py-0.5 rounded-md bg-primary-800/60 hover:bg-primary-700/80 text-primary-200 border border-primary-500/40 font-semibold transition-all flex items-center gap-1"
+                  className="text-[10px] px-2 py-0.5 rounded-md bg-[#1580D8]/15 hover:bg-[#1580D8]/25 text-[#1580D8] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                 >
-                  <RefreshCw className="w-2.5 h-2.5" /> Scene
+                  <RefreshCw className="w-2.5 h-2.5" /> Switch
                 </button>
                 {showSceneMenu && (
-                  <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-gray-950/95 border border-primary-500/30 backdrop-blur-xl shadow-2xl p-2 z-50 space-y-1">
-                    <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-1">
-                      Choose Fixer Video
+                  <div
+                    className={`absolute right-0 top-full mt-2 w-64 rounded-2xl border shadow-xl p-2 z-50 space-y-1 ${
+                      isDark ? 'bg-[#1B212E] border-[#2D3648]' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      Choose Background Scene
                     </div>
                     {FIXER_SCENES.map((scene, idx) => (
                       <button
@@ -764,10 +792,12 @@ export default function AuthPage() {
                           setActiveSceneIndex(idx)
                           setShowSceneMenu(false)
                         }}
-                        className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-start gap-2.5 transition-all ${
+                        className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-start gap-2.5 transition-all cursor-pointer ${
                           activeSceneIndex === idx
-                            ? 'bg-primary-600 text-white font-bold'
-                            : 'text-gray-300 hover:bg-white/10'
+                            ? 'on-brand bg-[#1580D8] text-white font-bold'
+                            : isDark
+                            ? 'text-slate-300 hover:bg-white/10'
+                            : 'text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         <span className="text-base mt-0.5">{scene.icon}</span>
@@ -782,12 +812,12 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <div className="hidden lg:flex items-center gap-3 text-gray-400 text-[11px]">
+            <div className={`hidden lg:flex items-center gap-3 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span className="flex items-center gap-1">
-                <Lock className="w-3 h-3 text-primary-400" /> 256-Bit TLS
+                <Lock className="w-3 h-3 text-[#1580D8]" /> 256-Bit TLS
               </span>
               <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 text-emerald-400" /> NDPR Certified
+                <ShieldCheck className="w-3 h-3 text-emerald-500" /> NDPR Certified
               </span>
             </div>
           </div>
@@ -797,7 +827,7 @@ export default function AuthPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start max-w-6xl mx-auto">
 
           {/* ── LEFT: Brand / Social Proof (shown BELOW the form on phones) ── */}
-          <div className="order-2 lg:order-1 lg:col-span-6 space-y-6 min-w-0 rounded-3xl bg-black/45 backdrop-blur-md p-4 sm:p-5 lg:bg-transparent lg:backdrop-blur-none lg:p-0">
+          <div className="order-2 lg:order-1 lg:col-span-6 space-y-6 min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold text-primary-300 bg-primary-700/20 border border-primary-500/30">
               <ShieldCheck className="w-3.5 h-3.5 text-primary-400" />
               CBN SANDBOX ALIGNED • Zero Fraud Escrow
@@ -864,34 +894,36 @@ export default function AuthPage() {
             </div>
 
             {/* Live Fixer Video Atmosphere Showcase Card */}
-            <div className="p-4 rounded-2xl bg-black/40 border border-primary-500/25 backdrop-blur-md space-y-2.5">
+            <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#1B212E] border-[#2D3648]' : 'bg-white border-slate-200 shadow-xs'}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-2xl p-2 rounded-xl bg-primary-950/60 border border-primary-500/30">{currentScene.icon}</span>
+                  <span className={`text-2xl p-2 rounded-xl border ${isDark ? 'bg-[#242B3A] border-[#2D3648]' : 'bg-slate-50 border-slate-200'}`}>{currentScene.icon}</span>
                   <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <div className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                       {currentScene.title}
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/30 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         Live Fixer
                       </span>
                     </div>
-                    <div className="text-[11px] text-gray-300 line-clamp-1">{currentScene.description}</div>
+                    <div className={`text-[11px] line-clamp-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{currentScene.description}</div>
                   </div>
                 </div>
               </div>
 
               {/* Quick Scene Selectors */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/10">
+              <div className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t ${isDark ? 'border-[#2D3648]' : 'border-slate-200'}`}>
                 {FIXER_SCENES.map((scene, idx) => (
                   <button
                     key={scene.id}
                     type="button"
                     onClick={() => setActiveSceneIndex(idx)}
-                    className={`px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-all flex items-center justify-center gap-1.5 ${
+                    className={`px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
                       activeSceneIndex === idx
-                        ? 'bg-primary-600 text-white shadow-glow-sm border border-primary-400'
-                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/5'
+                        ? 'on-brand bg-[#1580D8] text-white border-[#1580D8]'
+                        : isDark
+                        ? 'bg-[#242B3A] text-slate-300 hover:text-white border-[#2D3648]'
+                        : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
                     }`}
                   >
                     <span>{scene.icon}</span>
@@ -913,22 +945,49 @@ export default function AuthPage() {
 
           {/* ── RIGHT: Auth Card ── */}
           <div className="order-1 lg:order-2 lg:col-span-6 min-w-0 w-full">
-            <div className={`bg-[#12161F]/90 backdrop-blur-2xl rounded-3xl p-4 min-[400px]:p-6 sm:p-8 w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} mx-auto border border-white/20 shadow-2xl transition-all duration-300`}>
+            <div
+              className={`rounded-3xl p-5 sm:p-8 w-full ${
+                mode === 'register' ? 'max-w-xl' : 'max-w-md'
+              } mx-auto border shadow-xl transition-all duration-300 ${
+                isDark
+                  ? 'bg-[#1B212E] border-[#2D3648] text-white'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className="flex justify-center mb-5">
+                <img src="/logo.png" alt="LocalFix Services" className="h-12 w-auto object-contain" />
+              </div>
 
               {/* Mode Tabs (Login / Register) */}
               {mode !== 'forgot' && (
-                <div className="flex p-1 rounded-2xl bg-white/5 border border-white/10 mb-6">
+                <div
+                  className={`flex p-1 rounded-2xl border mb-6 ${
+                    isDark ? 'bg-[#12161F] border-[#2D3648]' : 'bg-slate-100 border-slate-200'
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => { setMode('login'); navigate('/login') }}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${mode === 'login' ? 'bg-primary-700 text-white shadow-glow-sm' : 'text-gray-400 hover:text-white'}`}
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      mode === 'login'
+                        ? 'on-brand bg-[#1580D8] text-white shadow-sm'
+                        : isDark
+                        ? 'text-slate-400 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
                     Sign In
                   </button>
                   <button
                     type="button"
                     onClick={() => { setMode('register'); navigate('/register') }}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all ${mode === 'register' ? 'bg-primary-700 text-white shadow-glow-sm' : 'text-gray-400 hover:text-white'}`}
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      mode === 'register'
+                        ? 'on-brand bg-[#1580D8] text-white shadow-sm'
+                        : isDark
+                        ? 'text-slate-400 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
                     Create Account
                   </button>
@@ -1158,11 +1217,15 @@ export default function AuthPage() {
               </AnimatePresence>
 
               {/* Support link */}
-              <div className="text-center text-[11px] text-gray-500 mt-4 pt-4 border-t border-white/8">
+              <div className={`text-center text-[11px] mt-4 pt-4 border-t ${isDark ? 'text-slate-400 border-[#2D3648]' : 'text-slate-500 border-slate-200'}`}>
                 Need help?{' '}
-                <Link to="/assistant" className="text-primary-400 hover:text-primary-300 font-semibold">
+                <button
+                  type="button"
+                  onClick={() => openAIPopup()}
+                  className="text-[#1580D8] hover:underline font-semibold cursor-pointer"
+                >
                   Chat with LocalFix Support →
-                </Link>
+                </button>
               </div>
             </div>
           </div>
@@ -1180,16 +1243,16 @@ export default function AuthPage() {
       {/* ── GOOGLE DIRECT 1-CLICK ACCOUNT CREATION MODAL ── */}
       <AnimatePresence>
         {isGoogleModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md select-none">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm select-none">
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative w-full max-w-md rounded-3xl p-6 sm:p-7 border border-white/20 shadow-2xl text-white space-y-5"
-              style={{
-                background: 'rgba(23, 18, 38, 0.98)',
-                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(66, 133, 244, 0.25)',
-              }}
+              className={`relative w-full max-w-md rounded-3xl p-6 sm:p-7 border shadow-2xl space-y-5 ${
+                isDark
+                  ? 'bg-[#1B212E] border-[#2D3648] text-white'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
             >
               {/* Close Button */}
               <button
@@ -1340,13 +1403,16 @@ export default function AuthPage() {
       {/* Artisan vs Client Role Chooser Popup when Registering */}
       <AnimatePresence>
         {showRoleChooserModal && mode === 'register' && (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
-              className="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 border border-primary-500/40 shadow-2xl space-y-5"
-              style={{ background: '#1B212E' }}
+              className={`max-w-lg w-full rounded-3xl p-6 sm:p-7 border shadow-2xl space-y-5 ${
+                isDark
+                  ? 'bg-[#1B212E] border-[#2D3648] text-white'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
             >
               <div className="text-center space-y-1.5">
                 <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary-700/30 text-primary-300 border border-primary-500/35">
