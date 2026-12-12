@@ -122,119 +122,91 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-dvh pt-20 pb-16 transition-colors ${
+      className={`min-h-dvh pt-[58px] pb-16 transition-colors ${
         isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-        {/* ── 1. Full-Background Landing Hero Section ── */}
-        <section
-          className={`relative rounded-3xl overflow-hidden border ${
-            isDark ? 'border-[#2D3648]' : 'border-slate-200 shadow-sm'
-          }`}
-        >
-          {/* Full-bleed background image (stuck cleanly to the hero section) */}
+      {/* ── 1. Full-Bleed Landing Hero Banner (shows entire uploaded image cleanly without cropping) ── */}
+      <section className="w-full bg-[#0F172A]">
+        <div className="max-w-[1440px] mx-auto">
           <img
             src="/hero-bg.jpg"
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center"
+            alt="LocalFix — Skilled Hands. Trusted Repairs. Everywhere in the World."
+            className="w-full h-auto block object-contain"
           />
-          {/* Clean readability overlay */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(95deg, rgba(15, 23, 42, 0.84) 0%, rgba(15, 23, 42, 0.62) 55%, rgba(15, 23, 42, 0.35) 100%)',
-            }}
-          />
+        </div>
+      </section>
 
-          {/* Foreground landing content */}
-          <div className="on-brand relative z-10 p-6 sm:p-10 lg:p-14 max-w-2xl space-y-5 text-white">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                {activeWorkerCount} Artisans Ready in {cityLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-white border border-white/20 backdrop-blur-xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
-                Escrow Protected
-              </span>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-10">
+        {/* ── Compact Search & Quick Actions Strip ── */}
+        <section
+          className={`rounded-2xl p-4 sm:p-5 border space-y-3.5 transition-colors ${
+            isDark
+              ? 'bg-[#1B212E] border-[#2D3648]'
+              : 'bg-white border-slate-200 shadow-sm'
+          }`}
+        >
+          <div
+            className={`p-1.5 rounded-xl border flex flex-col sm:flex-row sm:items-center gap-2 ${
+              isDark
+                ? 'bg-[#12161F] border-[#2D3648]'
+                : 'bg-slate-50 border-slate-200'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 px-3 py-1.5 flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#1580D8] flex-shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search a trade (e.g. AC repair, plumber, inverter, electrician)..."
+                className={`w-full min-w-0 bg-transparent text-sm outline-none ${
+                  isDark
+                    ? 'text-white placeholder-slate-400'
+                    : 'text-slate-900 placeholder-slate-400'
+                }`}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className={`cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-700'}`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            <h1
-              className="font-black tracking-tight leading-[1.1] text-white"
-              style={{ fontSize: 'clamp(1.85rem, 1.25rem + 2.5vw, 3.1rem)' }}
-            >
-              <span className="text-sky-400">LocalFix</span> — Find the best artisan anywhere, anytime.
-            </h1>
-
-            <p className="text-sm sm:text-base leading-relaxed text-slate-200 max-w-xl">
-              Connect with verified electricians, plumbers, mechanics, and skilled technicians near you with safe escrow protection.
-            </p>
-
-            {/* Search Bar */}
-            <div
-              className={`p-1.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center gap-2 shadow-lg ${
+            <button
+              type="button"
+              onClick={() => navigate('/map')}
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex-shrink-0 ${
                 isDark
-                  ? 'bg-[#12161F]/95 border-[#2D3648]'
-                  : 'bg-white border-white/40'
+                  ? 'text-slate-300 hover:bg-[#242B3A]'
+                  : 'text-slate-700 hover:bg-slate-200/70'
               }`}
             >
-              <div className="flex items-center gap-2.5 px-3 py-1.5 flex-1 min-w-0">
-                <Search className="w-4 h-4 text-[#1580D8] flex-shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search a trade (e.g. AC repair, plumber, inverter)..."
-                  className={`w-full min-w-0 bg-transparent text-sm outline-none ${
-                    isDark
-                      ? 'text-white placeholder-slate-400'
-                      : 'text-slate-900 placeholder-slate-400'
-                  }`}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Clear search"
-                    className={`cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-700'}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+              <MapPin className="w-3.5 h-3.5 text-[#1580D8]" />
+              <span>{cityLabel}</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => navigate('/map')}
-                className={`hidden sm:flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer flex-shrink-0 ${
-                  isDark
-                    ? 'text-slate-300 hover:bg-[#242B3A]'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5 text-[#1580D8]" />
-                <span>{cityLabel}</span>
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (searchQuery.trim()) {
+                  toast.success(`Showing artisans for "${searchQuery}"`)
+                }
+              }}
+              className="on-brand w-full sm:w-auto px-5 py-2.5 rounded-lg text-sm font-bold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer flex-shrink-0"
+            >
+              Find Pro
+            </button>
+          </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (searchQuery.trim()) {
-                    toast.success(`Showing artisans for "${searchQuery}"`)
-                  }
-                }}
-                className="on-brand w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer flex-shrink-0"
-              >
-                Find Pro
-              </button>
-            </div>
-
-            {/* Quick Search Chips + AI Shortcut */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-medium text-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Popular:
               </span>
               {TRENDING_SEARCHES.map((term) => (
@@ -242,7 +214,11 @@ export default function HomePage() {
                   key={term}
                   type="button"
                   onClick={() => setSearchQuery(term)}
-                  className="px-3 py-1 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs transition-colors cursor-pointer"
+                  className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                    isDark
+                      ? 'bg-[#242B3A] border-[#2D3648] text-slate-200 hover:border-[#1580D8]'
+                      : 'bg-slate-100 border-slate-200 text-slate-700 hover:border-[#1580D8] hover:bg-blue-50'
+                  }`}
                 >
                   {term}
                 </button>
@@ -250,11 +226,22 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => openAIPopup()}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#1580D8]/12 text-[#1580D8] hover:bg-[#1580D8]/20 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 Ask AI Copilot
               </button>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                {activeWorkerCount} Ready Now
+              </span>
+              <span className={`inline-flex items-center gap-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1580D8]" />
+                Escrow Protected
+              </span>
             </div>
           </div>
         </section>
