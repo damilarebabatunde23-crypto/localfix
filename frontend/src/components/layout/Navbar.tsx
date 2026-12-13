@@ -172,7 +172,14 @@ export default function Navbar() {
     navigate(q ? `/services?q=${encodeURIComponent(q)}` : '/services')
   }
 
-  // Close dropdowns when clicking outside
+  // Close dropdowns on route change so menus never get stuck across pages
+  useEffect(() => {
+    setMenuOpen(false)
+    setNotifOpen(false)
+    setProfileOpen(false)
+  }, [location.pathname, location.search])
+
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -185,8 +192,19 @@ export default function Navbar() {
         setNotifOpen(false)
       }
     }
+    const keyHandler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        setNotifOpen(false)
+        setProfileOpen(false)
+      }
+    }
     document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    document.addEventListener('keydown', keyHandler)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', keyHandler)
+    }
   }, [])
 
   const circleBtnClass = (active: boolean) =>
@@ -201,9 +219,9 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 safe-top">
+      <header className="fixed top-0 left-0 right-0 w-full max-w-[100vw] z-[1200] safe-top">
         <div
-          className="px-2.5 sm:px-4"
+          className="px-2 min-[380px]:px-2.5 sm:px-4 w-full"
           style={{
             background: isDark ? 'rgba(27, 33, 46, 0.96)' : 'rgba(255, 255, 255, 0.96)',
             backdropFilter: 'blur(16px)',
@@ -212,10 +230,10 @@ export default function Navbar() {
             boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.35)' : '0 2px 10px rgba(15,23,42,0.06)',
           }}
         >
-          <div className="max-w-[1440px] mx-auto h-14 sm:h-[58px] flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="max-w-[1440px] mx-auto h-14 sm:h-[58px] flex items-center justify-between gap-1 min-[380px]:gap-1.5 sm:gap-2 min-w-0">
 
             {/* ── LEFT ZONE: Hamburger [☰] BEFORE Logo + Compact Search Pill ── */}
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 min-w-0">
+            <div className="flex items-center gap-1.5 min-[380px]:gap-2 sm:gap-2.5 flex-shrink-0 min-w-0">
               {/* Hamburger Menu BEFORE Logo (opens all remaining screens + GPS + Currency + Theme) */}
               <div className="relative" ref={menuRef}>
                 <button
@@ -239,7 +257,7 @@ export default function Navbar() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.97 }}
                       transition={{ duration: 0.16 }}
-                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-[380px] rounded-2xl overflow-hidden z-[75] max-h-[82dvh] overflow-y-auto overscroll-contain"
+                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-[380px] rounded-2xl overflow-hidden z-[1250] max-h-[82dvh] overflow-y-auto overscroll-contain"
                       style={{
                         background: isDark ? '#1B212E' : '#FFFFFF',
                         border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
@@ -265,6 +283,35 @@ export default function Navbar() {
                             <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
                           </button>
                         </div>
+
+                        {/* Search input for mobile/tablet/laptop screens (< xl) */}
+                        <form
+                          onSubmit={(e) => {
+                            handleSearchSubmit(e)
+                            setMenuOpen(false)
+                          }}
+                          className="xl:hidden relative"
+                        >
+                          <Search
+                            className={cn(
+                              'w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none',
+                              isDark ? 'text-gray-400' : 'text-gray-500'
+                            )}
+                          />
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search artisans, repairs, or services..."
+                            aria-label="Search LocalFix"
+                            className={cn(
+                              'w-full h-10 pl-10 pr-4 rounded-xl text-sm outline-none transition-all',
+                              isDark
+                                ? 'bg-[#242B3A] text-white placeholder-gray-400 focus:ring-2 focus:ring-[#1580D8]'
+                                : 'bg-[#F0F3F8] text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#1580D8]'
+                            )}
+                          />
+                        </form>
 
                         {/* Mobile-only quick access to main 5 tabs */}
                         <div className="grid grid-cols-5 gap-1.5 md:hidden">
@@ -431,7 +478,7 @@ export default function Navbar() {
                 <img
                   src="/logo.png"
                   alt="LocalFix Services"
-                  className="h-8 sm:h-10 md:h-11 w-auto max-w-[115px] sm:max-w-none object-contain group-hover:scale-[1.03] transition-transform"
+                  className="h-8 sm:h-10 md:h-11 w-auto max-w-[96px] min-[380px]:max-w-[120px] sm:max-w-[155px] md:max-w-[170px] object-contain group-hover:scale-[1.03] transition-transform"
                 />
               </Link>
 
@@ -449,7 +496,7 @@ export default function Navbar() {
                   placeholder="Search LocalFix"
                   aria-label="Search LocalFix"
                   className={cn(
-                    'w-[220px] h-10 pl-10 pr-4 rounded-full text-sm outline-none transition-all',
+                    'w-[190px] 2xl:w-[230px] h-10 pl-10 pr-4 rounded-full text-sm outline-none transition-all',
                     isDark
                       ? 'bg-[#242B3A] text-white placeholder-gray-400 focus:ring-2 focus:ring-[#1580D8]'
                       : 'bg-[#F0F3F8] text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#1580D8]'
@@ -461,7 +508,7 @@ export default function Navbar() {
             {/* ── CENTER ZONE (Exact Facebook 5-Icon Tab Bar) ── */}
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center justify-center flex-1 max-w-[600px] h-full gap-1"
+              className="hidden md:flex items-center justify-center flex-1 min-w-0 max-w-[560px] h-full gap-0.5 lg:gap-1"
             >
               {CENTER_TABS.map((tab) => {
                 const isActive =
@@ -478,14 +525,14 @@ export default function Navbar() {
                     aria-label={tab.label}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'relative flex-1 h-full max-w-[112px] flex items-center justify-center transition-colors group',
+                      'relative flex-1 min-w-0 h-full max-w-[112px] flex items-center justify-center transition-colors group',
                       !isActive && (isDark ? 'hover:bg-white/5 rounded-xl my-1 h-[48px]' : 'hover:bg-gray-100 rounded-xl my-1 h-[48px]')
                     )}
                   >
                     <div className="relative flex items-center justify-center">
                       <Icon
                         className={cn(
-                          'w-6 h-6 transition-colors',
+                          'w-5 h-5 lg:w-6 lg:h-6 transition-colors',
                           isActive
                             ? 'text-[#1580D8]'
                             : isDark
@@ -504,7 +551,7 @@ export default function Navbar() {
             </nav>
 
             {/* ── RIGHT ZONE (Theme Toggle, Messenger [md+], Notifications, Profile Avatar) ── */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2 flex-shrink-0">
 
               {/* 0. Light / Dark Mode Toggle Button */}
               <button
@@ -568,7 +615,7 @@ export default function Navbar() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.97 }}
                       transition={{ duration: 0.16 }}
-                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[70]"
+                      className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[370px] rounded-2xl overflow-hidden z-[1250]"
                       style={{
                         background: isDark ? '#1B212E' : '#FFFFFF',
                         border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
@@ -718,7 +765,7 @@ export default function Navbar() {
                     }}
                     aria-label="Account"
                     title={`${user.firstName} ${user.lastName}`}
-                    className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-[#1580D8] flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                    className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-[#1580D8] flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
                   >
                     <img
                       src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.firstName}&backgroundColor=1580D8`}
@@ -734,7 +781,7 @@ export default function Navbar() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.97 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute top-full right-0 mt-2 w-60 rounded-2xl overflow-hidden z-50"
+                        className="fixed left-3 right-3 top-[64px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 rounded-2xl overflow-hidden z-[1250]"
                         style={{
                           background: isDark ? '#1B212E' : '#FFFFFF',
                           border: isDark ? '1px solid #2D3648' : '1px solid #D5DFEC',
@@ -805,8 +852,8 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Spacer for fixed header */}
-      <div className="h-14 sm:h-[58px]" />
+      {/* Spacer for fixed header (matches safe-top + bar height on every page) */}
+      <div className="h-14 sm:h-[58px] safe-top" />
     </>
   )
 }

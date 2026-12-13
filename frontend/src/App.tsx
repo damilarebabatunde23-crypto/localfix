@@ -101,7 +101,7 @@ export default function App() {
   const isServicePage = location.pathname === '/' || location.pathname === '/services'
 
   return (
-    <div className={`min-h-screen min-h-[100dvh] ${isFullHeight ? 'h-screen h-[100dvh] flex flex-col overflow-hidden' : ''}`}>
+    <div className={`min-h-screen min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip ${isFullHeight ? 'h-screen h-[100dvh] flex flex-col overflow-hidden' : ''}`}>
       {!isFullHeight && <ScrollProgressBar />}
       <Navbar />
 

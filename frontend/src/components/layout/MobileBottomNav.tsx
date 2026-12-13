@@ -19,7 +19,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 md:hidden safe-bottom"
+      className="fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-[1100] md:hidden safe-bottom"
       style={{
         background: isDark ? 'rgba(18, 22, 31,0.95)' : 'rgba(255,255,255,0.95)',
         backdropFilter: 'blur(20px) saturate(180%)',

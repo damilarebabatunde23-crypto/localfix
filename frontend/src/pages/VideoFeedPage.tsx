@@ -691,7 +691,7 @@ export default function VideoFeedPage() {
     <div className="min-h-dvh bg-dark-bg">
       {/* Feed tab bar */}
       <div
-        className="sticky top-[60px] z-40 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
+        className="sticky top-14 sm:top-[58px] z-40 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2"
         style={{ background: 'rgba(18, 22, 31,0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(56, 189, 248,0.1)' }}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0 py-0.5">
