@@ -171,7 +171,56 @@ class FileUploadView(APIView):
         if file_obj.size > 100 * 1024 * 1024:
             return Response({'error': 'File size exceeds maximum 100MB limit.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Clean filename and save
+        # If Cloudinary is configured in environment variables, upload permanently to Cloudinary CDN
+        has_cloudinary = bool(
+            os.environ.get('CLOUDINARY_URL')
+            or (
+                os.environ.get('CLOUDINARY_CLOUD_NAME')
+                and os.environ.get('CLOUDINARY_API_KEY')
+                and os.environ.get('CLOUDINARY_API_SECRET')
+            )
+        )
+        if has_cloudinary:
+            try:
+                import cloudinary
+                import cloudinary.uploader
+
+                if not os.environ.get('CLOUDINARY_URL'):
+                    cloudinary.config(
+                        cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME'),
+                        api_key=os.environ.get('CLOUDINARY_API_KEY'),
+                        api_secret=os.environ.get('CLOUDINARY_API_SECRET'),
+                        secure=True,
+                    )
+                else:
+                    cloudinary.config(secure=True)
+
+                upload_result = cloudinary.uploader.upload(
+                    file_obj,
+                    resource_type='auto',
+                    folder='localfix/uploads',
+                    use_filename=True,
+                    unique_filename=True,
+                )
+                secure_url = upload_result.get('secure_url') or upload_result.get('url')
+                if secure_url:
+                    return Response({
+                        'url': secure_url,
+                        'full_url': secure_url,
+                        'filename': file_obj.name,
+                        'size': file_obj.size,
+                        'content_type': file_obj.content_type,
+                        'storage': 'cloudinary',
+                        'message': 'File uploaded permanently to Cloudinary!'
+                    }, status=status.HTTP_201_CREATED)
+            except Exception as exc:
+                print(f"Cloudinary upload warning (falling back to local storage): {exc}")
+                try:
+                    file_obj.seek(0)
+                except Exception:
+                    pass
+
+        # Fallback: save to local media storage (dev / when Cloudinary is not configured)
         safe_name = f"{uuid.uuid4().hex[:10]}_{file_obj.name.replace(' ', '_')}"
         upload_subpath = os.path.join('uploads', safe_name)
         saved_path = default_storage.save(upload_subpath, ContentFile(file_obj.read()))
@@ -189,6 +238,7 @@ class FileUploadView(APIView):
             'filename': file_obj.name,
             'size': file_obj.size,
             'content_type': file_obj.content_type,
+            'storage': 'local',
             'message': 'File uploaded successfully from device!'
         }, status=status.HTTP_201_CREATED)
 

@@ -18,6 +18,11 @@ if [ -n "${DATABASE_URL:-}" ]; then
 else
   echo "⚠️  WARNING: DATABASE_URL is NOT set! Falling back to local SQLite (ephemeral on Render unless a persistent disk or PostgreSQL DATABASE_URL is attached)."
 fi
+if [ -n "${CLOUDINARY_URL:-}" ] || [ -n "${CLOUDINARY_CLOUD_NAME:-}" ]; then
+  echo "✅ Cloudinary media storage detected — all uploaded photos and videos are stored permanently."
+else
+  echo "ℹ️  CLOUDINARY_URL is not set — uploads will use local media storage (add CLOUDINARY_URL in Render Environment for permanent photos/videos)."
+fi
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput --clear
 
