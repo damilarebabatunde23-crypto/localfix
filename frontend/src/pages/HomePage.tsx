@@ -92,25 +92,21 @@ export default function HomePage() {
   const activeWorkerCount = workers.filter((w) => w.isOnline).length || workers.length
 
   const displayWorkers = workers
-    .filter((w) => {
-      if (
-        user?.id &&
-        (String(w.userId) === String(user.id) ||
-          String(w.id) === String((user as any).workerProfileId))
-      ) {
-        return false
-      }
-      return true
-    })
     .map((w) => {
       const lat = w.latitude || w.location?.lat || 6.6018
       const lng = w.longitude || w.location?.lng || 3.3515
       const distanceKm = userLocation
         ? calculateDistanceKm(userLocation.lat, userLocation.lng, lat, lng)
         : w.distanceKm ?? 1.5
+      const isOwnListing = Boolean(
+        user?.id &&
+          (String(w.userId) === String(user.id) ||
+            String(w.id) === String((user as any).worker_profile_id || (user as any).workerProfileId))
+      )
       return {
         ...w,
         calculatedDistance: distanceKm,
+        isOwnListing,
       }
     })
     .sort((a, b) => {
@@ -480,6 +476,11 @@ export default function HomePage() {
                           {worker.displayName}
                         </h3>
                         <CheckCircle className="w-3.5 h-3.5 text-[#1580D8] flex-shrink-0" />
+                        {worker.isOwnListing && (
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#1580D8]/15 text-[#1580D8] flex-shrink-0">
+                            You
+                          </span>
+                        )}
                       </div>
                       <p className={`text-xs truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                         {worker.profession}
@@ -513,10 +514,10 @@ export default function HomePage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate(`/book/${worker.id}`)}
+                      onClick={() => navigate(worker.isOwnListing ? '/profile' : `/book/${worker.id}`)}
                       className="on-brand py-2 rounded-xl text-xs font-semibold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer"
                     >
-                      Book Now
+                      {worker.isOwnListing ? 'My Profile' : 'Book Now'}
                     </button>
                   </div>
                 </div>
