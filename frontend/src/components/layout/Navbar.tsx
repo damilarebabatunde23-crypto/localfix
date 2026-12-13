@@ -33,7 +33,6 @@ import {
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/stores/useAppStore'
-import { useChatStore } from '@/stores/useChatStore'
 import { authApi, chatApi } from '@/lib/api'
 import { resolveNotificationTarget, showSystemNotification } from '@/lib/notifications'
 import { cn, formatTimeAgo } from '@/lib/utils'
@@ -192,7 +191,7 @@ export default function Navbar() {
 
   const circleBtnClass = (active: boolean) =>
     cn(
-      'relative w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer flex-shrink-0',
+      'relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer flex-shrink-0',
       active
         ? 'bg-[#1580D8]/20 text-[#1580D8]'
         : isDark
@@ -204,7 +203,7 @@ export default function Navbar() {
     <>
       <header className="fixed top-0 left-0 right-0 z-50 safe-top">
         <div
-          className="px-3 sm:px-4"
+          className="px-2.5 sm:px-4"
           style={{
             background: isDark ? 'rgba(27, 33, 46, 0.96)' : 'rgba(255, 255, 255, 0.96)',
             backdropFilter: 'blur(16px)',
@@ -213,10 +212,10 @@ export default function Navbar() {
             boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.35)' : '0 2px 10px rgba(15,23,42,0.06)',
           }}
         >
-          <div className="max-w-[1440px] mx-auto h-[58px] flex items-center justify-between gap-2">
+          <div className="max-w-[1440px] mx-auto h-14 sm:h-[58px] flex items-center justify-between gap-1.5 sm:gap-2">
 
             {/* ── LEFT ZONE: Hamburger [☰] BEFORE Logo + Compact Search Pill ── */}
-            <div className="flex items-center gap-2.5 flex-shrink-0 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 min-w-0">
               {/* Hamburger Menu BEFORE Logo (opens all remaining screens + GPS + Currency + Theme) */}
               <div className="relative" ref={menuRef}>
                 <button
@@ -428,11 +427,11 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
 
-              <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
+              <Link to="/" className="flex items-center gap-2 flex-shrink-0 group min-w-0">
                 <img
                   src="/logo.png"
                   alt="LocalFix Services"
-                  className="h-10 sm:h-11 w-auto object-contain group-hover:scale-[1.03] transition-transform"
+                  className="h-8 sm:h-10 md:h-11 w-auto max-w-[115px] sm:max-w-none object-contain group-hover:scale-[1.03] transition-transform"
                 />
               </Link>
 
@@ -504,8 +503,8 @@ export default function Navbar() {
               })}
             </nav>
 
-            {/* ── RIGHT ZONE (Theme Toggle, Messenger, Notifications, Profile Avatar) ── */}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            {/* ── RIGHT ZONE (Theme Toggle, Messenger [md+], Notifications, Profile Avatar) ── */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
 
               {/* 0. Light / Dark Mode Toggle Button */}
               <button
@@ -516,29 +515,18 @@ export default function Navbar() {
                 className={circleBtnClass(false)}
               >
                 {isDark ? (
-                  <Sun className="w-5 h-5 text-amber-300" />
+                  <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />
                 ) : (
-                  <Moon className="w-5 h-5 text-slate-700" />
+                  <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" />
                 )}
               </button>
 
-              {/* 1. Messenger Circular Button */}
+              {/* 1. Messenger Circular Button (hidden on phones since bottom nav has Messages) */}
               <button
-                onClick={() => {
-                  if (location.pathname.startsWith('/messages') || location.pathname.startsWith('/chat')) {
-                    navigate('/messages')
-                    return
-                  }
-                  const chatStore = useChatStore.getState()
-                  if (!chatStore.isOpen) {
-                    chatStore.openChat()
-                  } else {
-                    chatStore.toggleMinimize()
-                  }
-                }}
+                onClick={() => navigate('/messages')}
                 aria-label="Messenger"
                 title="Messenger"
-                className={circleBtnClass(false)}
+                className={cn(circleBtnClass(currentPath.startsWith('/messages') || currentPath.startsWith('/chat')), 'hidden md:flex')}
               >
                 <MessageSquare className="w-5 h-5" />
                 {unreadMessages > 0 && (
@@ -806,7 +794,7 @@ export default function Navbar() {
               ) : (
                 <Link
                   to="/login"
-                  className="px-4 h-10 rounded-full text-xs font-bold text-white flex items-center justify-center transition-opacity hover:opacity-90 flex-shrink-0"
+                  className="px-3 sm:px-4 h-9 sm:h-10 rounded-full text-xs font-bold text-white flex items-center justify-center transition-opacity hover:opacity-90 flex-shrink-0 whitespace-nowrap"
                   style={{ background: '#1580D8' }}
                 >
                   Sign In
@@ -818,7 +806,7 @@ export default function Navbar() {
       </header>
 
       {/* Spacer for fixed header */}
-      <div className="h-[58px]" />
+      <div className="h-14 sm:h-[58px]" />
     </>
   )
 }

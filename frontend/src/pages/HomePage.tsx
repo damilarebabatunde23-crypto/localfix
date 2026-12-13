@@ -127,36 +127,39 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-dvh pb-16 transition-colors ${
+      className={`min-h-dvh pb-24 md:pb-16 overflow-x-hidden transition-colors ${
         isDark ? 'bg-[#12161F] text-white' : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >
-      {/* ── 1. Full-Width Landing Hero Banner with Text Over Clean Left Canvas ── */}
+      {/* ── 1. Responsive Full-Width Landing Hero Banner ── */}
       <section className="relative w-full bg-[#0D1522] overflow-hidden">
         <div className="relative max-w-[1440px] mx-auto">
-          {/* Full background image */}
+          {/* Background image: clean 16:9 crop on mobile, full tall hero on tablet/desktop */}
           <img
             src="/hero-bg.jpg"
             alt="LocalFix — Skilled hands and trusted repairs worldwide"
-            className="w-full h-[300px] sm:h-[400px] md:h-[470px] lg:h-[540px] object-cover object-right block"
+            className="w-full aspect-[16/9] md:aspect-auto md:h-[440px] lg:h-[520px] object-cover object-right block"
           />
 
-          {/* Subtle left gradient on small screens so text stays legible over image */}
-          <div
-            className="absolute inset-0 md:hidden pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(13, 21, 34, 0.92) 0%, rgba(13, 21, 34, 0.72) 55%, rgba(13, 21, 34, 0.2) 100%)',
-            }}
-          />
+          {/* Mobile (< md): clean stacked headline band below image so text never overlaps artisans */}
+          <div className="on-brand md:hidden px-4 py-5 bg-[#0D1522] text-white space-y-2">
+            <h1 className="text-2xl font-black tracking-tight leading-[1.1] uppercase text-white">
+              Skilled hands.{' '}
+              <span className="text-[#F58220]">Trusted repairs.</span>{' '}
+              Wherever you are in the world.
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              LocalFix connects reliable local artisans with homes and businesses across every country.
+            </p>
+          </div>
 
-          {/* Left-aligned landing text on the dark left canvas */}
-          <div className="on-brand absolute inset-0 flex items-center">
-            <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-10">
-              <div className="max-w-[78%] sm:max-w-[56%] md:max-w-[46%] lg:max-w-[44%] space-y-3 sm:space-y-4 text-white">
+          {/* Tablet & Desktop (md+): left-aligned landing text over the clean dark left canvas */}
+          <div className="on-brand hidden md:flex absolute inset-0 items-center">
+            <div className="w-full max-w-6xl mx-auto px-8 lg:px-10">
+              <div className="max-w-[46%] lg:max-w-[44%] space-y-4 text-white">
                 <h1
                   className="font-black tracking-tight leading-[1.08] uppercase text-white"
-                  style={{ fontSize: 'clamp(1.35rem, 0.85rem + 2.3vw, 3rem)' }}
+                  style={{ fontSize: 'clamp(1.85rem, 1rem + 2vw, 3rem)' }}
                 >
                   Skilled hands.{' '}
                   <span className="text-[#F58220] block">Trusted repairs.</span>
@@ -164,7 +167,7 @@ export default function HomePage() {
                 </h1>
                 <p
                   className="text-slate-200 leading-relaxed font-medium"
-                  style={{ fontSize: 'clamp(0.78rem, 0.65rem + 0.55vw, 1.08rem)' }}
+                  style={{ fontSize: 'clamp(0.9rem, 0.7rem + 0.45vw, 1.08rem)' }}
                 >
                   LocalFix connects reliable local artisans with homes and businesses across every country.
                 </p>
@@ -174,7 +177,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-10">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 space-y-8 sm:space-y-10">
         {/* ── Compact Search & Quick Actions Strip ── */}
         <section
           className={`rounded-2xl p-4 sm:p-5 border space-y-3.5 transition-colors ${
@@ -241,9 +244,9 @@ export default function HomePage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
+              <span className={`text-xs font-medium flex-shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Popular:
               </span>
               {TRENDING_SEARCHES.map((term) => (
@@ -251,7 +254,7 @@ export default function HomePage() {
                   key={term}
                   type="button"
                   onClick={() => setSearchQuery(term)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                     isDark
                       ? 'bg-[#242B3A] border-[#2D3648] text-slate-200 hover:border-[#1580D8]'
                       : 'bg-slate-100 border-slate-200 text-slate-700 hover:border-[#1580D8] hover:bg-blue-50'
@@ -263,7 +266,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => openAIPopup()}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#1580D8]/12 text-[#1580D8] hover:bg-[#1580D8]/20 transition-colors cursor-pointer"
+                className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#1580D8]/12 text-[#1580D8] hover:bg-[#1580D8]/20 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3 h-3" />
                 Ask AI Copilot

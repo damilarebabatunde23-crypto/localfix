@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAppStore } from '@/stores/useAppStore'
+import { useChatStore } from '@/stores/useChatStore'
 import { authApi } from '@/lib/api'
 import { mapApiUser } from '@/lib/session'
 
@@ -61,8 +62,10 @@ export default function App() {
     else root.classList.remove('dark')
   }, [theme])
 
-  // Automatically let device acquire GPS & register Service Worker for WhatsApp-style push alerts
+  // Ensure chat dock & AI popup always start closed on site entry so users land cleanly on Home
   useEffect(() => {
+    useChatStore.getState().closeChat()
+    useAppStore.getState().closeAIPopup()
     useAppStore.getState().requestGPSLocation().catch(() => {})
     registerNotificationServiceWorker()
     requestBrowserNotificationPermission()
