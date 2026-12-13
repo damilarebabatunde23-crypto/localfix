@@ -70,10 +70,12 @@ class User(AbstractUser):
     
     # Tier / Resident Profile
     tier = models.CharField(max_length=50, default='Tier 3 Gold Resident')
+    profession = models.CharField(max_length=120, blank=True, default='')
     bio = models.TextField(blank=True, null=True)
     languages = models.JSONField(default=list, blank=True)
 
-    # Moderation: 7-day posting block for off-topic / non-job-related posts
+    # Moderation: 3 warnings -> 4th violation = 7-day block -> 5th+ = 1 month (30+ days) block
+    moderation_warnings = models.PositiveIntegerField(default=0)
     posting_blocked_until = models.DateTimeField(blank=True, null=True)
     posting_block_reason = models.CharField(max_length=255, blank=True, default='')
     

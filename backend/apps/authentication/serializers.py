@@ -22,13 +22,13 @@ class UserSerializer(serializers.ModelSerializer):
             'verification_submitted_at', 'verification_review_deadline',
             'verification_ai_score', 'verification_ai_notes',
             'tier', 'bio', 'languages', 'worker_profile_id', 'profession', 'callout_rate', 'price_negotiable',
-            'posting_blocked_until', 'posting_block_reason',
+            'moderation_warnings', 'posting_blocked_until', 'posting_block_reason',
             'is_posting_blocked', 'posting_block_days_left',
             'created_at', 'updated_at'
         ]
         read_only_fields = [
             'id', 'is_verified', 'nin_verified', 'verification_status',
-            'posting_blocked_until', 'posting_block_reason',
+            'moderation_warnings', 'posting_blocked_until', 'posting_block_reason',
             'created_at', 'updated_at'
         ]
 
@@ -41,6 +41,8 @@ class UserSerializer(serializers.ModelSerializer):
         return None
 
     def get_profession(self, obj):
+        if getattr(obj, 'profession', ''):
+            return obj.profession
         if hasattr(obj, 'worker_profile') and obj.worker_profile:
             return obj.worker_profile.profession
         return ''
@@ -247,6 +249,7 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
     avatar_url = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     bio = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     tier = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    profession = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     phone = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     location_name = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     languages = serializers.JSONField(required=False, default=list)
@@ -255,5 +258,5 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'first_name', 'last_name', 'phone', 'location_name',
-            'latitude', 'longitude', 'bio', 'tier', 'avatar_url', 'languages'
+            'latitude', 'longitude', 'bio', 'tier', 'profession', 'avatar_url', 'languages'
         ]

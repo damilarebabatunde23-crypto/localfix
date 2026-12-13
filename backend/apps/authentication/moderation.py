@@ -16,17 +16,24 @@ BANNED_TERMS = {
     'fake', 'counterfeit', 'forger', 'forgery', 'pyramid scheme', 'get rich quick',
     'forex signal', 'crypto pump', 'bitcoin doubler', 'investment doubler',
     # Illegal & violent
-    'thief', 'robber', 'robbery', 'burglar', 'steal', 'stealing', 'killer',
-    'hitman', 'assassin', 'murder', 'murderer', 'kidnap', 'kidnapper', 'terrorist',
-    'weapon', 'gun dealer', 'arms dealer', 'smuggler', 'trafficker', 'gangster',
-    'cultist', 'assassin', 'bomb', 'arson', 'extortion', 'blackmail',
+    'thief', 'robber', 'robbery', 'burglar', 'steal', 'stealing', 'killer', 'contract killer',
+    'hitman', 'hit man', 'assassin', 'assasin', 'assassins', 'murder', 'murderer', 'mercenary',
+    'kidnap', 'kidnapper', 'terrorist', 'weapon', 'gun dealer', 'arms dealer', 'weapon dealer',
+    'smuggler', 'trafficker', 'gangster', 'cultist', 'bomb', 'bomber', 'arson', 'extortion', 'blackmail',
     # Drugs
-    'drug dealer', 'cocaine', 'heroin', 'meth', 'methamphetamine', 'weed dealer',
-    'narcotics', 'cartel', 'trafficking', 'crack dealer',
-    # Adult / NSFW
-    'porn', 'pornstar', 'porno', 'escort', 'prostitute', 'prostitution', 'hooker',
-    'stripper', 'onlyfans', 'sex worker', 'nude', 'nudes', 'xxx', 'camgirl',
-    'sugar daddy', 'sugar mummy', 'hookup', 'call girl', 'pimp', 'brothel',
+    'drug dealer', 'cocaine', 'heroin', 'meth', 'methamphetamine', 'weed dealer', 'crack dealer',
+    'narcotics', 'cartel', 'trafficking',
+    # Adult / NSFW / Nude / Naked
+    'porn', 'porn star', 'pornstar', 'porno', 'pornography', 'sex escort', 'sex excort',
+    'escort', 'excort', 'prostitute', 'prostitution', 'hooker', 'stripper', 'onlyfans', 'only fans',
+    'sex worker', 'sexworker', 'nude', 'nudes', 'naked', 'nudity', 'topless', 'bottomless',
+    'nsfw', 'xxx', 'explicit', 'camgirl', 'camboy', 'sugar daddy', 'sugar mummy', 'hookup', 'hook up',
+    'call girl', 'call boy', 'pimp', 'brothel', 'gigolo', 'adult actor', 'adult actress',
+    'adult entertainer', 'adult model', 'erotic', 'dominatrix', 'nude model', 'naked model',
+    'sex tape', 'sextape', 'sex video', 'nude pic', 'naked pic', 'nude photo', 'naked photo',
+    'nude video', 'naked video', 'send nudes', 'boobs', 'tits', 'nipple', 'nipples', 'penis',
+    'vagina', 'cock', 'blowjob', 'handjob', 'orgy', 'threesome', 'masturbate', 'hentai',
+    'pornhub', 'xvideos', 'xnxx', 'brazzers', 'chaturbate',
     # Profanity / abuse
     'fuck', 'fucking', 'fucker', 'shit', 'bitch', 'asshole', 'bastard', 'dick',
     'pussy', 'cunt', 'whore', 'slut', 'idiot', 'stupid', 'moron', 'loser',
@@ -161,31 +168,122 @@ def is_user_posting_blocked(user) -> tuple[bool, int, str]:
     return False, 0, ''
 
 
-def block_user_for_7_days(user, reason: str):
-    """Apply a 7-day posting block to a user and create a security notification."""
+def record_moderation_violation(user, reason: str) -> dict:
+    """
+    Escalating moderation policy:
+    - 1st, 2nd, 3rd violation: Warning (post rejected, NOT published to Home or Watch).
+    - 4th violation: Account blocked for 7 days.
+    - 5th+ violation: Account blocked for 1 month (30 days) and above (30, 60, 90... days).
+    """
     if not user or not getattr(user, 'pk', None):
-        return None
-    until = timezone.now() + timedelta(days=7)
+        return {
+            'blocked': False,
+            'warning_count': 1,
+            'warnings_remaining': 2,
+            'days_remaining': 0,
+            'blocked_until': None,
+            'moderation_action': 'warning',
+            'message': f'WARNING (1 of 3): {reason} Your post was NOT published to Home or Watch.',
+        }
+
+    strikes = (getattr(user, 'moderation_warnings', 0) or 0) + 1
+    user.moderation_warnings = strikes
+
+    if strikes <= 3:
+        user.save(update_fields=['moderation_warnings'])
+        remaining = 3 - strikes
+        next_hint = (
+            'Next violation (4th strike) will block your account for 7 days, and continuing will block it for 1 month and above.'
+            if remaining == 0
+            else f'You have {remaining} warning(s) left before a 7-day account block (and 1 month+ block if it continues).'
+        )
+        msg = f'WARNING ({strikes} of 3): {reason} Your post was NOT published to Home or Watch. {next_hint}'
+        try:
+            from apps.authentication.models import Notification
+            Notification.objects.create(
+                user=user,
+                title=f'Policy Warning ({strikes} of 3)',
+                body=msg,
+                notification_type='security',
+                action_url='/profile',
+            )
+        except Exception:
+            pass
+        return {
+            'blocked': False,
+            'warning_count': strikes,
+            'warnings_remaining': remaining,
+            'days_remaining': 0,
+            'blocked_until': None,
+            'moderation_action': 'warning',
+            'message': msg,
+        }
+
+    if strikes == 4:
+        lock_days = 7
+        action = 'locked_7_days'
+        label = '7 days'
+    else:
+        months = strikes - 4
+        lock_days = 30 * months
+        action = 'locked_30_plus_days'
+        label = f'{lock_days} days ({months} month{"s" if months > 1 else ""})'
+
+    until = timezone.now() + timedelta(days=lock_days)
     user.posting_blocked_until = until
     user.posting_block_reason = reason[:250]
-    user.save(update_fields=['posting_blocked_until', 'posting_block_reason'])
+    user.save(update_fields=['moderation_warnings', 'posting_blocked_until', 'posting_block_reason'])
 
+    msg = (
+        f'ACCOUNT BLOCKED FOR {label.upper()} (Strike #{strikes}): {reason} '
+        f'Your post was NOT shown on Home or Watch and your account is blocked until {until.strftime("%b %d, %Y")}.'
+    )
     try:
         from apps.authentication.models import Notification
         Notification.objects.create(
             user=user,
-            title='Posting Blocked for 7 Days',
-            body=(
-                f'Your account has been blocked from posting for 7 days (until {until.strftime("%b %d, %Y")}) '
-                f'because your post was not related to your job or violated LocalFix guidelines. Reason: {reason}'
-            ),
+            title=f'Account Blocked for {label}',
+            body=msg,
             notification_type='security',
             action_url='/profile',
         )
     except Exception:
         pass
 
-    return until
+    return {
+        'blocked': True,
+        'warning_count': strikes,
+        'warnings_remaining': 0,
+        'days_remaining': lock_days,
+        'blocked_until': until.isoformat(),
+        'moderation_action': action,
+        'message': msg,
+    }
+
+
+def block_user_for_7_days(user, reason: str):
+    """Backward-compatible wrapper that delegates to the 3-warning -> 7-day -> 1-month+ escalation."""
+    res = record_moderation_violation(user, reason)
+    return user.posting_blocked_until if res.get('blocked') else None
+
+
+def is_post_safe_for_public_feed(
+    title: str = '',
+    description: str = '',
+    category: str = '',
+    profession: str = '',
+    media_urls=None,
+) -> bool:
+    """Returns False if a post contains bad/nude/naked/off-topic content or a bad profession."""
+    media_str = ' '.join([str(u or '') for u in (media_urls or [])])
+    combined = f'{title} {description} {category} {profession} {media_str}'.strip()
+    if _contains_banned_term(combined):
+        return False
+    lower = f'{title} {description}'.lower()
+    for phrase in OFF_TOPIC_INDICATORS:
+        if phrase in lower:
+            return False
+    return True
 
 
 def validate_job_related_post(
@@ -194,42 +292,57 @@ def validate_job_related_post(
     description: str = '',
     category: str = '',
     hashtags=None,
+    profession: str = '',
+    media_urls=None,
 ) -> tuple[bool, str]:
     """
     Check that a feed post or marketplace listing is legitimate and related to
-    real work / trades / the artisan's profession.
+    real work / trades / the user's profession, and not bad/nude/naked/non-fix.
     Returns (is_valid, reason_if_invalid).
     """
     tag_text = ' '.join(hashtags) if isinstance(hashtags, list) else str(hashtags or '')
-    combined = f'{title} {description} {category} {tag_text}'.strip()
-    lower = combined.lower()
+    media_str = ' '.join([str(u or '') for u in (media_urls or [])])
+    clean_prof = (profession or '').strip()
+    combined = f'{title} {description} {category} {clean_prof} {tag_text} {media_str}'.strip()
+    lower = f'{title} {description} {category} {tag_text}'.lower().strip()
 
-    if len(combined) < 4:
-        return False, 'Post content is too short and does not describe any job, repair, or trade work.'
+    if len(f'{title} {description}'.strip()) < 4:
+        return False, 'Post content is too short and does not describe any fix, repair, or trade work.'
 
-    # 1. Banned / inappropriate / scam content
+    # 1. Banned / nude / naked / violent / adult / bad-profession content
     banned = _contains_banned_term(combined)
     if banned:
-        return False, 'Prohibited or inappropriate content detected. Only legitimate job-related posts are allowed.'
+        return False, 'Bad, nude/naked, explicit, or prohibited profession/content detected. This is not allowed on LocalFix.'
 
-    # 2. Clearly off-topic spam indicators
+    # 2. Validate supplied profession if present
+    if clean_prof:
+        prof_ok, prof_err = validate_profession(clean_prof)
+        if not prof_ok:
+            return False, prof_err
+
+    # 3. Clearly off-topic spam indicators
     for phrase in OFF_TOPIC_INDICATORS:
         if phrase in lower:
-            return False, 'Off-topic or spam content detected. Posts must be related to your job or trade.'
+            return False, 'Non-fix or off-topic content detected. Posts must be related to real fixes, repairs, or your profession.'
 
-    # 3. Extract user's own profession & specialism tokens (if artisan)
+    # 4. Extract user's own profession & specialism tokens (supports any good profession we don't know!)
     user_job_tokens = set()
+    prof_sources = [clean_prof]
+    if user and getattr(user, 'profession', ''):
+        prof_sources.append(user.profession)
     if user and hasattr(user, 'worker_profile') and user.worker_profile:
-        prof = (user.worker_profile.profession or '').lower()
-        for word in re.findall(r'[a-z]{3,}', prof):
-            if word not in {'and', 'the', 'for', 'pro', 'specialist', 'independent', 'artisan', 'master', 'senior', 'tech'}:
-                user_job_tokens.add(word)
+        prof_sources.append(user.worker_profile.profession or '')
         specs = user.worker_profile.specialisms or []
         if isinstance(specs, list):
             for s in specs:
                 for word in re.findall(r'[a-z]{3,}', str(s).lower()):
                     if len(word) >= 4:
                         user_job_tokens.add(word)
+
+    for src in prof_sources:
+        for word in re.findall(r'[a-z]{3,}', (src or '').lower()):
+            if word not in {'and', 'the', 'for', 'pro', 'specialist', 'independent', 'artisan', 'master', 'senior', 'tech'}:
+                user_job_tokens.add(word)
 
     # Check if post mentions any of the user's own profession words
     post_words = set(re.findall(r'[a-z]{2,}', lower))
@@ -250,14 +363,12 @@ def validate_job_related_post(
         elif kw in post_words:
             return True, ''
 
-    # If none matched, it's unrelated to any job or trade
-    prof_hint = ''
-    if user and hasattr(user, 'worker_profile') and user.worker_profile and user.worker_profile.profession:
-        prof_hint = f' ({user.worker_profile.profession})'
+    # If none matched, it's unrelated to any fix/job/trade
+    prof_hint = f' ({clean_prof})' if clean_prof else ''
     return (
         False,
-        f'Your post does not appear to be related to your job{prof_hint} or any trade/repair work. '
-        f'You have been blocked from posting for 7 days.',
+        f'Your post does not appear to be related to a fix, repair, or your profession{prof_hint}. '
+        f'Non-fix posts are not allowed on Home or Watch.',
     )
 
 

@@ -1,14 +1,14 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
-    RegisterView, ProfileView, PublicUserProfileView,
+    RegisterView, GoogleOnlyLoginView, ProfileView, PublicUserProfileView,
     NotificationListView, MarkNotificationReadView, MarkAllNotificationsReadView,
     GoogleAuthView, ContactInquiryView, SubmitVerificationView
 )
 
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='auth_register'),
-    path('login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('login/', GoogleOnlyLoginView.as_view(), name='token_obtain_pair'),
     path('google/', GoogleAuthView.as_view(), name='auth_google'),
     path('contact/', ContactInquiryView.as_view(), name='auth_contact'),
     path('verify/', SubmitVerificationView.as_view(), name='auth_verify_identity'),

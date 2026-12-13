@@ -37,7 +37,7 @@ export default function HomePage() {
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
   const [selectedProfession, setSelectedProfession] = useState<string | null>(null)
-  const [sortByNearby, setSortByNearby] = useState(true)
+  const [sortByNearby, setSortByNearby] = useState(false)
   const [allProfessions, setAllProfessions] = useState<{ name: string; count: number }[]>([])
   const [workers, setWorkers] = useState<any[]>([])
   const [isLoadingWorkers, setIsLoadingWorkers] = useState(false)
@@ -115,8 +115,13 @@ export default function HomePage() {
     })
     .sort((a, b) => {
       if (sortByNearby) return a.calculatedDistance - b.calculatedDistance
-      return Number(b.rating || 0) - Number(a.rating || 0)
+      const ratingDiff = Number(b.rating || 0) - Number(a.rating || 0)
+      if (ratingDiff !== 0) return ratingDiff
+      return Number(b.reviewCount || 0) - Number(a.reviewCount || 0)
     })
+
+  const isFiltering = Boolean(searchQuery.trim() || selectedProfession)
+  const visibleWorkers = isFiltering ? displayWorkers : displayWorkers.slice(0, 8)
 
   const cityLabel = locationName.split(',')[0] || 'Your Area'
 
@@ -336,10 +341,16 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Verified Artisans Near {cityLabel}
+                {isFiltering
+                  ? `Matching Artisans (${displayWorkers.length})`
+                  : sortByNearby
+                  ? `Closest Verified Artisans Near ${cityLabel}`
+                  : 'Top-Rated Verified Artisans'}
               </h2>
               <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                ID-verified professionals sorted by distance to your device.
+                {isFiltering
+                  ? 'Showing all matching verified professionals.'
+                  : 'Showing the top 8 highest-rated artisans — use the search bar above to find any other repair.'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -432,8 +443,8 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {displayWorkers.map((worker) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {visibleWorkers.map((worker) => (
                 <div
                   key={worker.id}
                   className={`rounded-2xl p-5 border flex flex-col justify-between gap-4 transition-colors ${

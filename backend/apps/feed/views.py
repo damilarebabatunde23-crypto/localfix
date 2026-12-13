@@ -8,7 +8,8 @@ from apps.authentication.models import User
 from apps.authentication.moderation import (
     is_user_posting_blocked,
     validate_job_related_post,
-    block_user_for_7_days,
+    record_moderation_violation,
+    is_post_safe_for_public_feed,
 )
 from .models import VideoPost, VideoComment, VideoLike, VideoSave, CommentLike
 from .serializers import VideoPostSerializer, VideoCommentSerializer
@@ -60,10 +61,31 @@ class VideoPostListCreateView(generics.ListCreateAPIView):
                 Q(location_name__icontains=search)
             )
 
-        return queryset
+        safe_ids = [
+            v.id for v in queryset
+            if is_post_safe_for_public_feed(
+                title=v.title,
+                description=v.description,
+                category=v.category,
+                profession=(getattr(v.creator, 'profession', '') or getattr(getattr(v.creator, 'worker_profile', None), 'profession', '')),
+                media_urls=[v.video_url, v.thumbnail_url],
+            )
+        ]
+        return queryset.filter(id__in=safe_ids)
 
     def create(self, request, *args, **kwargs):
         user = request.user if request.user and request.user.is_authenticated else None
+        profession = (request.data.get('profession') or '').strip()
+        if not profession:
+            return Response(
+                {
+                    'error': 'Please enter your profession before posting (e.g. Electrician, Plumber, Tailor, Watchmaker).',
+                    'detail': 'Please enter your profession before posting (e.g. Electrician, Plumber, Tailor, Watchmaker).',
+                    'moderation_action': 'missing_profession',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         if user:
             blocked, days_left, reason = is_user_posting_blocked(user)
             if blocked:
@@ -84,19 +106,29 @@ class VideoPostListCreateView(generics.ListCreateAPIView):
                 description=request.data.get('description', ''),
                 category=request.data.get('category', ''),
                 hashtags=request.data.get('hashtags', []),
+                profession=profession,
+                media_urls=[request.data.get('video_url', ''), request.data.get('thumbnail_url', '')],
             )
             if not ok:
-                until = block_user_for_7_days(user, reason)
+                mod = record_moderation_violation(user, reason)
                 return Response(
                     {
-                        'error': reason,
-                        'detail': reason,
-                        'blocked': True,
-                        'days_remaining': 7,
-                        'blocked_until': until.isoformat() if until else None,
+                        'error': mod['message'],
+                        'detail': mod['message'],
+                        'blocked': mod['blocked'],
+                        'moderation_action': mod['moderation_action'],
+                        'warning_count': mod['warning_count'],
+                        'warnings_remaining': mod['warnings_remaining'],
+                        'days_remaining': mod['days_remaining'],
+                        'blocked_until': mod['blocked_until'],
                     },
-                    status=status.HTTP_403_FORBIDDEN,
+                    status=status.HTTP_403_FORBIDDEN if mod['blocked'] else status.HTTP_400_BAD_REQUEST,
                 )
+
+            # Save valid custom profession to user profile
+            if user.profession != profession[:120]:
+                user.profession = profession[:120]
+                user.save(update_fields=['profession'])
 
         return super().create(request, *args, **kwargs)
 
@@ -351,6 +383,11 @@ class LiveStreamGiftView(APIView):
     def post(self, request, id):
         from .models import LiveStream, LiveGift, LiveComment
         stream = get_object_or_404(LiveStream, id=id)
+        if stream.host_id == request.user.id:
+            return Response(
+                {'error': 'Streamers cannot send gifts to themselves.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         gift_name = (request.data.get('gift_name') or 'Wrench').strip()[:60]
         gift_emoji = (request.data.get('gift_emoji') or '🔧').strip()[:16]
         try:

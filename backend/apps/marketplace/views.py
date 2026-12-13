@@ -7,7 +7,7 @@ from apps.authentication.models import User
 from apps.authentication.moderation import (
     is_user_posting_blocked,
     validate_job_related_post,
-    block_user_for_7_days,
+    record_moderation_violation,
 )
 from .models import MarketplaceItem, MarketplaceSavedItem
 from .serializers import MarketplaceItemSerializer
@@ -79,16 +79,19 @@ class MarketplaceItemListCreateView(generics.ListCreateAPIView):
                 category=request.data.get('category', ''),
             )
             if not ok:
-                until = block_user_for_7_days(user, reason)
+                mod = record_moderation_violation(user, reason)
                 return Response(
                     {
-                        'error': reason,
-                        'detail': reason,
-                        'blocked': True,
-                        'days_remaining': 7,
-                        'blocked_until': until.isoformat() if until else None,
+                        'error': mod['message'],
+                        'detail': mod['message'],
+                        'blocked': mod['blocked'],
+                        'moderation_action': mod['moderation_action'],
+                        'warning_count': mod['warning_count'],
+                        'warnings_remaining': mod['warnings_remaining'],
+                        'days_remaining': mod['days_remaining'],
+                        'blocked_until': mod['blocked_until'],
                     },
-                    status=status.HTTP_403_FORBIDDEN,
+                    status=status.HTTP_403_FORBIDDEN if mod['blocked'] else status.HTTP_400_BAD_REQUEST,
                 )
 
         return super().create(request, *args, **kwargs)

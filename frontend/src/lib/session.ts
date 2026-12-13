@@ -26,6 +26,12 @@ export function mapApiUser(api: any): User {
     languages: Array.isArray(api?.languages) ? api.languages : undefined,
     worker_profile_id: api?.worker_profile_id ?? undefined,
     profession: api?.profession || undefined,
+    ...(api?.callout_rate !== undefined && api?.callout_rate !== null
+      ? { calloutRate: Number(api.callout_rate) }
+      : {}),
+    ...(api?.price_negotiable !== undefined
+      ? { priceNegotiable: Boolean(api.price_negotiable) }
+      : {}),
     country: api?.country || undefined,
     idType: api?.id_type || undefined,
     idNumber: api?.id_number || undefined,

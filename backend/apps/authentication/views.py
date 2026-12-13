@@ -14,36 +14,32 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import User, Notification, ContactInquiry
 from .serializers import UserSerializer, RegisterSerializer, UserProfileUpdateSerializer, NotificationSerializer
 
-class RegisterView(generics.CreateAPIView):
-    queryset = User.objects.all()
-    serializer_class = RegisterSerializer
+class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        refresh = RefreshToken.for_user(user)
-
-        # Create welcome notification
-        try:
-            Notification.objects.create(
-                user=user,
-                title='Welcome to LocalFix! ⚡',
-                body=f"Hello {user.first_name}! Your account is verified and ready. Turn on device GPS to find top-rated artisans nearby.",
-                notification_type='system',
-                action_url='/profile'
-            )
-        except Exception:
-            pass
-        return Response({
-            'user': UserSerializer(user).data,
-            'tokens': {
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
+    def post(self, request, *args, **kwargs):
+        return Response(
+            {
+                'error': 'Sign up is Google-only on LocalFix. Please continue with Google.',
+                'detail': 'Sign up is Google-only on LocalFix. Please continue with Google.',
+                'google_only': True,
             },
-            'message': 'Registration successful!'
-        }, status=status.HTTP_201_CREATED)
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+
+class GoogleOnlyLoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        return Response(
+            {
+                'error': 'Login is Google-only on LocalFix. Please sign in with Google.',
+                'detail': 'Login is Google-only on LocalFix. Please sign in with Google.',
+                'google_only': True,
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
 class ProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserProfileUpdateSerializer
@@ -137,16 +133,19 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
-        # Reject bad / inappropriate / invalid professions before saving
-        if 'profession' in request.data and (
-            instance.role == 'worker'
-            or request.data.get('role') == 'worker'
-            or hasattr(instance, 'worker_profile')
-        ):
-            from .moderation import validate_profession
-            ok, err = validate_profession(request.data.get('profession', ''))
+        # Reject bad / inappropriate / invalid professions for EVERY user (Customer or Worker)
+        if 'profession' in request.data and (request.data.get('profession') or '').strip():
+            from .moderation import validate_profession, record_moderation_violation, _contains_banned_term
+            raw_prof = (request.data.get('profession') or '').strip()
+            ok, err = validate_profession(raw_prof)
             if not ok:
-                return Response({'profession': [err], 'detail': err}, status=status.HTTP_400_BAD_REQUEST)
+                if _contains_banned_term(raw_prof):
+                    mod = record_moderation_violation(instance, err)
+                    return Response(
+                        {'profession': [mod['message']], 'detail': mod['message'], 'error': mod['message'], **mod},
+                        status=status.HTTP_403_FORBIDDEN if mod['blocked'] else status.HTTP_400_BAD_REQUEST,
+                    )
+                return Response({'profession': [err], 'detail': err, 'error': err}, status=status.HTTP_400_BAD_REQUEST)
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
@@ -292,6 +291,20 @@ class GoogleAuthView(APIView):
             return Response({'error': 'Valid email is required for Google account authentication.'}, status=status.HTTP_400_BAD_REQUEST)
 
         email = email.lower().strip()
+        custom_profession = (request.data.get('profession') or '').strip()
+        if custom_profession:
+            from .moderation import validate_profession, record_moderation_violation, _contains_banned_term
+            ok, err = validate_profession(custom_profession)
+            if not ok:
+                existing_u = User.objects.filter(email=email).first()
+                if _contains_banned_term(custom_profession) and existing_u:
+                    mod = record_moderation_violation(existing_u, err)
+                    return Response(
+                        {'error': mod['message'], 'detail': mod['message'], **mod},
+                        status=status.HTTP_403_FORBIDDEN if mod['blocked'] else status.HTTP_400_BAD_REQUEST,
+                    )
+                return Response({'error': err, 'detail': err}, status=status.HTTP_400_BAD_REQUEST)
+
         user = User.objects.filter(email=email).first()
         is_new = False
 
@@ -306,6 +319,8 @@ class GoogleAuthView(APIView):
                 extra_fields['phone'] = phone
             if bio:
                 extra_fields['bio'] = bio
+            if custom_profession:
+                extra_fields['profession'] = custom_profession[:120]
             user = User.objects.create_user(
                 email=email,
                 first_name=first_name or 'Google',
@@ -376,6 +391,8 @@ class GoogleAuthView(APIView):
                 user.phone = phone
             if bio and not user.bio:
                 user.bio = bio
+            if custom_profession and user.profession != custom_profession[:120]:
+                user.profession = custom_profession[:120]
             if latitude is not None and longitude is not None:
                 user.latitude = latitude
                 user.longitude = longitude
