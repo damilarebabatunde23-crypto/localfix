@@ -14,6 +14,7 @@ import { useAppStore } from '@/stores/useAppStore'
 import { servicesApi } from '@/lib/api'
 import type { WorkerProfile } from '@/types'
 import { cn } from '@/lib/utils'
+import ImageLightbox from '@/components/ui/ImageLightbox'
 import toast from 'react-hot-toast'
 
 // Fix leaflet default icon
@@ -138,6 +139,7 @@ export default function ExploreMapPage() {
   const [tileStyle, setTileStyle] = useState<TileStyleKey>('streets')
   const [viewMode, setViewMode] = useState<'split' | 'map' | 'list'>('split')
   const [selectedWorker, setSelectedWorker] = useState<WorkerProfile | null>(null)
+  const [fullPhoto, setFullPhoto] = useState<{ src: string; title: string; subtitle?: string } | null>(null)
   const [searchRadius, setSearchRadius] = useState(15)
   const [activeCategories, setActiveCategories] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
@@ -375,13 +377,30 @@ export default function ExploreMapPage() {
                   >
                     {/* Worker row */}
                     <div className="flex items-start gap-3 mb-2">
-                      <div className="relative flex-shrink-0">
-                        <img src={worker.avatar} alt={worker.displayName}
-                          className="w-12 h-12 rounded-xl object-cover" />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setFullPhoto({
+                            src:
+                              worker.avatar ||
+                              `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(worker.displayName || 'Artisan')}&backgroundColor=1580D8`,
+                            title: worker.displayName,
+                            subtitle: worker.profession,
+                          })
+                        }}
+                        title="Click to view full picture"
+                        className="relative flex-shrink-0 group cursor-zoom-in rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      >
+                        <img
+                          src={worker.avatar}
+                          alt={worker.displayName}
+                          className="w-14 h-14 rounded-xl object-cover object-top border border-white/15 group-hover:border-primary-400 transition-all"
+                        />
                         {worker.isOnline && (
                           <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2 border-dark-bg" />
                         )}
-                      </div>
+                      </button>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <span className="text-white text-sm font-semibold truncate">{worker.displayName}</span>
@@ -595,8 +614,26 @@ export default function ExploreMapPage() {
                 >
                   <div className="glass-panel rounded-2xl p-4">
                     <div className="flex items-start gap-3">
-                      <img src={selectedWorker.avatar} alt={selectedWorker.displayName}
-                        className="w-16 h-16 rounded-xl object-cover flex-shrink-0" />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFullPhoto({
+                            src:
+                              selectedWorker.avatar ||
+                              `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(selectedWorker.displayName || 'Artisan')}&backgroundColor=1580D8`,
+                            title: selectedWorker.displayName,
+                            subtitle: selectedWorker.profession,
+                          })
+                        }
+                        title="Click to view full picture"
+                        className="flex-shrink-0 cursor-zoom-in rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      >
+                        <img
+                          src={selectedWorker.avatar}
+                          alt={selectedWorker.displayName}
+                          className="w-16 h-16 rounded-xl object-cover object-top border border-white/15 hover:border-primary-400 transition-all"
+                        />
+                      </button>
                       <div className="flex-1">
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <span className="text-white font-bold">{selectedWorker.displayName}</span>
@@ -665,6 +702,14 @@ export default function ExploreMapPage() {
           </div>
         </div>
       </div>
+
+      {/* Full-screen Uncropped Artisan Photo Viewer */}
+      <ImageLightbox
+        src={fullPhoto?.src ?? null}
+        title={fullPhoto?.title}
+        subtitle={fullPhoto?.subtitle}
+        onClose={() => setFullPhoto(null)}
+      />
     </div>
   )
 }

@@ -15,10 +15,12 @@ import {
   Store,
   Tv,
   Sparkles,
+  ZoomIn,
 } from 'lucide-react'
 import { formatDistance, calculateDistanceKm, normalizeWorker } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
 import { servicesApi } from '@/lib/api'
+import ImageLightbox from '@/components/ui/ImageLightbox'
 import toast from 'react-hot-toast'
 
 const TRENDING_SEARCHES = ['Fix AC', 'Plumber', 'Electrician', 'Inverter', 'Generator']
@@ -41,6 +43,7 @@ export default function HomePage() {
   const [allProfessions, setAllProfessions] = useState<{ name: string; count: number }[]>([])
   const [workers, setWorkers] = useState<any[]>([])
   const [isLoadingWorkers, setIsLoadingWorkers] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; subtitle?: string } | null>(null)
 
   useEffect(() => {
     const q = searchParams.get('q')
@@ -443,34 +446,56 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {visibleWorkers.map((worker) => (
+              {visibleWorkers.map((worker) => {
+                const workerPhoto =
+                  worker.avatar ||
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(worker.displayName || 'Artisan')}&backgroundColor=1580D8`
+                return (
                 <div
                   key={worker.id}
-                  className={`rounded-2xl p-5 border flex flex-col justify-between gap-4 transition-colors ${
+                  className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-colors ${
                     isDark
                       ? 'bg-[#1B212E] border-[#2D3648] hover:border-[#1580D8]/60'
                       : 'bg-white border-slate-200 hover:border-[#1580D8]/60 shadow-xs'
                   }`}
                 >
-                  <div
-                    onClick={() => navigate(`/workers/${worker.id}`)}
-                    className="flex items-center gap-3.5 cursor-pointer"
-                  >
-                    <div className="relative flex-shrink-0">
-                      <img
-                        src={worker.avatar}
-                        alt={worker.displayName}
-                        className="w-13 h-13 rounded-2xl object-cover border border-slate-200 dark:border-[#2D3648]"
-                      />
-                      {worker.isOnline && (
-                        <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 ${
-                            isDark ? 'border-[#1B212E]' : 'border-white'
-                          }`}
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
+                  {/* Prominent Artisan Photo on Card */}
+                  <div className="relative h-44 w-full bg-slate-200 dark:bg-[#242B3A] overflow-hidden group">
+                    <img
+                      src={workerPhoto}
+                      alt={worker.displayName}
+                      onClick={() => navigate(`/workers/${worker.id}`)}
+                      className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-105 transition-transform duration-300"
+                    />
+                    {worker.isOnline && (
+                      <span className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        Online
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setLightboxImage({
+                          src: workerPhoto,
+                          title: worker.displayName,
+                          subtitle: worker.profession,
+                        })
+                      }}
+                      title="View full picture"
+                      aria-label={`View full picture of ${worker.displayName}`}
+                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="p-4 flex flex-col justify-between flex-1 gap-3.5">
+                    <div
+                      onClick={() => navigate(`/workers/${worker.id}`)}
+                      className="min-w-0 cursor-pointer"
+                    >
                       <div className="flex items-center gap-1.5">
                         <h3 className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {worker.displayName}
@@ -485,7 +510,7 @@ export default function HomePage() {
                       <p className={`text-xs truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                         {worker.profession}
                       </p>
-                      <div className="flex items-center gap-2 mt-1.5 text-xs">
+                      <div className="flex items-center gap-2 mt-2 text-xs">
                         <span className="inline-flex items-center gap-1 font-semibold text-amber-500">
                           <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                           {Number(worker.rating || 4.9).toFixed(1)}
@@ -498,30 +523,31 @@ export default function HomePage() {
                         <span className="font-bold text-[#1580D8] truncate">{worker.price}</span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-[#2D3648]">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/workers/${worker.id}`)}
-                      className={`py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        isDark
-                          ? 'border-[#2D3648] text-slate-200 hover:bg-[#242B3A]'
-                          : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      View Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(worker.isOwnListing ? '/profile' : `/book/${worker.id}`)}
-                      className="on-brand py-2 rounded-xl text-xs font-semibold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer"
-                    >
-                      {worker.isOwnListing ? 'My Profile' : 'Book Now'}
-                    </button>
+                    <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2D3648]">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/workers/${worker.id}`)}
+                        className={`py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                          isDark
+                            ? 'border-[#2D3648] text-slate-200 hover:bg-[#242B3A]'
+                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        View Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(worker.isOwnListing ? '/profile' : `/book/${worker.id}`)}
+                        className="on-brand py-2 rounded-xl text-xs font-semibold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer"
+                      >
+                        {worker.isOwnListing ? 'My Profile' : 'Book Now'}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </section>
@@ -606,6 +632,14 @@ export default function HomePage() {
           </button>
         </section>
       </div>
+
+      {/* Full-Screen Artisan Picture Lightbox */}
+      <ImageLightbox
+        src={lightboxImage?.src || null}
+        title={lightboxImage?.title}
+        subtitle={lightboxImage?.subtitle}
+        onClose={() => setLightboxImage(null)}
+      />
     </div>
   )
 }

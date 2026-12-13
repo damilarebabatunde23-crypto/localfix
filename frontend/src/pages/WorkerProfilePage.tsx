@@ -721,15 +721,19 @@ export default function WorkerProfilePage() {
         )}
       </div>
 
-      {/* ── High-Resolution Profile Picture Lightbox & Dossier Modal ── */}
+      {/* ── High-Resolution Full Profile Picture Lightbox ── */}
       <AnimatePresence>
         {isAvatarModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+          <div
+            onClick={() => setIsAvatarModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="glass-panel max-w-lg w-full rounded-3xl p-6 border border-primary-500/40 text-white space-y-4 shadow-2xl relative"
+              exit={{ opacity: 0, scale: 0.94 }}
+              className="glass-panel max-w-2xl w-full rounded-3xl p-4 sm:p-6 border border-primary-500/40 text-white space-y-4 shadow-2xl relative"
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2">
@@ -744,12 +748,12 @@ export default function WorkerProfilePage() {
                 </button>
               </div>
 
-              {/* Full Uncompressed High-Definition Image View */}
-              <div className="relative aspect-square rounded-2xl overflow-hidden border-2 border-primary-500/40 shadow-glow bg-black flex items-center justify-center">
+              {/* Full Uncropped High-Definition Image View */}
+              <div className="relative rounded-2xl overflow-hidden border-2 border-primary-500/40 shadow-glow bg-black/95 flex items-center justify-center p-2">
                 <img
                   src={worker.avatar}
                   alt={worker.displayName}
-                  className="w-full h-full object-cover"
+                  className="max-h-[70dvh] w-full object-contain rounded-xl"
                 />
                 <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 flex items-center justify-between">
                   <div>

@@ -42,12 +42,14 @@ import {
   CheckCheck,
   Radio,
   Navigation,
+  ZoomIn,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
 import { mapApiUser } from '@/lib/session'
 import { resolveNotificationTarget } from '@/lib/notifications'
 import { escrowApi, bookingsApi, disputesApi, authApi, uploadApi, feedApi, marketplaceApi } from '@/lib/api'
+import ImageLightbox from '@/components/ui/ImageLightbox'
 import toast from 'react-hot-toast'
 
 type ProfileTab = 'posts' | 'disputes' | 'services' | 'wallet' | 'diagnostics' | 'saved' | 'notifications'
@@ -90,6 +92,7 @@ export default function ProfilePage() {
 
   // Country ID Verification Modal State
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false)
+  const [fullPhotoUrl, setFullPhotoUrl] = useState<string | null>(null)
   const [isSubmittingVerify, setIsSubmittingVerify] = useState(false)
   const [isUploadingIdDoc, setIsUploadingIdDoc] = useState(false)
   const [verifyForm, setVerifyForm] = useState({
@@ -569,21 +572,40 @@ export default function ProfilePage() {
         <div className="glass-panel rounded-3xl p-6 sm:p-7 mb-6">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-white/10">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              {/* Profile Avatar with Hover Edit Trigger */}
-              <div
-                className="relative group cursor-pointer"
-                onClick={() => setIsEditModalOpen(true)}
-                title="Click to edit profile & picture"
-              >
-                <img
-                  src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
-                  alt={`${profileData.firstName} ${profileData.lastName}`}
-                  className="w-20 h-20 rounded-2xl object-cover border-2 border-primary-500/40 shadow-glow-sm transition-transform group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-black/80 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-white text-[10px] font-bold gap-0.5">
-                  <Camera className="w-4 h-4 text-primary-300" />
-                  <span>Change</span>
+              {/* Profile Avatar — click to view full uncropped photo, camera badge to edit */}
+              <div className="relative group">
+                <div
+                  className="relative cursor-pointer"
+                  onClick={() =>
+                    setFullPhotoUrl(
+                      profileData.avatar ||
+                        `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`
+                    )
+                  }
+                  title="Click to view full picture"
+                >
+                  <img
+                    src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(profileData.firstName || 'User')}&backgroundColor=1580D8`}
+                    alt={`${profileData.firstName} ${profileData.lastName}`}
+                    className="w-20 h-20 rounded-2xl object-cover object-top border-2 border-primary-500/40 shadow-glow-sm transition-transform group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/65 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-white text-[10px] font-bold gap-0.5">
+                    <ZoomIn className="w-4 h-4 text-primary-300" />
+                    <span>Full Photo</span>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsEditModalOpen(true)
+                  }}
+                  title="Change profile picture"
+                  aria-label="Change profile picture"
+                  className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-primary-600 hover:bg-primary-500 text-white flex items-center justify-center border-2 border-dark-bg shadow-md transition-transform hover:scale-110 cursor-pointer"
+                >
+                  <Camera className="w-3 h-3" />
+                </button>
                 {user.isVerified && (
                   <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold border-2 border-dark-bg" title="Verified Account">
                     ✓
@@ -3346,6 +3368,14 @@ export default function ProfilePage() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Full-screen Uncropped Profile Photo Viewer */}
+      <ImageLightbox
+        src={fullPhotoUrl}
+        title={`${profileData.firstName} ${profileData.lastName}`.trim() || 'Profile Photo'}
+        subtitle={profileData.profession || profileData.tier}
+        onClose={() => setFullPhotoUrl(null)}
+      />
     </div>
   )
 }
