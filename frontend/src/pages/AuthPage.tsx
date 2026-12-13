@@ -493,12 +493,14 @@ export default function AuthPage() {
     const t = toast.loading('Connecting directly with Google account...')
     try {
       const gps = useAppStore.getState()
-      const resolvedRole =
-        mode === 'register'
-          ? data.role || googleRole || accountTypeRef.current || accountType || 'customer'
-          : data.role || undefined
       const resolvedProfession =
         mode === 'register' ? (professionRef.current || profession || '').trim() : ''
+      const resolvedRole: AccountType | undefined =
+        resolvedProfession
+          ? 'worker'
+          : mode === 'register'
+          ? data.role || accountTypeRef.current || accountType || googleRole || 'customer'
+          : data.role || undefined
       const resolvedCallout = Number(calloutRateRef.current || calloutRate) || 0
       const res = await authApi.googleAuth({
         ...data,

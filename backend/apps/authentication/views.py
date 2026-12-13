@@ -293,6 +293,8 @@ class GoogleAuthView(APIView):
         email = email.lower().strip()
         custom_profession = (request.data.get('profession') or '').strip()
         if custom_profession:
+            role = 'worker'
+        if custom_profession:
             from .moderation import validate_profession, record_moderation_violation, _contains_banned_term
             ok, err = validate_profession(custom_profession)
             if not ok:

@@ -10,12 +10,18 @@ class ServiceCategoryListView(generics.ListAPIView):
     pagination_class = None
 
 def ensure_missing_worker_profiles():
-    """Auto-heal any registered worker user who is missing a WorkerProfile row."""
+    """Auto-heal any registered worker user (or user with a saved profession) who is missing a WorkerProfile row."""
     from django.contrib.auth import get_user_model
     User = get_user_model()
-    missing_workers = User.objects.filter(role='worker', worker_profile__isnull=True)
+    missing_workers = User.objects.filter(
+        Q(role='worker') | (~Q(profession='') & Q(profession__isnull=False)),
+        worker_profile__isnull=True,
+    )
     for u in missing_workers:
         try:
+            if u.role == 'customer' and (getattr(u, 'profession', '') or '').strip():
+                u.role = 'worker'
+                u.save(update_fields=['role'])
             WorkerProfile.objects.get_or_create(
                 user=u,
                 defaults={
