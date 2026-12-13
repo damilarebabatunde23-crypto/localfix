@@ -296,14 +296,14 @@ export default function AuthPage() {
         callback: async (response: any) => {
           if (response.credential) {
             const payload = parseJwt(response.credential)
-            await handleGoogleFinalAuth({
-              credential: response.credential,
-              email: payload?.email,
-              first_name: payload?.given_name || (payload?.name ? payload.name.split(' ')[0] : 'Google'),
-              last_name: payload?.family_name || (payload?.name ? payload.name.split(' ')[1] : 'User'),
-              avatar_url: payload?.picture,
-              role: accountType || 'customer',
-            })
+              await handleGoogleFinalAuth({
+                credential: response.credential,
+                email: payload?.email,
+                first_name: payload?.given_name || (payload?.name ? payload.name.split(' ')[0] : 'Google'),
+                last_name: payload?.family_name || (payload?.name ? payload.name.split(' ')[1] : 'User'),
+                avatar_url: payload?.picture,
+                ...(mode === 'register' ? { role: accountTypeRef.current || accountType || 'customer' } : {}),
+              })
           }
         },
         auto_select: false,
@@ -493,12 +493,16 @@ export default function AuthPage() {
     const t = toast.loading('Connecting directly with Google account...')
     try {
       const gps = useAppStore.getState()
-      const resolvedRole = data.role || googleRole || accountTypeRef.current || accountType || 'customer'
-      const resolvedProfession = (professionRef.current || profession || '').trim()
+      const resolvedRole =
+        mode === 'register'
+          ? data.role || googleRole || accountTypeRef.current || accountType || 'customer'
+          : data.role || undefined
+      const resolvedProfession =
+        mode === 'register' ? (professionRef.current || profession || '').trim() : ''
       const resolvedCallout = Number(calloutRateRef.current || calloutRate) || 0
       const res = await authApi.googleAuth({
         ...data,
-        role: resolvedRole,
+        ...(resolvedRole ? { role: resolvedRole } : {}),
         profession: resolvedProfession || undefined,
         callout_rate: resolvedRole === 'worker' && resolvedCallout > 0 ? resolvedCallout : undefined,
         currency: currency || undefined,
@@ -524,12 +528,17 @@ export default function AuthPage() {
         })
 
         if (res.is_new_user) {
-          toast.success(`Welcome ${res.user.first_name}! Account created directly with Google.`, { duration: 4500 })
+          toast.success(
+            res.user.role === 'worker'
+              ? `Welcome ${res.user.first_name}! Your Artisan profile (${resolvedProfession || res.user.profession || 'Artisan'}) is live immediately.`
+              : `Welcome ${res.user.first_name}! Account created with Google.`,
+            { duration: 4500 }
+          )
         } else {
           toast.success(`Welcome back, ${res.user.first_name}! Signed in with Google.`, { duration: 3500 })
         }
         setIsGoogleModalOpen(false)
-        navigate('/profile')
+        navigate('/')
       } else {
         toast.error('Authentication response missing access token.')
       }

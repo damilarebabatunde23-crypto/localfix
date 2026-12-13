@@ -19,7 +19,7 @@ def ensure_missing_worker_profiles():
             WorkerProfile.objects.get_or_create(
                 user=u,
                 defaults={
-                    'profession': 'Independent Artisan',
+                    'profession': (getattr(u, 'profession', '') or '').strip() or 'Independent Artisan',
                     'category': None,
                     'bio': u.bio or f"Skilled artisan serving {u.location_name or 'your area'}.",
                     'years_experience': 3,
