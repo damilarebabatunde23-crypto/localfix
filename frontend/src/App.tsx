@@ -37,6 +37,8 @@ import LiveMediationRoomPage from '@/pages/LiveMediationRoomPage'
 import IndependentAuditPage from '@/pages/IndependentAuditPage'
 import AppDownloadPage from '@/pages/AppDownloadPage'
 import ContactPage from '@/pages/ContactPage'
+import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage'
+import TermsPage from '@/pages/TermsPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 
 // Pages that should NOT render the standard footer
@@ -144,6 +146,10 @@ export default function App() {
           <Route path="/download" element={<AppDownloadPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/support" element={<ContactPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/terms-of-service" element={<TermsPage />} />
           <Route path="/post-job" element={<HomePage />} />
           <Route path="/create" element={<VideoFeedPage />} />
           <Route path="*" element={<NotFoundPage />} />

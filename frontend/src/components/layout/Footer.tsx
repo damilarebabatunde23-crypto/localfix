@@ -276,11 +276,11 @@ export default function Footer() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5" style={{ color: isDark ? '#64748B' : '#64748B' }}>
-            <Link to="/contact" className="hover:underline transition-colors">
+            <Link to="/privacy" className="hover:underline transition-colors">
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link to="/contact" className="hover:underline transition-colors">
+            <Link to="/terms" className="hover:underline transition-colors">
               Terms of Service
             </Link>
             <span>•</span>
