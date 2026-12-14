@@ -3,6 +3,11 @@
 
 {% block title %}{{ title }} | LocalFix Website Admin{% endblock %}
 
+{% block extrahead %}
+{{ block.super }}
+<link rel="icon" type="image/png" href="{% static 'admin/localfix_logo.png' %}" />
+{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
 <style>
@@ -58,12 +63,12 @@
     text-decoration: none !important;
   }
   .lf-brand-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    object-fit: cover;
-    border: 2px solid #F58220;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    height: 46px;
+    width: auto;
+    max-width: 140px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
   }
   .lf-brand-text {
     display: flex;
@@ -145,7 +150,7 @@
 
 {% block branding %}
 <a href="{% url 'admin:index' %}" class="lf-brand-wrap">
-  <img src="{% static 'admin/localfix_logo.jpg' %}" alt="LocalFix Logo" class="lf-brand-logo" />
+  <img src="{% static 'admin/localfix_logo.png' %}" alt="LocalFix Services Logo" class="lf-brand-logo" />
   <span class="lf-brand-text">
     <span class="lf-brand-title">LocalFix Admin</span>
     <span class="lf-brand-sub">Website Backend Command</span>
