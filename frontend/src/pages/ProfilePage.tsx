@@ -272,21 +272,21 @@ export default function ProfilePage() {
         toast.error('Image size must be under 15MB')
         return
       }
-      toast.loading('Uploading profile picture from device...', { id: 'avatar' })
+      toast.loading('Uploading & saving profile picture...', { id: 'avatar' })
       try {
         const res = await uploadApi.uploadFile(file)
         const uploadedUrl = res.full_url || res.url
         setProfileData((prev) => ({ ...prev, avatar: uploadedUrl }))
-        toast.success('Photo uploaded from device! Click Save to apply.', { id: 'avatar' })
-      } catch {
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          if (typeof reader.result === 'string') {
-            setProfileData((prev) => ({ ...prev, avatar: reader.result as string }))
-            toast.success('Photo preview updated! Click Save to apply.', { id: 'avatar' })
-          }
+        // Immediately persist the new avatar_url to the database so it NEVER disappears on reload
+        try {
+          const updatedUser = await authApi.updateProfile({ avatar_url: uploadedUrl })
+          setUser(mapApiUser(updatedUser))
+          toast.success('Profile picture saved permanently!', { id: 'avatar' })
+        } catch {
+          toast.success('Photo uploaded! Click Save Changes to finalize.', { id: 'avatar' })
         }
-        reader.readAsDataURL(file)
+      } catch {
+        toast.error('Upload failed. Please check your connection and try a smaller image.', { id: 'avatar' })
       }
     }
   }
