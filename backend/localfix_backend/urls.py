@@ -3,7 +3,7 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import TemplateView, RedirectView
-from apps.authentication.views import FileUploadView
+from apps.authentication.views import FileUploadView, StoredMediaServeView
 
 # LocalFix Custom Admin Branding
 admin.site.site_header = "⚡ LocalFix Platform Control Hub"
@@ -14,6 +14,7 @@ urlpatterns = [
     path('admin', RedirectView.as_view(url='/admin/', permanent=True)),
     path('admin/', admin.site.urls),
     path('api/upload/', FileUploadView.as_view(), name='file_upload'),
+    path('api/media/<uuid:media_id>/', StoredMediaServeView.as_view(), name='stored_media_serve'),
     path('api/auth/', include('apps.authentication.urls')),
     path('api/services/', include('apps.services.urls')),
     path('api/bookings/', include('apps.bookings.urls')),

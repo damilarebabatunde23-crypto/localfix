@@ -16,6 +16,9 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 ALLOWED_HOSTS = ['*']
 CSRF_TRUSTED_ORIGINS = [
     'https://*.onrender.com',
+    'https://*.pages.dev',
+    'https://localfixglobal.com',
+    'https://www.localfixglobal.com',
     'https://*.azurewebsites.net',
     'https://*.azurestaticapps.net',
 ]

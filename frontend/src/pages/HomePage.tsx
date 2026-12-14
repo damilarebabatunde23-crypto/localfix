@@ -464,6 +464,12 @@ export default function HomePage() {
                     <img
                       src={workerPhoto}
                       alt={worker.displayName}
+                      onError={(e) => {
+                        const fallback = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(worker.displayName || 'Artisan')}&backgroundColor=1580D8`
+                        if (e.currentTarget.src !== fallback) {
+                          e.currentTarget.src = fallback
+                        }
+                      }}
                       onClick={() => navigate(`/workers/${worker.id}`)}
                       className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-105 transition-transform duration-300"
                     />

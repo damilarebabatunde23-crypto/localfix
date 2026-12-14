@@ -4,6 +4,7 @@ import base64
 import json
 import urllib.request
 from django.conf import settings
+from django.http import HttpResponse
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from rest_framework import generics, status, permissions
@@ -11,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User, Notification, ContactInquiry
+from .models import User, Notification, ContactInquiry, StoredMedia
 from .serializers import UserSerializer, RegisterSerializer, UserProfileUpdateSerializer, NotificationSerializer
 
 class RegisterView(APIView):
@@ -214,13 +215,72 @@ class FileUploadView(APIView):
                         'message': 'File uploaded permanently to Cloudinary!'
                     }, status=status.HTTP_201_CREATED)
             except Exception as exc:
-                print(f"Cloudinary upload warning (falling back to local storage): {exc}")
+                print(f"Cloudinary upload warning (falling back to database/local storage): {exc}")
                 try:
                     file_obj.seek(0)
                 except Exception:
                     pass
 
-        # Fallback: save to local media storage (dev / when Cloudinary is not configured)
+        # Permanent PostgreSQL fallback for images & small files (<= 8MB) so Render restarts never wipe profile pictures
+        content_type = (file_obj.content_type or '').lower()
+        is_image = content_type.startswith('image/') or file_obj.name.lower().endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif'))
+        if is_image and file_obj.size <= 8 * 1024 * 1024:
+            try:
+                raw_bytes = file_obj.read()
+                stored_ct = content_type or 'image/jpeg'
+                # Compress oversized images with Pillow so DB storage stays fast & compact
+                if len(raw_bytes) > 250 * 1024 and not stored_ct.endswith('gif'):
+                    try:
+                        import io
+                        from PIL import Image, ImageOps
+                        img = Image.open(io.BytesIO(raw_bytes))
+                        img = ImageOps.exif_transpose(img)
+                        if img.mode in ('RGBA', 'P', 'LA'):
+                            bg = Image.new('RGB', img.size, (255, 255, 255))
+                            if img.mode == 'RGBA':
+                                bg.paste(img, mask=img.split()[3])
+                            else:
+                                bg.paste(img.convert('RGB'))
+                            img = bg
+                        elif img.mode != 'RGB':
+                            img = img.convert('RGB')
+                        img.thumbnail((1200, 1200))
+                        buf = io.BytesIO()
+                        img.save(buf, format='JPEG', quality=84, optimize=True)
+                        raw_bytes = buf.getvalue()
+                        stored_ct = 'image/jpeg'
+                    except Exception:
+                        pass
+
+                media_row = StoredMedia.objects.create(
+                    filename=file_obj.name[:255],
+                    content_type=stored_ct,
+                    data=raw_bytes,
+                    size=len(raw_bytes),
+                )
+                file_url = f"/api/media/{media_row.id}/"
+                full_url = request.build_absolute_uri(file_url)
+                # Ensure https on proxied Render/production hosts
+                if request.headers.get('X-Forwarded-Proto') == 'https' and full_url.startswith('http://'):
+                    full_url = 'https://' + full_url[len('http://'):]
+
+                return Response({
+                    'url': file_url,
+                    'full_url': full_url,
+                    'filename': file_obj.name,
+                    'size': len(raw_bytes),
+                    'content_type': stored_ct,
+                    'storage': 'database',
+                    'message': 'Image saved permanently!'
+                }, status=status.HTTP_201_CREATED)
+            except Exception as exc:
+                print(f"Database media storage warning (falling back to local disk): {exc}")
+                try:
+                    file_obj.seek(0)
+                except Exception:
+                    pass
+
+        # Fallback: save to local media storage (dev / large videos without Cloudinary)
         safe_name = f"{uuid.uuid4().hex[:10]}_{file_obj.name.replace(' ', '_')}"
         upload_subpath = os.path.join('uploads', safe_name)
         saved_path = default_storage.save(upload_subpath, ContentFile(file_obj.read()))
@@ -241,6 +301,20 @@ class FileUploadView(APIView):
             'storage': 'local',
             'message': 'File uploaded successfully from device!'
         }, status=status.HTTP_201_CREATED)
+
+
+class StoredMediaServeView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, media_id):
+        try:
+            media = StoredMedia.objects.get(id=media_id)
+        except StoredMedia.DoesNotExist:
+            return Response({'error': 'Media not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        resp = HttpResponse(bytes(media.data), content_type=media.content_type or 'image/jpeg')
+        resp['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return resp
 
 class NotificationListView(generics.ListAPIView):
     serializer_class = NotificationSerializer

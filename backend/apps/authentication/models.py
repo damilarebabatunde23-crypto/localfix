@@ -152,3 +152,19 @@ class ContactInquiry(models.Model):
 
     def __str__(self):
         return f"[{self.ticket_number}] {self.subject} ({self.name})"
+
+
+class StoredMedia(models.Model):
+    """Permanent database-backed media storage for profile photos & images so uploads never vanish on ephemeral hosts."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filename = models.CharField(max_length=255, default='upload.jpg')
+    content_type = models.CharField(max_length=100, default='image/jpeg')
+    data = models.BinaryField()
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.filename} ({self.content_type}, {self.size}B)"
