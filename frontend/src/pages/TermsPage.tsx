@@ -74,8 +74,8 @@ export default function TermsPage() {
                 Privacy Policy
               </Link>
               . For questions, email{' '}
-              <a href="mailto:support@localfix.com" className="text-[#1580D8] hover:underline font-medium">
-                support@localfix.com
+              <a href="mailto:localfixservice493@gmail.com" className="text-[#1580D8] hover:underline font-medium">
+                localfixservice493@gmail.com
               </a>
               .
             </p>

@@ -114,8 +114,8 @@ export default function PrivacyPolicyPage() {
               <Mail className="w-4 h-4 text-[#1580D8] flex-shrink-0" />
               <span>
                 Privacy inquiries:{' '}
-                <a href="mailto:support@localfix.com" className="font-bold text-[#1580D8] hover:underline">
-                  support@localfix.com
+                <a href="mailto:localfixservice493@gmail.com" className="font-bold text-[#1580D8] hover:underline">
+                  localfixservice493@gmail.com
                 </a>
               </span>
             </div>

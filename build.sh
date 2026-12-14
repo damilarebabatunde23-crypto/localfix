@@ -28,8 +28,36 @@ python manage.py collectstatic --noinput --clear
 
 echo "🔑 Configuring admin superuser credentials..."
 python manage.py shell <<EOF
+import os
 from django.contrib.auth import get_user_model
 User = get_user_model()
+admin_pwd = os.environ.get('ADMIN_PASSWORD', 'LocalFix@2026')
+
+try:
+    primary_admin = User.objects.filter(email='localfixservice493@gmail.com').first()
+    if not primary_admin:
+        primary_admin = User.objects.create_user(
+            email='localfixservice493@gmail.com',
+            password=admin_pwd,
+            first_name='LocalFix',
+            last_name='Admin',
+            role='admin',
+            is_staff=True,
+            is_superuser=True,
+            is_verified=True,
+            is_email_verified=True
+        )
+    else:
+        primary_admin.set_password(admin_pwd)
+        primary_admin.is_staff = True
+        primary_admin.is_superuser = True
+        primary_admin.is_active = True
+        primary_admin.is_verified = True
+        primary_admin.is_email_verified = True
+        primary_admin.save()
+    print("⚡ Primary superuser localfixservice493@gmail.com is active.")
+except Exception as e:
+    print(f"Primary admin setup notice: {e}")
 
 try:
     admin_user = User.objects.filter(email='admin@localfix.ng').first()
@@ -39,7 +67,7 @@ try:
             password='admin123',
             first_name='Super',
             last_name='Admin',
-            role='customer',
+            role='admin',
             is_staff=True,
             is_superuser=True,
             is_verified=True,
@@ -49,8 +77,9 @@ try:
         admin_user.set_password('admin123')
         admin_user.is_staff = True
         admin_user.is_superuser = True
+        admin_user.is_active = True
         admin_user.save()
-    print("⚡ Master superuser admin@localfix.ng (admin123) is active.")
+    print("⚡ Backup superuser admin@localfix.ng is active.")
 except Exception as e:
     print(f"Admin setup notice: {e}")
 
