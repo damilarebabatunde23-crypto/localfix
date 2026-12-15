@@ -6,6 +6,7 @@ import 'core/localization/app_settings.dart';
 import 'core/services/api_service.dart';
 import 'core/services/call_ringtone_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/security_guard.dart';
 import 'core/widgets/localfix_logo.dart';
 import 'core/widgets/global_search_sheet.dart';
 import 'features/onboarding/screens/onboarding_slider_screen.dart';
@@ -77,7 +78,7 @@ class LocalFixApp extends StatelessWidget {
             fontFamily: 'Roboto',
           ),
           // Non-const so theme toggles immediately propagate to the active screen without navigating away
-          home: FacebookMainShell(),
+          home: SecurityGate(child: FacebookMainShell()),
         );
       },
     );
