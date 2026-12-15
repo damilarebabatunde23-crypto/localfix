@@ -12,7 +12,7 @@ class MobileApiService {
   static const String googleClientId =
       '589519175794-4ue3d2mdr4i2hk84qkljkdosf4ftbdf3.apps.googleusercontent.com';
 
-  String baseUrl = 'https://localfix-app-backend.onrender.com/api';
+  String baseUrl = 'https://mobile.localfixglobal.com/api';
 
   // Persistent Keep-Alive HTTP Client (avoids repeating TLS handshakes on every tap -> 2x-3x faster!)
   final HttpClient _httpClient = HttpClient()
