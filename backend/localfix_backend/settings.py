@@ -19,6 +19,8 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.pages.dev',
     'https://localfixglobal.com',
     'https://www.localfixglobal.com',
+    'https://api.localfixglobal.com',
+    'https://*.localfixglobal.com',
     'https://*.azurewebsites.net',
     'https://*.azurestaticapps.net',
 ]
