@@ -678,7 +678,7 @@ export default function ExploreMapPage() {
                     </div>
                   ))}
                 </div>
-                18 Techs ready in GRA Zone 2
+                Verified Artisans Ready Worldwide
               </div>
             </div>
           </div>

@@ -192,13 +192,13 @@ export default function AuthPage() {
   useEffect(() => { professionRef.current = profession }, [profession])
   useEffect(() => { calloutRateRef.current = calloutRate }, [calloutRate])
   useEffect(() => { accountTypeRef.current = accountType }, [accountType])
-  const [serviceArea, setServiceArea] = useState('Ikeja & Greater Lagos')
+  const [serviceArea, setServiceArea] = useState('Worldwide')
   const [specialisms, setSpecialisms] = useState('Emergency Repairs, Quality Workmanship, Safe Installations')
   const [artisanBio, setArtisanBio] = useState('')
 
   // Real-life Employer / Client onboarding fields
   const [employerType, setEmployerType] = useState<'individual' | 'commercial'>('individual')
-  const [locationName, setLocationName] = useState('Ikeja, Lagos')
+  const [locationName, setLocationName] = useState('Worldwide')
   const [employerBio, setEmployerBio] = useState('')
 
   // Fixer Background Video Player State
@@ -398,7 +398,7 @@ export default function AuthPage() {
         role: accountType,
         password,
         confirm_password: confirmPassword,
-        location_name: locationName.trim() || 'Ikeja, Lagos',
+        location_name: locationName.trim() || 'Worldwide',
       }
 
       if (accountType === 'worker') {
@@ -508,7 +508,7 @@ export default function AuthPage() {
         profession: resolvedProfession || undefined,
         callout_rate: resolvedRole === 'worker' && resolvedCallout > 0 ? resolvedCallout : undefined,
         currency: currency || undefined,
-        location_name: gps.locationName || locationName || 'Ikeja, Lagos',
+        location_name: gps.locationName || locationName || 'Worldwide',
         latitude: gps.userLocation?.lat,
         longitude: gps.userLocation?.lng,
         phone: phone || undefined,
@@ -840,28 +840,28 @@ export default function AuthPage() {
           <div className="order-2 lg:order-1 lg:col-span-6 space-y-6 min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold text-primary-300 bg-primary-700/20 border border-primary-500/30">
               <ShieldCheck className="w-3.5 h-3.5 text-primary-400" />
-              CBN SANDBOX ALIGNED • Zero Fraud Escrow
+              GLOBAL ESCROW PROTECTED • Verified Worldwide
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.15] tracking-tight">
               {mode === 'login' ? (
                 <>Welcome back to<br /><span className="gradient-text">LocalFix</span></>
               ) : mode === 'register' ? (
-                <>Join Nigeria's #1<br /><span className="gradient-text">Craft Marketplace</span></>
+                <>Join the World&apos;s #1<br /><span className="gradient-text">Craft Marketplace</span></>
               ) : (
                 <>Reset Your<br /><span className="gradient-text">LocalFix Access</span></>
               )}
             </h1>
 
             <p className="text-gray-300 text-sm leading-relaxed max-w-lg">
-              Direct hiring with automated escrow release. Verified plumbers, master carpenters, solar technicians, and peer construction equipment hire right across your neighborhood.
+              Direct hiring with automated escrow release. Verified plumbers, master carpenters, solar technicians, and skilled artisans across every country.
             </p>
 
             {/* Stats */}
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 rounded-2xl glass-panel border border-white/10 space-y-1">
-                <div className="text-2xl sm:text-3xl font-black text-white">₦1.2B+</div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-primary-300">PROTECTED IN ESCROW</div>
+                <div className="text-2xl sm:text-3xl font-black text-white">100%</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-primary-300">ESCROW PROTECTED</div>
                 <div className="text-[11px] text-gray-400 flex items-center gap-1">
                   <Building className="w-3 h-3 text-primary-400" /> Automated milestone payout
                 </div>

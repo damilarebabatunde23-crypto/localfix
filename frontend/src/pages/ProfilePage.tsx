@@ -3044,7 +3044,7 @@ export default function ProfilePage() {
                     type="text"
                     value={profileData.locationName}
                     onChange={(e) => setProfileData({ ...profileData, locationName: e.target.value })}
-                    placeholder="E.g. Ikeja GRA, Lagos"
+                    placeholder="E.g. London, UK or New York, USA"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs outline-none focus:border-primary-400 transition-colors"
                     required
                   />

@@ -84,7 +84,7 @@ export const useAppStore = create<AppState>()(
       currency: 'USD',
       setCurrency: (currency) => set({ currency }),
       userLocation: { lat: 6.5887, lng: 3.3645 },
-      locationName: 'Ikeja, Lagos, Nigeria',
+      locationName: 'Worldwide',
       hasLocationSet: true,
       isDeviceGps: false,
       gpsAccuracy: undefined,
@@ -112,7 +112,7 @@ export const useAppStore = create<AppState>()(
 
               set({
                 userLocation: { lat, lng },
-                locationName: detectedName || 'Lagos, Nigeria',
+                locationName: detectedName || 'Worldwide',
                 currency: detectedCurrency,
                 hasLocationSet: true,
                 isDeviceGps: false,
@@ -144,7 +144,7 @@ export const useAppStore = create<AppState>()(
           // If both fail, ensure a sensible default so UI never hangs
           set({
             userLocation: { lat: 6.5887, lng: 3.3645 },
-            locationName: 'Ikeja, Lagos, Nigeria',
+            locationName: 'Worldwide',
             hasLocationSet: true,
             isLocationPromptOpen: false,
           })

@@ -525,7 +525,7 @@ export default function WorkerProfilePage() {
                 <span>Primary Area: <strong>{worker.serviceArea}</strong></span>
               </div>
               <p className="text-xs text-gray-400 leading-relaxed">
-                Operating within a <strong>{worker.serviceRadius} km</strong> operational radius around Ikeja, Maryland, Lekki, Victoria Island, and Surulere with guaranteed 45-minute on-site response.
+                Operating within a <strong>{worker.serviceRadius} km</strong> operational radius around {worker.serviceArea || 'your local area'} with fast, reliable on-site response.
               </p>
             </div>
           </motion.div>
@@ -610,7 +610,7 @@ export default function WorkerProfilePage() {
                     COREN Certified Engineering Tech
                   </div>
                   <div className="text-gray-400 text-[11px]">License Reg: <strong>COREN/ET/2019/58102</strong></div>
-                  <div className="text-[10px] text-gray-500">Inspected by Nigerian Society of Engineers</div>
+                  <div className="text-[10px] text-gray-500">Verified Global Trade Standards</div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">

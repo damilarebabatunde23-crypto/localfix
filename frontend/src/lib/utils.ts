@@ -310,7 +310,7 @@ export function normalizeWorker(w: any): any {
     rating: Number(w.rating !== undefined && w.rating !== null ? w.rating : 0),
     reviewCount: Number(w.review_count !== undefined && w.review_count !== null ? w.review_count : (w.reviewCount ?? 0)),
     completedJobs: Number(w.completed_jobs !== undefined && w.completed_jobs !== null ? w.completed_jobs : (w.completedJobs ?? 0)),
-    languages: w.languages || w.user?.languages || ['English', 'Nigerian Pidgin'],
+    languages: w.languages || w.user?.languages || ['English'],
     calloutRate: Number(w.callout_rate ?? w.calloutRate ?? 75),
     currency: w.currency || 'USD',
     priceNegotiable: Boolean(w.price_negotiable ?? w.priceNegotiable ?? true),

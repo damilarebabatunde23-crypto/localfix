@@ -133,11 +133,13 @@ export default function HomePage() {
       {/* ── 1. Responsive Full-Width Landing Hero Banner ── */}
       <section className="relative w-full bg-[#0D1522] overflow-hidden">
         <div className="relative max-w-[1440px] mx-auto">
-          {/* Background image: clean 16:9 crop on mobile, full tall hero on tablet/desktop */}
+          {/* High-resolution crisp hero image (2048x1152 HD) */}
           <img
-            src="/hero-bg.jpg"
+            src="/hero-bg.jpg?v=2"
             alt="LocalFix — Skilled hands and trusted repairs worldwide"
-            className="w-full aspect-[16/9] md:aspect-auto md:h-[440px] lg:h-[520px] object-cover object-right block"
+            decoding="sync"
+            fetchPriority="high"
+            className="w-full aspect-[16/9] md:aspect-auto md:h-[460px] lg:h-[540px] object-cover object-right block contrast-[1.03] saturate-[1.04]"
           />
 
           {/* Mobile (< md): clean stacked headline band below image so text never overlaps artisans */}
