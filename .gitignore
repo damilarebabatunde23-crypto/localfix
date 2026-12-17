@@ -29,8 +29,13 @@ frontend/public/videos/*.webm
 # Temporary tools
 cloudflared.exe
 
-# Environment
+# Environment & Signing Keys (NEVER commit private Play Store keys)
 .env
 .env.local
+*.jks
+*.keystore
+mobile/android/key.properties
+LocalFix-Mobile.apk
+LocalFix-PlayStore.aab
 .DS_Store
 Thumbs.db
