@@ -23,8 +23,8 @@ import {
   MessageSquare,
   X,
 } from 'lucide-react'
-import { MOCK_WORKERS, normalizeWorker } from '@/lib/utils'
-import { chatApi, uploadApi, servicesApi } from '@/lib/api'
+import { formatTimeAgo } from '@/lib/utils'
+import { chatApi, uploadApi } from '@/lib/api'
 import { useAppStore } from '@/stores/useAppStore'
 import { useChatStore } from '@/stores/useChatStore'
 import toast from 'react-hot-toast'
@@ -44,7 +44,6 @@ export default function ChatPage() {
 
   const [threads, setThreads] = useState<any[]>([])
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
-  const [activeNow, setActiveNow] = useState<any[]>([])
   const [input, setInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [showRightPanel, setShowRightPanel] = useState(false)
@@ -64,25 +63,13 @@ export default function ChatPage() {
   const activeThread = threads.find((t) => t.id === selectedThreadId) || (threads.length > 0 ? threads[0] : null)
   const currentCounterpart = activeThread?.user || null
 
-  // Fetch real active artisans for stories carousel
+  // Fetch real conversation threads from backend (ONLY people the user has actually chatted with)
   useEffect(() => {
-    servicesApi.getWorkers().then((res: any) => {
-      const list = res.results || res || []
-      if (Array.isArray(list)) {
-        const online = list.filter((w: any) => w.is_online).map((w: any) => ({
-          id: String(w.id),
-          name: `${w.user?.first_name || ''} ${w.user?.last_name || ''}`.trim() || w.profession,
-          avatar: w.user?.avatar_url || w.user?.avatar,
-          role: w.profession,
-        }))
-        setActiveNow(online)
-      }
-    }).catch(() => {})
-  }, [])
-
-  // Fetch real conversation threads from backend and preselect by query params
-  useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated) {
+      setThreads([])
+      setSelectedThreadId(null)
+      return
+    }
 
     let isMounted = true
     const initChatThreads = async () => {
@@ -101,13 +88,14 @@ export default function ChatPage() {
             name: `${c.other_participant?.first_name || ''} ${c.other_participant?.last_name || ''}`.trim() || 'LocalFix User',
             avatar: c.other_participant?.avatar,
             role: c.other_participant?.role || 'Member',
-            online: true,
+            online: Boolean(c.other_participant?.is_online),
+            lastSeen: c.other_participant?.last_seen || c.other_participant?.updated_at || c.updated_at || null,
             phone: c.other_participant?.phone,
             conversationId: String(c.id),
           },
           lastMessage: c.last_message?.content || 'Conversation started',
           time: c.last_message?.created_at
-            ? new Date(c.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            ? formatTimeAgo(c.last_message.created_at)
             : 'Recently',
           unread: c.unread_count || 0,
         }))
@@ -261,13 +249,14 @@ export default function ChatPage() {
                   name: `${c.other_participant?.first_name || ''} ${c.other_participant?.last_name || ''}`.trim() || existing?.user?.name || 'LocalFix User',
                   avatar: c.other_participant?.avatar || existing?.user?.avatar,
                   role: c.other_participant?.role || existing?.user?.role || 'Member',
-                  online: true,
+                  online: Boolean(c.other_participant?.is_online),
+                  lastSeen: c.other_participant?.last_seen || c.other_participant?.updated_at || c.updated_at || existing?.user?.lastSeen || null,
                   phone: c.other_participant?.phone || existing?.user?.phone,
                   conversationId: convId,
                 },
                 lastMessage: c.last_message?.content || existing?.lastMessage || 'Conversation started',
                 time: c.last_message?.created_at
-                  ? new Date(c.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  ? formatTimeAgo(c.last_message.created_at)
                   : (existing?.time || 'Recently'),
                 unread: isSelected ? 0 : (c.unread_count || 0),
               }
@@ -402,81 +391,7 @@ export default function ChatPage() {
           </div>
         </div>
 
-        {/* Active Now Online Carousel (Real Online Artisans Only) */}
-        {activeNow.length > 0 && (
-          <div className="px-4 py-2 border-b border-white/5">
-            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-              Active Now · Available Artisans
-            </div>
-            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
-              {activeNow.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={async () => {
-                    // Check if a thread with this artisan already exists
-                    const existing = threads.find(
-                      (t) => String(t.user?.id) === String(c.id) || String(t.id) === String(c.id)
-                    )
-                    if (existing) {
-                      setSelectedThreadId(existing.id)
-                      setMobileView('chat')
-                      const convId = existing.conversationId || existing.id
-                      useChatStore.getState().openChat(existing.user, convId)
-                      return
-                    }
-
-                    try {
-                      const newConv = await chatApi.startConversation({
-                        worker_id: c.id,
-                        recipient_id: c.id,
-                      })
-                      if (newConv && newConv.id) {
-                        const convId = String(newConv.id)
-                        const targetThread = {
-                          id: convId,
-                          conversationId: convId,
-                          user: {
-                            id: String(newConv.other_participant?.id || c.id),
-                            name: c.name,
-                            avatar: c.avatar,
-                            role: c.role,
-                            online: true,
-                            conversationId: convId,
-                          },
-                          lastMessage: 'Ready to connect!',
-                          time: 'Active now',
-                          unread: 0,
-                        }
-                        setThreads((prev) => [
-                          targetThread,
-                          ...prev.filter(
-                            (t) => t.id !== targetThread.id && String(t.user?.id) !== String(targetThread.user.id)
-                          ),
-                        ])
-                        setSelectedThreadId(targetThread.id)
-                        setMobileView('chat')
-                        useChatStore.getState().openChat(targetThread.user, convId)
-                      }
-                    } catch {}
-                  }}
-                  className="flex flex-col items-center gap-1 cursor-pointer group flex-shrink-0"
-                >
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-full p-0.5 bg-primary-700 group-hover:scale-105 transition-transform">
-                      <img src={c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}&backgroundColor=1580D8`} alt={c.name} className="w-full h-full rounded-full object-cover border-2 border-[#1B212E]" />
-                    </div>
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1B212E]" />
-                  </div>
-                  <span className="text-[11px] text-gray-300 group-hover:text-white font-medium truncate max-w-[60px] text-center">
-                    {c.name.split(' ')[0]}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Thread List */}
+        {/* Thread List (Only people you have actually chatted with) */}
         <div className="flex-1 overflow-y-auto no-scrollbar divide-y divide-white/5">
           {filteredThreads.length === 0 ? (
             <div className="p-8 text-center text-gray-400 flex flex-col items-center justify-center">
@@ -519,9 +434,15 @@ export default function ChatPage() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center justify-between mb-0.5">
                       <span className="text-sm font-bold text-white truncate max-w-[140px]">{thread.user.name}</span>
-                      <span className="text-[10px] text-gray-500">{thread.time}</span>
+                      <span className={`text-[10px] font-semibold ${thread.user.online ? 'text-emerald-400' : 'text-gray-400'}`}>
+                        {thread.user.online
+                          ? 'Online'
+                          : thread.user.lastSeen
+                          ? formatTimeAgo(thread.user.lastSeen)
+                          : thread.time}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-gray-400 truncate max-w-[180px]">{thread.lastMessage}</p>
@@ -555,7 +476,7 @@ export default function ChatPage() {
             <h3 className="text-lg font-bold text-white mb-1">Your Inbox is Ready</h3>
             <p className="text-xs text-gray-400 max-w-sm mb-6">Explore verified artisans in your area and click "Message" or "Direct Call" to connect in real-time.</p>
             <button
-              onClick={() => navigate('/workers')}
+              onClick={() => navigate('/')}
               className="px-5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-lg cursor-pointer"
             >
               Browse Verified Artisans
@@ -589,7 +510,9 @@ export default function ChatPage() {
                 alt={currentCounterpart.name}
                 className="w-10 h-10 rounded-full object-cover border border-primary-400/40"
               />
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#12161F]" />
+              {currentCounterpart.online && (
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#12161F]" />
+              )}
             </div>
 
             <div className="min-w-0">
@@ -597,10 +520,19 @@ export default function ChatPage() {
                 <span className="text-sm font-bold text-white truncate">{currentCounterpart.name}</span>
                 <ShieldCheck className="w-4 h-4 text-primary-400 flex-shrink-0" />
               </div>
-              <div className="text-[11px] text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Active now · Verified Professional
-              </div>
+              {currentCounterpart.online ? (
+                <div className="text-[11px] text-emerald-400 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  Online
+                </div>
+              ) : (
+                <div className="text-[11px] text-gray-400 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                  {currentCounterpart.lastSeen
+                    ? `Offline · ${formatTimeAgo(currentCounterpart.lastSeen)}`
+                    : 'Offline'}
+                </div>
+              )}
             </div>
           </div>
 

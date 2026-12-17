@@ -83,6 +83,8 @@ class ConversationListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        # Touch current user's last-seen timestamp so online status stays live
+        User.objects.filter(id=request.user.id).update(updated_at=timezone.now())
         conversations = Conversation.objects.filter(participants=request.user).prefetch_related('participants', 'messages')
         
         # Deduplicate conversations by counterpart so each person only appears ONCE

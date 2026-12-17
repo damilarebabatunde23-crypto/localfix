@@ -154,6 +154,7 @@ export const authApi = {
     latitude?: number
     longitude?: number
     phone?: string
+    intent?: 'login' | 'register'
   }) => {
     const res = await api.post('/auth/google/', data)
     return res.data // { user, tokens: { access, refresh }, is_new_user, message }

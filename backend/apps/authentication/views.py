@@ -433,6 +433,22 @@ class GoogleAuthView(APIView):
 
         user = User.objects.filter(email=email).first()
         is_new = False
+        intent = (request.data.get('intent') or '').strip().lower()
+
+        if not user and intent == 'login':
+            return Response(
+                {
+                    'needs_registration': True,
+                    'message': 'No LocalFix account found for this Google email. Choose your role to create your account.',
+                    'google_profile': {
+                        'email': email,
+                        'first_name': first_name or '',
+                        'last_name': last_name or '',
+                        'avatar_url': avatar_url or '',
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
 
         if not user:
             is_new = True

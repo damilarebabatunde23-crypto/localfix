@@ -153,6 +153,13 @@ export default function AuthPage() {
   // Direct Google Account Creation & Real-Life OAuth State
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false)
   const [googleRole, setGoogleRole] = useState<AccountType>('customer')
+  const [pendingGoogleAuth, setPendingGoogleAuth] = useState<{
+    credential?: string
+    email?: string
+    first_name?: string
+    last_name?: string
+    avatar_url?: string
+  } | null>(null)
   const [googleEmailInput, setGoogleEmailInput] = useState('')
   const [googleNameInput, setGoogleNameInput] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -488,22 +495,33 @@ export default function AuthPage() {
     last_name?: string
     avatar_url?: string
     role?: AccountType
+    intent?: 'login' | 'register'
+    professionOverride?: string
   }) => {
     setGoogleLoading(true)
     const t = toast.loading('Connecting directly with Google account...')
     try {
       const gps = useAppStore.getState()
+      const effectiveIntent: 'login' | 'register' =
+        data.intent || (mode === 'login' ? 'login' : 'register')
       const resolvedProfession =
-        mode === 'register' ? (professionRef.current || profession || '').trim() : ''
+        effectiveIntent === 'register'
+          ? (data.professionOverride || professionRef.current || profession || '').trim()
+          : ''
       const resolvedRole: AccountType | undefined =
         resolvedProfession
           ? 'worker'
-          : mode === 'register'
+          : effectiveIntent === 'register'
           ? data.role || accountTypeRef.current || accountType || googleRole || 'customer'
           : data.role || undefined
       const resolvedCallout = Number(calloutRateRef.current || calloutRate) || 0
       const res = await authApi.googleAuth({
-        ...data,
+        credential: data.credential,
+        email: data.email,
+        first_name: data.first_name,
+        last_name: data.last_name,
+        avatar_url: data.avatar_url,
+        intent: effectiveIntent,
         ...(resolvedRole ? { role: resolvedRole } : {}),
         profession: resolvedProfession || undefined,
         callout_rate: resolvedRole === 'worker' && resolvedCallout > 0 ? resolvedCallout : undefined,
@@ -514,7 +532,30 @@ export default function AuthPage() {
         phone: phone || undefined,
       })
       toast.dismiss(t)
+
+      // Backend detected this Google email is NOT registered yet -> pop up Role Selection to sign up!
+      if (res?.needs_registration) {
+        setPendingGoogleAuth({
+          credential: data.credential,
+          email: res.google_profile?.email || data.email,
+          first_name: res.google_profile?.first_name || data.first_name,
+          last_name: res.google_profile?.last_name || data.last_name,
+          avatar_url: res.google_profile?.avatar_url || data.avatar_url,
+        })
+        setMode('register')
+        setHasChosenRegisterRole(false)
+        setRoleModalStep('choose')
+        setShowRoleChooserModal(true)
+        setIsGoogleModalOpen(false)
+        toast(
+          `No account found for ${res.google_profile?.email || 'this Google account'} — choose Client or Artisan to sign up!`,
+          { icon: '👋', duration: 5000 }
+        )
+        return
+      }
+
       if (res?.tokens?.access) {
+        setPendingGoogleAuth(null)
         // Store the user in the same shape as every other sign-in path
         useAppStore.getState().setUser(mapApiUser(res.user))
         useAppStore.getState().setAccessToken(res.tokens.access)
@@ -1488,6 +1529,13 @@ export default function AuthPage() {
                     setRoleModalStep('choose')
                     setHasChosenRegisterRole(true)
                     setShowRoleChooserModal(false)
+                    if (pendingGoogleAuth) {
+                      handleGoogleFinalAuth({
+                        ...pendingGoogleAuth,
+                        role: 'customer',
+                        intent: 'register',
+                      })
+                    }
                   }}
                   className="p-5 rounded-2xl border border-white/15 hover:border-primary-400 bg-white/5 hover:bg-primary-700/25 text-left transition-all cursor-pointer group space-y-2.5"
                 >
@@ -1558,6 +1606,14 @@ export default function AuthPage() {
                           setGoogleRole('worker')
                           setHasChosenRegisterRole(true)
                           setShowRoleChooserModal(false)
+                          if (pendingGoogleAuth) {
+                            handleGoogleFinalAuth({
+                              ...pendingGoogleAuth,
+                              role: 'worker',
+                              intent: 'register',
+                              professionOverride: profession.trim(),
+                            })
+                          }
                         }
                       }}
                       placeholder="Type your profession (e.g. Electrician, Plumber, Barber, Mechanic...)"
@@ -1593,6 +1649,14 @@ export default function AuthPage() {
                       setGoogleRole('worker')
                       setHasChosenRegisterRole(true)
                       setShowRoleChooserModal(false)
+                      if (pendingGoogleAuth) {
+                        handleGoogleFinalAuth({
+                          ...pendingGoogleAuth,
+                          role: 'worker',
+                          intent: 'register',
+                          professionOverride: profession.trim(),
+                        })
+                      }
                     }}
                     className="on-brand w-full py-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 transition-all shadow-glow"
                     style={{ background: '#1580D8', color: '#FFFFFF' }}

@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
+from django.utils import timezone
+from datetime import timedelta
 from .models import User, Notification
 from .moderation import validate_profession, is_user_posting_blocked
 
@@ -11,6 +13,8 @@ class UserSerializer(serializers.ModelSerializer):
     price_negotiable = serializers.SerializerMethodField()
     is_posting_blocked = serializers.SerializerMethodField()
     posting_block_days_left = serializers.SerializerMethodField()
+    is_online = serializers.SerializerMethodField()
+    last_seen = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -24,6 +28,7 @@ class UserSerializer(serializers.ModelSerializer):
             'tier', 'bio', 'languages', 'worker_profile_id', 'profession', 'callout_rate', 'price_negotiable',
             'moderation_warnings', 'posting_blocked_until', 'posting_block_reason',
             'is_posting_blocked', 'posting_block_days_left',
+            'is_online', 'last_seen',
             'created_at', 'updated_at'
         ]
         read_only_fields = [
@@ -64,6 +69,16 @@ class UserSerializer(serializers.ModelSerializer):
     def get_posting_block_days_left(self, obj):
         _, days_left, _ = is_user_posting_blocked(obj)
         return days_left
+
+    def get_is_online(self, obj):
+        ts = getattr(obj, 'updated_at', None) or getattr(obj, 'last_login', None)
+        if not ts:
+            return False
+        return (timezone.now() - ts) <= timedelta(minutes=5)
+
+    def get_last_seen(self, obj):
+        ts = getattr(obj, 'updated_at', None) or getattr(obj, 'last_login', None) or getattr(obj, 'created_at', None)
+        return ts.isoformat() if ts else None
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
