@@ -91,9 +91,14 @@ export default function App() {
     }
   }, [])
 
-  // Scroll smoothly to top on route navigation so scroll-reveal triggers cleanly
+  // Scroll smoothly to top and keep <link rel="canonical"> in sync on route navigation
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (canonical) {
+      const cleanPath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '')
+      canonical.href = `https://localfixglobal.com${cleanPath}`
+    }
   }, [location.pathname])
 
   const showFooter = !NO_FOOTER_ROUTES.some((r) => location.pathname.startsWith(r))
