@@ -130,7 +130,7 @@ const VIEW_MODES = [
 
 export default function ExploreMapPage() {
   const navigate = useNavigate()
-  const { locationName, userLocation, setUserLocation, requestGPSLocation } = useAppStore()
+  const { isAuthenticated, locationName, userLocation, setUserLocation, requestGPSLocation } = useAppStore()
   const initialCenter: [number, number] = userLocation ? [userLocation.lat, userLocation.lng] : [6.5916, 3.3575]
 
   const [currentCenter, setCurrentCenter] = useState<[number, number]>(initialCenter)
@@ -157,8 +157,13 @@ export default function ExploreMapPage() {
     toast.success(`Active Region: ${hub.name}`)
   }
 
-  // Fetch real workers from backend API
+  // Fetch real workers from backend API (only when logged in)
   useEffect(() => {
+    if (!isAuthenticated) {
+      setAllWorkers([])
+      setSelectedWorker(null)
+      return
+    }
     async function fetchMapWorkers() {
       try {
         const res = await servicesApi.getWorkers({ search: searchQuery })
@@ -169,7 +174,7 @@ export default function ExploreMapPage() {
       }
     }
     fetchMapWorkers()
-  }, [searchQuery])
+  }, [isAuthenticated, searchQuery])
 
   const handleLocateUser = async () => {
     toast.loading('Acquiring live device GPS satellite fix...', { id: 'gps' })
@@ -352,7 +357,19 @@ export default function ExploreMapPage() {
 
               {/* Worker list */}
               <div className="space-y-3">
-                {filteredWorkers.length === 0 ? (
+                {!isAuthenticated ? (
+                  <div className="p-6 text-center text-gray-400 glass-panel rounded-2xl">
+                    <Shield className="w-8 h-8 text-primary-400 mx-auto mb-2 opacity-80" />
+                    <p className="text-sm font-bold text-white">Sign In to View Artisans</p>
+                    <p className="text-xs text-gray-400 mt-1">Log in to see verified artisans on the map and book nearby professionals.</p>
+                    <button
+                      onClick={() => navigate('/login')}
+                      className="mt-4 px-4 py-2 rounded-xl bg-[#2196F3] hover:bg-[#1580D8] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                  </div>
+                ) : filteredWorkers.length === 0 ? (
                   <div className="p-6 text-center text-gray-400 glass-panel rounded-2xl">
                     <Search className="w-8 h-8 text-primary-400 mx-auto mb-2 opacity-60" />
                     <p className="text-sm font-bold text-white">No Registered Artisans Found</p>

@@ -32,6 +32,7 @@ export default function HomePage() {
     theme,
     locationName,
     user,
+    isAuthenticated,
     userLocation,
     openAIPopup,
   } = useAppStore()
@@ -50,8 +51,15 @@ export default function HomePage() {
     if (q !== null) setSearchQuery(q)
   }, [searchParams])
 
-  // Fetch / Filter Workers
+  // Fetch / Filter Workers (only when user is logged in)
   useEffect(() => {
+    if (!isAuthenticated) {
+      setWorkers([])
+      setAllProfessions([])
+      setIsLoadingWorkers(false)
+      return
+    }
+
     let isCancelled = false
     async function fetchWorkers() {
       setIsLoadingWorkers(true)
@@ -90,7 +98,7 @@ export default function HomePage() {
       isCancelled = true
       clearTimeout(timer)
     }
-  }, [searchQuery, selectedProfession])
+  }, [isAuthenticated, searchQuery, selectedProfession])
 
   const activeWorkerCount = workers.filter((w) => w.isOnline).length || workers.length
 
@@ -385,7 +393,45 @@ export default function HomePage() {
             </div>
           </div>
 
-          {isLoadingWorkers ? (
+          {!isAuthenticated ? (
+            <div
+              className={`rounded-2xl p-8 sm:p-10 text-center border space-y-4 ${
+                isDark ? 'bg-[#1B212E] border-[#2D3648]' : 'bg-white border-slate-200 shadow-xs'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-[#1580D8]/15 text-[#1580D8] flex items-center justify-center mx-auto">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div className="space-y-1 max-w-md mx-auto">
+                <h3 className={`text-base sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Sign in to view verified artisans
+                </h3>
+                <p className={`text-xs sm:text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Log in or create a free LocalFix account to browse verified artisans, view full profiles, chat directly, and book with Escrow protection.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="on-brand px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#1580D8] hover:bg-[#0D6EBF] text-white transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
+                    isDark
+                      ? 'border-[#2D3648] text-slate-200 hover:border-[#1580D8]'
+                      : 'border-slate-300 text-slate-700 hover:border-[#1580D8]'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+            </div>
+          ) : isLoadingWorkers ? (
             <div className={`py-14 flex flex-col items-center justify-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <RefreshCw className="w-5 h-5 animate-spin text-[#1580D8]" />
               <p className="text-xs">Finding nearby verified artisans...</p>
