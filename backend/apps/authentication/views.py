@@ -322,6 +322,8 @@ class NotificationListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        from django.utils import timezone
+        User.objects.filter(id=self.request.user.id).update(updated_at=timezone.now())
         return Notification.objects.filter(user=self.request.user)
 
 class MarkNotificationReadView(APIView):

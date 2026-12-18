@@ -17,7 +17,7 @@ import {
   Sparkles,
   ZoomIn,
 } from 'lucide-react'
-import { formatDistance, calculateDistanceKm, normalizeWorker } from '@/lib/utils'
+import { formatDistance, calculateDistanceKm, normalizeWorker, formatTimeAgo } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
 import { servicesApi } from '@/lib/api'
 import ImageLightbox from '@/components/ui/ImageLightbox'
@@ -100,7 +100,7 @@ export default function HomePage() {
     }
   }, [isAuthenticated, searchQuery, selectedProfession])
 
-  const activeWorkerCount = workers.filter((w) => w.isOnline).length || workers.length
+  const activeWorkerCount = workers.filter((w) => w.isOnline).length
 
   const displayWorkers = workers
     .map((w) => {
@@ -521,10 +521,15 @@ export default function HomePage() {
                       onClick={() => navigate(`/workers/${worker.id}`)}
                       className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-105 transition-transform duration-300"
                     />
-                    {worker.isOnline && (
+                    {worker.isOnline ? (
                       <span className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-xs">
                         <span className="w-1.5 h-1.5 rounded-full bg-white" />
                         Online
+                      </span>
+                    ) : (
+                      <span className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900/80 text-slate-200 backdrop-blur-xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                        {worker.lastSeen ? `Offline · ${formatTimeAgo(worker.lastSeen)}` : 'Offline'}
                       </span>
                     )}
                     <button
