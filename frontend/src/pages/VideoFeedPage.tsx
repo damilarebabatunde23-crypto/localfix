@@ -607,11 +607,14 @@ export default function VideoFeedPage() {
 
   const handleCreateVideo = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!uploadForm.profession.trim() || uploadForm.profession.trim().length < 2) {
+    const isOfficialAdmin = Boolean(
+      user && (user.role === 'admin' || user.email?.toLowerCase() === 'localfixservice493@gmail.com')
+    )
+    if (!isOfficialAdmin && (!uploadForm.profession.trim() || uploadForm.profession.trim().length < 2)) {
       toast.error('Please enter your profession before posting (e.g. Plumber, Electrician, Tailor, Watchmaker).')
       return
     }
-    if (!uploadForm.title.trim()) {
+    if (!isOfficialAdmin && !uploadForm.title.trim()) {
       toast.error('Please enter a tutorial title')
       return
     }
@@ -654,12 +657,12 @@ export default function VideoFeedPage() {
 
       setUploadStatusMsg('Publishing to LocalFix community feed...')
       await feedApi.createVideo({
-        title: uploadForm.title,
-        description: uploadForm.description,
+        title: uploadForm.title.trim() || (isOfficialAdmin ? 'LocalFix Official Update' : 'Repair Fix'),
+        description: uploadForm.description.trim(),
         video_url: finalVideoUrl,
         thumbnail_url: finalThumbUrl,
-        category: uploadForm.category,
-        profession: uploadForm.profession.trim(),
+        category: isOfficialAdmin ? (uploadForm.category || 'Official') : uploadForm.category,
+        profession: isOfficialAdmin ? 'Official Company' : uploadForm.profession.trim(),
         location_name: locationName,
       })
 
@@ -1404,29 +1407,40 @@ export default function VideoFeedPage() {
 
       {/* Share / Upload Video Modal */}
       <AnimatePresence>
-        {isUploadModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+        {isUploadModalOpen && (() => {
+          const isOfficialAdmin = Boolean(
+            user && (user.role === 'admin' || user.email?.toLowerCase() === 'localfixservice493@gmail.com')
+          )
+          return (
+          <div className="fixed inset-0 z-[1300] flex items-end sm:items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              className="glass-panel w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-2xl sm:rounded-3xl border border-primary-500/30 shadow-purple-lg overflow-hidden my-auto"
+              exit={{ opacity: 0, scale: 0.96, y: 16 }}
+              className="glass-panel w-full max-w-lg max-h-[86dvh] sm:max-h-[88dvh] flex flex-col rounded-2xl sm:rounded-3xl border border-primary-500/30 shadow-purple-lg overflow-hidden"
               style={{ background: '#1B212E' }}
             >
               {/* Sticky Header */}
-              <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-primary-700/25 bg-[#140e24]/90 backdrop-blur-sm">
+              <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 border-b border-primary-700/25 bg-[#140e24]/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-primary-700/40 flex items-center justify-center text-primary-300">
                     <Video className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-white font-bold text-sm sm:text-base leading-tight">Share a Repair Fix</h3>
-                    <p className="text-gray-400 text-[11px] sm:text-xs">Publish a tutorial for neighbors and clients</p>
+                    <h3 className="text-white font-bold text-sm sm:text-base leading-tight">
+                      {isOfficialAdmin ? 'Post as LocalFix Official' : 'Share a Repair Fix'}
+                    </h3>
+                    <p className="text-gray-400 text-[11px] sm:text-xs">
+                      {isOfficialAdmin
+                        ? 'Upload a video directly — title & description are optional'
+                        : 'Publish a tutorial for neighbors and clients'}
+                    </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsUploadModalOpen(false)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1434,31 +1448,41 @@ export default function VideoFeedPage() {
 
               {/* Scrollable Form Body */}
               <form onSubmit={handleCreateVideo} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pr-3 sm:pr-5 scrollbar-thin">
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
-                    <strong>Fixes-Only &amp; Safety Policy:</strong> Enter your real profession and upload only repair, fix, or trade content. Bad, nude/naked, bad-profession, or non-fix posts are blocked (3 warnings → 7-day block → 1 month+ block).
-                  </div>
+                <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3.5 scrollbar-thin">
+                  {!isOfficialAdmin && (
+                    <>
+                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
+                        <strong>Fixes-Only &amp; Safety Policy:</strong> Enter your real profession and upload only repair, fix, or trade content. Bad, nude/naked, bad-profession, or non-fix posts are blocked (3 warnings → 7-day block → 1 month+ block).
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-semibold text-primary-300 mb-1 block">Your Profession (Required Before Posting) *</label>
+                        <input
+                          type="text"
+                          required
+                          value={uploadForm.profession}
+                          onChange={(e) => setUploadForm({ ...uploadForm, profession: e.target.value })}
+                          placeholder="Type any legitimate profession (e.g. Plumber, Solar Tech, Tailor, Watchmaker...)"
+                          className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-500/40 text-white focus:outline-none focus:border-primary-400"
+                        />
+                      </div>
+                    </>
+                  )}
 
                   <div>
-                    <label className="text-xs font-semibold text-primary-300 mb-1 block">Your Profession (Required Before Posting) *</label>
+                    <label className="text-xs font-semibold text-gray-300 mb-1 block">
+                      {isOfficialAdmin ? 'Title (Optional)' : 'Tutorial Title'}
+                    </label>
                     <input
                       type="text"
-                      required
-                      value={uploadForm.profession}
-                      onChange={(e) => setUploadForm({ ...uploadForm, profession: e.target.value })}
-                      placeholder="Type any legitimate profession (e.g. Plumber, Solar Tech, Tailor, Watchmaker...)"
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-500/40 text-white focus:outline-none focus:border-primary-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-gray-300 mb-1 block">Tutorial Title</label>
-                    <input
-                      type="text"
-                      required
+                      required={!isOfficialAdmin}
                       value={uploadForm.title}
                       onChange={(e) => setUploadForm({ ...uploadForm, title: e.target.value })}
-                      placeholder="e.g. Stop Overhead Tank Overflow in 2 Minutes"
+                      placeholder={
+                        isOfficialAdmin
+                          ? 'Optional title (leave blank for instant post)'
+                          : 'e.g. Stop Overhead Tank Overflow in 2 Minutes'
+                      }
                       className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-dark-bg/60 border border-primary-700/30 text-white focus:outline-none focus:border-primary-500"
                     />
                   </div>
@@ -1543,26 +1567,28 @@ export default function VideoFeedPage() {
                   )}
                 </div>
 
-                {/* Sticky Action Footer */}
-                <div className="flex-shrink-0 p-3.5 sm:p-5 pt-3 border-t border-primary-700/25 bg-[#140e24]/95 flex items-center gap-3">
+                {/* Sticky Action Footer (Always visible above mobile bottom nav) */}
+                <div className="flex-shrink-0 p-3.5 sm:p-5 border-t border-primary-700/25 bg-[#140e24] flex items-center gap-3 safe-bottom">
                   <button
                     type="button"
                     onClick={() => setIsUploadModalOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+                    className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98 disabled:opacity-50"
-                    style={{ background: '#1580D8', boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)' }}
+                    className="on-brand flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98 disabled:opacity-50 cursor-pointer"
+                    style={{ background: '#1580D8', color: '#FFFFFF', boxShadow: '0 4px 16px rgba(21, 128, 216,0.4)' }}
                   >
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">
                         <Upload className="w-4 h-4 animate-bounce" />
                         Uploading...
                       </span>
+                    ) : isOfficialAdmin ? (
+                      'Publish Now'
                     ) : (
                       'Publish Fix'
                     )}
@@ -1571,7 +1597,8 @@ export default function VideoFeedPage() {
               </form>
             </motion.div>
           </div>
-        )}
+          )
+        })()}
       </AnimatePresence>
 
       {/* Interactive Comments Drawer / Modal (for all screen sizes) */}

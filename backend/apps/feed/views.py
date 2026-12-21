@@ -63,7 +63,7 @@ class VideoPostListCreateView(generics.ListCreateAPIView):
 
         safe_ids = [
             v.id for v in queryset
-            if is_post_safe_for_public_feed(
+            if v.is_official or is_post_safe_for_public_feed(
                 title=v.title,
                 description=v.description,
                 category=v.category,
@@ -75,6 +75,29 @@ class VideoPostListCreateView(generics.ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         user = request.user if request.user and request.user.is_authenticated else None
+        is_official_admin = bool(
+            user and (
+                user.role == 'admin'
+                or user.is_staff
+                or user.is_superuser
+                or (user.email or '').lower() == 'localfixservice493@gmail.com'
+            )
+        )
+
+        # Official LocalFix company/admin account can post freely without profession, title, or description required
+        if is_official_admin:
+            data = request.data.copy()
+            if not (data.get('title') or '').strip():
+                data['title'] = 'LocalFix Official Update'
+            if data.get('description') is None:
+                data['description'] = ''
+            if not (data.get('category') or '').strip():
+                data['category'] = 'Official'
+            serializer = self.get_serializer(data=data)
+            serializer.is_valid(raise_exception=True)
+            serializer.save(creator=user, is_official=True)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
         profession = (request.data.get('profession') or '').strip()
         if not profession:
             return Response(
