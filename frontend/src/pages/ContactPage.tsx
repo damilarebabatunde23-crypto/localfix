@@ -543,6 +543,34 @@ export default function ContactPage() {
               </div>
             </div>
 
+            {/* Official Social Media Channels */}
+            <div className="rounded-3xl p-6 glass-panel border border-primary-500/30 space-y-3">
+              <h4 className="text-sm font-bold text-white">Follow &amp; Connect With LocalFix Global</h4>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Join our official WhatsApp Channel and social pages for updates, verified artisan spotlights, and quick support.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {[
+                  { label: 'WhatsApp Channel', href: 'https://whatsapp.com/channel/0029VbEGk75AojZ2NQLDIT33', bg: '#25D366' },
+                  { label: 'Instagram', href: 'https://www.instagram.com/localfixservices?gwpx=MWVqeGgxMmh6a2lvcg==', bg: '#E1306C' },
+                  { label: 'TikTok', href: 'https://www.tiktok.com/@localfixglobal_software?_r=1&_t=ZS-9CPQn19asdk', bg: '#111827' },
+                  { label: 'Facebook', href: 'https://www.facebook.com/share/1H6pMtJAt9/', bg: '#1877F2' },
+                  { label: 'X (Twitter)', href: 'https://x.com/Alaoopeyem39075', bg: '#1E293B' },
+                ].map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="on-brand px-3 py-1.5 rounded-xl text-xs font-bold text-white hover:opacity-90 transition-opacity"
+                    style={{ background: s.bg, color: '#FFFFFF' }}
+                  >
+                    {s.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+
             {/* Escrow Guarantee Highlight */}
             <div className="rounded-3xl p-6 glass-panel border border-emerald-500/30 space-y-3">
               <div className="flex items-center gap-2">

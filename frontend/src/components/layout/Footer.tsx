@@ -198,6 +198,58 @@ export default function Footer() {
                 256-Bit Encrypted Payments
               </span>
             </div>
+
+            {/* Official LocalFix Global Social Links */}
+            <div className="pt-2 space-y-2">
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+              >
+                Follow LocalFix Global
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  {
+                    label: 'WhatsApp',
+                    href: 'https://whatsapp.com/channel/0029VbEGk75AojZ2NQLDIT33',
+                    bg: '#25D366',
+                  },
+                  {
+                    label: 'Instagram',
+                    href: 'https://www.instagram.com/localfixservices?gwpx=MWVqeGgxMmh6a2lvcg==',
+                    bg: '#E1306C',
+                  },
+                  {
+                    label: 'TikTok',
+                    href: 'https://www.tiktok.com/@localfixglobal_software?_r=1&_t=ZS-9CPQn19asdk',
+                    bg: isDark ? '#2D3648' : '#0F172A',
+                  },
+                  {
+                    label: 'Facebook',
+                    href: 'https://www.facebook.com/share/1H6pMtJAt9/',
+                    bg: '#1877F2',
+                  },
+                  {
+                    label: 'X (Twitter)',
+                    href: 'https://x.com/Alaoopeyem39075',
+                    bg: isDark ? '#334155' : '#111827',
+                  },
+                ].map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Follow LocalFix on ${social.label}`}
+                    className="on-brand inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition-transform hover:scale-105 shadow-xs"
+                    style={{ background: social.bg, color: '#FFFFFF' }}
+                  >
+                    <span>{social.label}</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-90" />
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Navigation Link Columns */}
