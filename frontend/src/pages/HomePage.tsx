@@ -522,13 +522,23 @@ export default function HomePage() {
                       className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-105 transition-transform duration-300"
                     />
                     {worker.isOnline ? (
-                      <span className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-xs">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      <span
+                        className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md"
+                        style={{ backgroundColor: '#059669', color: '#FFFFFF' }}
+                      >
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#FFFFFF' }} />
                         Online
                       </span>
                     ) : (
-                      <span className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900/80 text-slate-200 backdrop-blur-xs">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                      <span
+                        className="on-brand absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md"
+                        style={{
+                          backgroundColor: '#0F172A',
+                          color: '#FFFFFF',
+                          border: '1px solid rgba(255,255,255,0.22)',
+                        }}
+                      >
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#94A3B8' }} />
                         {worker.lastSeen ? `Offline · ${formatTimeAgo(worker.lastSeen)}` : 'Offline'}
                       </span>
                     )}
@@ -544,9 +554,14 @@ export default function HomePage() {
                       }}
                       title="View full picture"
                       aria-label={`View full picture of ${worker.displayName}`}
-                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                      className="on-brand absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer shadow-md"
+                      style={{
+                        backgroundColor: 'rgba(15, 23, 42, 0.82)',
+                        color: '#FFFFFF',
+                        border: '1px solid rgba(255,255,255,0.22)',
+                      }}
                     >
-                      <ZoomIn className="w-4 h-4" />
+                      <ZoomIn className="w-4 h-4" style={{ color: '#FFFFFF' }} />
                     </button>
                   </div>
 
