@@ -34,28 +34,51 @@ User = get_user_model()
 admin_pwd = os.environ.get('ADMIN_PASSWORD', 'LocalFix@2026')
 
 try:
+    from apps.services.models import WorkerProfile
     primary_admin = User.objects.filter(email='localfixservice493@gmail.com').first()
+    company_logo = 'https://localfixglobal.com/logo.png'
+    company_bio = 'Official LocalFix Global company account — platform announcements, verified artisan spotlights, repair tips, and 24/7 support.'
     if not primary_admin:
         primary_admin = User.objects.create_user(
             email='localfixservice493@gmail.com',
             password=admin_pwd,
             first_name='LocalFix',
-            last_name='Admin',
+            last_name='Official',
             role='admin',
+            tier='Official Company Account',
+            profession='',
+            bio=company_bio,
+            avatar_url=company_logo,
+            location_name='Worldwide',
             is_staff=True,
             is_superuser=True,
             is_verified=True,
-            is_email_verified=True
+            is_email_verified=True,
+            nin_verified=True,
+            verification_status='verified',
         )
     else:
+        primary_admin.first_name = 'LocalFix'
+        primary_admin.last_name = 'Official'
+        primary_admin.role = 'admin'
+        primary_admin.tier = 'Official Company Account'
+        primary_admin.profession = ''
+        if not primary_admin.bio:
+            primary_admin.bio = company_bio
+        primary_admin.avatar_url = company_logo
+        primary_admin.location_name = 'Worldwide'
         primary_admin.set_password(admin_pwd)
         primary_admin.is_staff = True
         primary_admin.is_superuser = True
         primary_admin.is_active = True
         primary_admin.is_verified = True
         primary_admin.is_email_verified = True
+        primary_admin.nin_verified = True
+        primary_admin.verification_status = 'verified'
         primary_admin.save()
-    print("⚡ Primary superuser localfixservice493@gmail.com is active.")
+    # Keep the official company account as a verified brand account (not a regular plumber/artisan card)
+    WorkerProfile.objects.filter(user=primary_admin).delete()
+    print("⚡ Official Verified Company Account localfixservice493@gmail.com (LocalFix Official ✓) is active.")
 except Exception as e:
     print(f"Primary admin setup notice: {e}")
 
