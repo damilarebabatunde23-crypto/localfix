@@ -41,7 +41,8 @@ const REACTION_CHOICES = ['👍', '❤️', '😂', '😮', '😢', '😡', '�
 export default function ChatPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { user, isAuthenticated } = useAppStore()
+  const { user, isAuthenticated, theme } = useAppStore()
+  const isDark = theme === 'dark'
   const messages = useChatStore((s) => s.messages)
   const isTyping = useChatStore((s) => s.isTyping)
   const sendMessage = useChatStore((s) => s.sendMessage)
@@ -919,14 +920,21 @@ export default function ChatPage() {
                       <div
                         className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                           isMe
-                            ? 'rounded-br-sm text-white shadow-md'
-                            : 'rounded-bl-sm text-gray-100'
+                            ? 'on-brand rounded-br-sm text-white shadow-md'
+                            : 'rounded-bl-sm'
                         }`}
                         style={{
                           background: isMe
-                            ? '#2196F3'
-                            : 'rgba(255, 255, 255, 0.08)',
-                          border: isMe ? 'none' : '1px solid rgba(255, 255, 255, 0.07)',
+                            ? '#1580D8'
+                            : isDark
+                            ? 'rgba(255, 255, 255, 0.10)'
+                            : '#F1F5F9',
+                          color: isMe ? '#FFFFFF' : isDark ? '#F8FAFC' : '#0F172A',
+                          border: isMe
+                            ? 'none'
+                            : isDark
+                            ? '1px solid rgba(255, 255, 255, 0.08)'
+                            : '1px solid #E2E8F0',
                         }}
                       >
                         {/* Media Attachment (Photo, Video, or File) */}
@@ -1049,7 +1057,11 @@ export default function ChatPage() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="px-4 py-2 bg-[#1b1531] border-t border-primary-500/20 flex flex-wrap gap-2.5 justify-center"
+              className="px-4 py-2 flex flex-wrap gap-2.5 justify-center"
+              style={{
+                background: isDark ? '#1b1531' : '#FFFFFF',
+                borderTop: isDark ? '1px solid rgba(56, 189, 248, 0.2)' : '1px solid #E2E8F0',
+              }}
             >
               {QUICK_EMOJIS.map((emoji) => (
                 <button
@@ -1067,12 +1079,12 @@ export default function ChatPage() {
           )}
         </AnimatePresence>
 
-        {/* Facebook-style Bottom Input Bar */}
+        {/* Facebook-style Bottom Input Bar (Theme-aware for crisp readability in Light & Dark Mode) */}
         <div
           className="p-2 sm:p-3 pb-3 sm:pb-3 flex items-center gap-1.5 sm:gap-2 flex-shrink-0 safe-area-inset-bottom"
           style={{
-            background: 'rgba(23, 18, 38, 0.98)',
-            borderTop: '1px solid rgba(56, 189, 248, 0.15)',
+            background: isDark ? 'rgba(23, 18, 38, 0.98)' : '#FFFFFF',
+            borderTop: isDark ? '1px solid rgba(56, 189, 248, 0.18)' : '1px solid #E2E8F0',
           }}
         >
           <input
@@ -1155,11 +1167,13 @@ export default function ChatPage() {
                   handleSendMessage()
                 }
               }}
-              placeholder="Aa"
-              className="w-full px-4 py-2.5 rounded-full text-sm text-white placeholder-gray-500 outline-none transition-all"
+              placeholder="Type a message..."
+              className="w-full px-4 py-2.5 rounded-full text-sm font-medium outline-none transition-all"
               style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(56, 189, 248, 0.2)',
+                background: isDark ? 'rgba(255, 255, 255, 0.10)' : '#F1F5F9',
+                color: isDark ? '#FFFFFF' : '#0F172A',
+                caretColor: isDark ? '#38BDF8' : '#1580D8',
+                border: isDark ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid #CBD5E1',
               }}
             />
           </div>
