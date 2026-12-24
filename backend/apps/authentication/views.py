@@ -306,18 +306,26 @@ class FileUploadView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
+from functools import lru_cache
+
+
+@lru_cache(maxsize=24)
+def _load_stored_media_cached(media_id_str):
+    """Cache recent images/videos in worker RAM so HTTP Range chunks stream in <50ms instead of re-querying Postgres."""
+    media = StoredMedia.objects.only('content_type', 'data').get(id=media_id_str)
+    return (media.content_type or 'application/octet-stream', bytes(media.data))
+
+
 class StoredMediaServeView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, media_id):
         try:
-            media = StoredMedia.objects.get(id=media_id)
+            ct, raw = _load_stored_media_cached(str(media_id))
         except StoredMedia.DoesNotExist:
             return Response({'error': 'Media not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        raw = bytes(media.data)
         total_len = len(raw)
-        ct = media.content_type or 'application/octet-stream'
         range_header = request.headers.get('Range') or request.META.get('HTTP_RANGE', '')
 
         # Support HTTP Range requests (206 Partial Content) so MP4 videos stream & scrub instantly on mobile/web
