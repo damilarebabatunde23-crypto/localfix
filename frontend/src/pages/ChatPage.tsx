@@ -229,89 +229,134 @@ export default function ChatPage() {
 
   // Keep selected thread synced with Zustand store
   useEffect(() => {
-    const thread = threads.find((t) => t.id === selectedThreadId)
+    const thread = threads.find((t) => t.id === selectedThreadId) || (threads.length > 0 ? threads[0] : null)
     if (thread && thread.user) {
+      if (!selectedThreadId) {
+        setSelectedThreadId(thread.id)
+      }
       const convId = thread.conversationId || (thread.id.startsWith('worker-') || thread.id.startsWith('active-') ? undefined : thread.id)
-      useChatStore.getState().openChat(thread.user, convId)
+      if (useChatStore.getState().activeConversationId !== convId) {
+        useChatStore.getState().openChat(thread.user, convId)
+      }
     }
-  }, [selectedThreadId])
+  }, [selectedThreadId, threads.length])
 
-  // Real-time synchronization: poll messages every 2.5s for real human conversation
+  // Fast real-time synchronization: 1s message poll + 3s sidebar refresh with in-flight guard
   useEffect(() => {
     if (!isAuthenticated) return
 
+    let msgInFlight = false
+    let convInFlight = false
+    let tick = 0
+
     const interval = setInterval(async () => {
-      const activeConvId = useChatStore.getState().activeConversationId
-      if (activeConvId && !activeConvId.startsWith('worker-') && !activeConvId.startsWith('thread-') && !activeConvId.startsWith('active-')) {
-        await useChatStore.getState().loadMessagesForConversation(activeConvId)
+      tick += 1
+      const activeConvId = useChatStore.getState().activeConversationId || activeThread?.conversationId
+      if (
+        !msgInFlight &&
+        activeConvId &&
+        !activeConvId.startsWith('worker-') &&
+        !activeConvId.startsWith('thread-') &&
+        !activeConvId.startsWith('active-')
+      ) {
+        msgInFlight = true
+        try {
+          await useChatStore.getState().loadMessagesForConversation(activeConvId)
+        } finally {
+          msgInFlight = false
+        }
       }
 
-      // Also refresh thread previews so sidebar stays 100% in sync with real messages
-      try {
-        const rawConvs = await chatApi.getConversations()
-        const convList = Array.isArray(rawConvs) ? rawConvs : rawConvs?.results || []
-        if (Array.isArray(convList) && convList.length > 0) {
-          setThreads((prev) => {
-            const mapped = convList.map((c: any) => {
-              const convId = String(c.id)
-              const existing = prev.find((t) => t.id === convId)
-              const isSelected = selectedThreadId === convId
-              return {
-                id: convId,
-                conversationId: convId,
-                user: {
-                  id: String(c.other_participant?.id || ''),
-                  name: `${c.other_participant?.first_name || ''} ${c.other_participant?.last_name || ''}`.trim() || existing?.user?.name || 'LocalFix User',
-                  avatar: c.other_participant?.avatar || existing?.user?.avatar,
-                  role: c.other_participant?.role || existing?.user?.role || 'Member',
-                  online: Boolean(c.other_participant?.is_online),
-                  lastSeen: c.other_participant?.last_seen || c.other_participant?.updated_at || c.updated_at || existing?.user?.lastSeen || null,
-                  phone: c.other_participant?.phone || existing?.user?.phone,
+      // Refresh thread list every 3s so new incoming chats appear automatically
+      if (tick % 3 === 0 && !convInFlight) {
+        convInFlight = true
+        try {
+          const rawConvs = await chatApi.getConversations()
+          const convList = Array.isArray(rawConvs) ? rawConvs : rawConvs?.results || []
+          if (Array.isArray(convList) && convList.length > 0) {
+            setThreads((prev) => {
+              const mapped = convList.map((c: any) => {
+                const convId = String(c.id)
+                const existing = prev.find((t) => t.id === convId)
+                const isSelected = selectedThreadId === convId
+                const rawLast = c.last_message?.content || existing?.lastMessage || 'Conversation started'
+                const prettyLast = rawLast.startsWith('[MATERIALS_QUOTE]')
+                  ? '🏷️ Materials Price List'
+                  : rawLast.startsWith('[CALL:')
+                  ? rawLast.replace(/^\[CALL:[^\]]+\]\s*/, '')
+                  : rawLast
+                return {
+                  id: convId,
                   conversationId: convId,
-                },
-                lastMessage: c.last_message?.content || existing?.lastMessage || 'Conversation started',
-                time: c.last_message?.created_at
-                  ? formatTimeAgo(c.last_message.created_at)
-                  : (existing?.time || 'Recently'),
-                unread: isSelected ? 0 : (c.unread_count || 0),
-              }
-            })
+                  user: {
+                    id: String(c.other_participant?.id || ''),
+                    name: `${c.other_participant?.first_name || ''} ${c.other_participant?.last_name || ''}`.trim() || existing?.user?.name || 'LocalFix User',
+                    avatar: c.other_participant?.avatar || existing?.user?.avatar,
+                    role: c.other_participant?.role || existing?.user?.role || 'Member',
+                    online: Boolean(c.other_participant?.is_online),
+                    lastSeen: c.other_participant?.last_seen || c.other_participant?.updated_at || c.updated_at || existing?.user?.lastSeen || null,
+                    phone: c.other_participant?.phone || existing?.user?.phone,
+                    conversationId: convId,
+                  },
+                  lastMessage: prettyLast,
+                  time: c.last_message?.created_at
+                    ? formatTimeAgo(c.last_message.created_at)
+                    : (existing?.time || 'Recently'),
+                  unread: isSelected ? 0 : (c.unread_count || 0),
+                }
+              })
 
-            // Deduplicate by participant user ID or name
-            const seenKeys = new Set<string>()
-            const cleanMapped: any[] = []
-            for (const t of mapped) {
-              const keyId = t.user.id ? `id:${t.user.id}` : null
-              const keyName = t.user.name && t.user.name !== 'LocalFix User' ? `name:${t.user.name.toLowerCase().trim()}` : null
-              if ((keyId && seenKeys.has(keyId)) || (keyName && seenKeys.has(keyName))) {
-                continue
+              const seenKeys = new Set<string>()
+              const cleanMapped: any[] = []
+              for (const t of mapped) {
+                const keyId = t.user.id ? `id:${t.user.id}` : null
+                const keyName = t.user.name && t.user.name !== 'LocalFix User' ? `name:${t.user.name.toLowerCase().trim()}` : null
+                if ((keyId && seenKeys.has(keyId)) || (keyName && seenKeys.has(keyName))) {
+                  continue
+                }
+                if (keyId) seenKeys.add(keyId)
+                if (keyName) seenKeys.add(keyName)
+                cleanMapped.push(t)
               }
-              if (keyId) seenKeys.add(keyId)
-              if (keyName) seenKeys.add(keyName)
-              cleanMapped.push(t)
-            }
-            return cleanMapped
-          })
+              return cleanMapped
+            })
+          }
+        } catch {
+          // ignore transient network hiccup
+        } finally {
+          convInFlight = false
         }
-      } catch {}
-    }, 2500)
+      }
+    }, 1000)
 
     return () => clearInterval(interval)
-  }, [isAuthenticated, selectedThreadId])
+  }, [isAuthenticated, selectedThreadId, activeThread?.conversationId])
 
   const handleSendMessage = async (textToSend?: string, mediaUrl?: string, mediaType = 'text') => {
     const content = textToSend ?? input
     if (!content.trim() && !mediaUrl) return
 
+    // Ensure Zustand store is synced to the exact active artisan conversation before sending
+    if (activeThread?.conversationId && useChatStore.getState().activeConversationId !== activeThread.conversationId) {
+      useChatStore.setState({
+        activeConversationId: activeThread.conversationId,
+        activeContact: activeThread.user,
+      })
+    }
+
     setInput('')
     setShowEmojiPicker(false)
 
     // Update sidebar thread immediately for ultra-responsive feedback
-    if (selectedThreadId) {
+    const prettyPreview = content.startsWith('[MATERIALS_QUOTE]')
+      ? '🏷️ Materials Price List'
+      : content || 'Sent an attachment'
+    const targetThreadId = selectedThreadId || activeThread?.id
+    if (targetThreadId) {
       setThreads((prev) =>
         prev.map((t) =>
-          t.id === selectedThreadId
-            ? { ...t, lastMessage: content || 'Sent an attachment', time: 'Just now' }
+          t.id === targetThreadId
+            ? { ...t, lastMessage: prettyPreview, time: 'Just now' }
             : t
         )
       )

@@ -61,15 +61,22 @@ export default function FacebookChatDock() {
     }
   }, [messages, isTyping, isOpen, isMinimized])
 
-  // Periodic polling for real messages from backend when chat is open
+  // Fast real-time polling for messages from backend when chat dock is open
   useEffect(() => {
     if (!isOpen || isMinimized) return
-    const pollInterval = setInterval(() => {
+    let inFlight = false
+    const pollInterval = setInterval(async () => {
+      if (inFlight) return
       const currentConvId = useChatStore.getState().activeConversationId
       if (currentConvId) {
-        useChatStore.getState().loadMessagesForConversation(currentConvId)
+        inFlight = true
+        try {
+          await useChatStore.getState().loadMessagesForConversation(currentConvId)
+        } finally {
+          inFlight = false
+        }
       }
-    }, 3500)
+    }, 1200)
 
     return () => clearInterval(pollInterval)
   }, [isOpen, isMinimized])

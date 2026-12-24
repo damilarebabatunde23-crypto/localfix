@@ -280,13 +280,14 @@ export const useChatStore = create<ChatStoreState>()(
           const myId = currentUser?.id
 
           const rawMsgs = await chatApi.getMessages(convId)
+          // Ignore stale responses if user already switched conversations
+          if (get().activeConversationId && String(get().activeConversationId) !== String(convId)) {
+            return
+          }
           const liveMsgs = Array.isArray(rawMsgs) ? rawMsgs : (rawMsgs?.results || [])
           if (Array.isArray(liveMsgs)) {
             const parsed: ChatMessageItem[] = liveMsgs.map((m: any) => {
-              const isSenderMe =
-                (myId && (String(m.sender) === String(myId))) ||
-                (currentUser?.email && m.sender_name && currentUser.email.toLowerCase().includes(m.sender_name.toLowerCase())) ||
-                m.sender_name?.toLowerCase().includes('me')
+              const isSenderMe = Boolean(myId && String(m.sender) === String(myId))
 
               return {
                 id: String(m.id),
@@ -295,12 +296,29 @@ export const useChatStore = create<ChatStoreState>()(
                 time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
                 read: Boolean(m.is_read),
                 mediaUrl: m.media_url,
-                mediaType: m.message_type === 'image' ? 'image' : m.media_url ? 'image' : 'text',
+                mediaType:
+                  m.message_type === 'image'
+                    ? 'image'
+                    : m.message_type === 'document'
+                    ? 'document'
+                    : m.media_url
+                    ? 'image'
+                    : 'text',
               }
             })
 
             const prev = get().messages
-            if (prev.length > 0 && parsed.length > prev.length) {
+            const serverIds = new Set(parsed.map((p) => p.id))
+            // Keep any in-flight optimistic messages so polling never makes a just-sent message flicker/disappear
+            const pendingOptimistic = prev.filter(
+              (m) =>
+                m.id.startsWith('msg-') &&
+                !serverIds.has(m.id) &&
+                !parsed.some((p) => p.senderId === 'me' && p.text === m.text)
+            )
+
+            const prevServerCount = prev.filter((m) => !m.id.startsWith('msg-')).length
+            if (parsed.length > prevServerCount) {
               const last = parsed[parsed.length - 1]
               if (last && last.senderId === 'other') {
                 playChatSound('pop')
@@ -308,9 +326,10 @@ export const useChatStore = create<ChatStoreState>()(
             }
             const activeContact = get().activeContact
             const isConcierge = activeContact?.id === 'localfix-concierge' || activeContact?.id === 'localfix-support'
+            const combined = [...parsed, ...pendingOptimistic]
             const sanitized = isConcierge
-              ? parsed
-              : parsed.filter(
+              ? combined
+              : combined.filter(
                   (m) => m.id !== 'lf-welcome-1' && !m.text.includes('automated LocalFix Concierge')
                 )
             set({ messages: sanitized })
@@ -410,19 +429,21 @@ export const useChatStore = create<ChatStoreState>()(
           }
         }
 
-        // Post message to backend DB so it permanently saves in PostgreSQL/SQLite for the real recipient!
+        // Post message to backend DB so it permanently saves in PostgreSQL for the real recipient immediately!
         if (convId) {
           try {
-            const savedMsg = await chatApi.sendMessage(convId, trimmed, mediaUrl, mediaType)
+            const backendMediaType =
+              mediaType === 'image' || mediaType === 'document' ? mediaType : 'text'
+            const savedMsg = await chatApi.sendMessage(convId, trimmed, mediaUrl, backendMediaType)
             if (savedMsg && savedMsg.id) {
               set((state) => ({
                 messages: state.messages.map((m) =>
-                  m.id === tempId ? { ...m, id: savedMsg.id, read: savedMsg.is_read } : m
+                  m.id === tempId ? { ...m, id: String(savedMsg.id), read: Boolean(savedMsg.is_read) } : m
                 ),
               }))
             }
-          } catch {
-            // Local message remains safely persisted in Zustand storage
+          } catch (err) {
+            console.warn('Chat message send error:', err)
           }
         }
       },

@@ -150,25 +150,8 @@ export default function WorkerProfilePage() {
 
   const handleStartMessage = async () => {
     if (!worker) return
-    const contact = {
-      id: worker.id,
-      name: worker.displayName || `${worker.first_name || 'Artisan'} ${worker.last_name || ''}`,
-      avatar: worker.avatar || worker.resolved_avatar,
-      role: worker.category?.name || 'Verified Artisan',
-      online: true,
-      phone: worker.phone,
-    }
-    useChatStore.getState().openChat(contact)
-    toast.success(`Chat opened with ${contact.name}!`, { icon: '💬' })
-
-    try {
-      const res = await chatApi.startConversation({ worker_id: worker.id })
-      if (res?.id) {
-        useChatStore.getState().openChat(contact, res.id)
-      }
-    } catch {
-      // Local fallback in chat store
-    }
+    const targetUserId = worker.userId || worker.user?.id || worker.id
+    navigate(`/messages?worker=${encodeURIComponent(String(targetUserId))}`)
   }
 
   const visitorLocation = useAppStore((s) => s.userLocation)

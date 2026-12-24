@@ -86,40 +86,34 @@ class ConversationListCreateView(APIView):
     def get(self, request):
         # Touch current user's last-seen timestamp so online status stays live
         User.objects.filter(id=request.user.id).update(updated_at=timezone.now())
-        conversations = Conversation.objects.filter(participants=request.user).prefetch_related('participants', 'messages')
-        
-        # Deduplicate conversations by counterpart so each person only appears ONCE
+        conversations = list(
+            Conversation.objects.filter(participants=request.user)
+            .prefetch_related('participants', 'messages')
+            .order_by('-updated_at')
+        )
+
+        # Deduplicate conversations by counterpart in-memory (merge only when duplicates actually exist)
         seen_counterparts = {}
-        to_delete_convs = []
+        clean_list = []
+        to_delete_ids = []
 
         for conv in conversations:
-            other = conv.participants.exclude(id=request.user.id).first()
+            other = next((p for p in conv.participants.all() if p.id != request.user.id), None)
             if not other:
-                # Malformed conversation with no counterpart - mark for cleanup if empty
-                if conv.messages.count() == 0:
-                    to_delete_convs.append(conv.id)
                 continue
-            
             other_id = str(other.id)
             if other_id in seen_counterparts:
-                # Merge messages from this duplicate conversation into the primary conversation
                 primary_conv = seen_counterparts[other_id]
-                for msg in conv.messages.all():
-                    msg.conversation = primary_conv
-                    msg.save()
-                to_delete_convs.append(conv.id)
+                conv.messages.update(conversation=primary_conv)
+                to_delete_ids.append(conv.id)
             else:
                 seen_counterparts[other_id] = conv
+                clean_list.append(conv)
 
-        if to_delete_convs:
-            Conversation.objects.filter(id__in=to_delete_convs).delete()
+        if to_delete_ids:
+            Conversation.objects.filter(id__in=to_delete_ids).delete()
 
-        # Fetch clean unique conversations
-        clean_conversations = Conversation.objects.filter(
-            id__in=[c.id for c in seen_counterparts.values()]
-        ).prefetch_related('participants', 'messages').order_by('-updated_at')
-
-        serializer = ConversationSerializer(clean_conversations, many=True, context={'request': request})
+        serializer = ConversationSerializer(clean_list, many=True, context={'request': request})
         return Response(serializer.data)
 
     def post(self, request):
