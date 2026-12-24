@@ -458,6 +458,10 @@ export const feedApi = {
     const res = await api.post('/feed/videos/', data)
     return res.data
   },
+  deleteVideo: async (id: string) => {
+    const res = await api.delete(`/feed/videos/${id}/`)
+    return res.data
+  },
   getVideoDetail: async (id: string) => {
     const res = await api.get(`/feed/videos/${id}/`)
     return res.data

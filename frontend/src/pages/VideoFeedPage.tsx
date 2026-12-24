@@ -276,6 +276,7 @@ export default function VideoFeedPage() {
           const isVideoLiked = localLiked.has(idStr) || Boolean(v.is_liked)
           return {
             id: idStr,
+            creatorId: String(v.creator || ''),
             creator: {
               handle: v.creator_handle || `@${(v.creator_name || 'Artisan').replace(/\s+/g, '')}`,
               displayName: v.creator_name || 'Verified Craftsman',
@@ -1146,6 +1147,41 @@ export default function VideoFeedPage() {
                     {formatCount(video.shares)}
                   </span>
                 </button>
+
+                {/* Delete Post Button (Visible to post owner & LocalFix Admin) */}
+                {user &&
+                  (String(user.id) === String((video as any).creatorId || video.nearbyWorker?.id) ||
+                    user.role === 'admin' ||
+                    user.email?.toLowerCase() === 'localfixservice493@gmail.com') && (
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        e.stopPropagation()
+                        if (!window.confirm('Delete this post permanently?')) return
+                        try {
+                          await feedApi.deleteVideo(video.id)
+                          setVideos((prev) => prev.filter((item) => item.id !== video.id))
+                          setCurrentIndex((prev) => Math.max(0, prev - 1))
+                          toast.success('Post deleted!')
+                        } catch (err: any) {
+                          toast.error(err.response?.data?.error || 'Could not delete post.')
+                        }
+                      }}
+                      className="flex flex-col items-center gap-0.5 group transition-transform active:scale-90 cursor-pointer"
+                      title="Delete post"
+                      aria-label="Delete post"
+                    >
+                      <div
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-red-400/50 backdrop-blur-md flex items-center justify-center text-white transition-all shadow-xl group-hover:scale-105"
+                        style={{ backgroundColor: 'rgba(220, 38, 38, 0.85)', color: '#FFFFFF' }}
+                      >
+                        <Trash2 className="w-5 h-5" style={{ color: '#FFFFFF' }} />
+                      </div>
+                      <span className="text-xs font-bold text-red-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] tracking-wide">
+                        Delete
+                      </span>
+                    </button>
+                  )}
 
                 {/* Spinning Vinyl Audio Record Disc (TikTok signature) */}
                 <div

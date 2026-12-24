@@ -53,6 +53,17 @@ function AssistantPopupRedirect() {
   return <Navigate to="/" replace />
 }
 
+function AdminBackendRedirect() {
+  useEffect(() => {
+    window.location.replace('https://api.localfixglobal.com/admin/')
+  }, [])
+  return (
+    <div className="min-h-dvh flex items-center justify-center p-6 text-center text-sm text-slate-500">
+      Redirecting to LocalFix Admin (`https://api.localfixglobal.com/admin/`)...
+    </div>
+  )
+}
+
 export default function App() {
   const { theme } = useAppStore()
   const location = useLocation()
@@ -157,6 +168,8 @@ export default function App() {
           <Route path="/terms-of-service" element={<TermsPage />} />
           <Route path="/post-job" element={<HomePage />} />
           <Route path="/create" element={<VideoFeedPage />} />
+          <Route path="/admin" element={<AdminBackendRedirect />} />
+          <Route path="/admin/*" element={<AdminBackendRedirect />} />
           <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </PageTransition>

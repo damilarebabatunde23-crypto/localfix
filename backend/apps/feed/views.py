@@ -161,7 +161,7 @@ class VideoPostListCreateView(generics.ListCreateAPIView):
             user = User.objects.filter(role='customer').first() or User.objects.first()
         serializer.save(creator=user)
 
-class VideoPostDetailView(generics.RetrieveAPIView):
+class VideoPostDetailView(generics.RetrieveDestroyAPIView):
     queryset = VideoPost.objects.select_related('creator', 'creator__worker_profile').all()
     serializer_class = VideoPostSerializer
     permission_classes = [permissions.AllowAny]
@@ -174,6 +174,22 @@ class VideoPostDetailView(generics.RetrieveAPIView):
         instance.refresh_from_db()
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
+
+    def destroy(self, request, *args, **kwargs):
+        if not request.user or not request.user.is_authenticated:
+            return Response({'error': 'Authentication required to delete a post.'}, status=status.HTTP_401_UNAUTHORIZED)
+        instance = self.get_object()
+        is_owner = str(instance.creator_id) == str(request.user.id)
+        is_admin = bool(
+            request.user.is_staff
+            or request.user.is_superuser
+            or request.user.role == 'admin'
+            or (request.user.email or '').lower() == 'localfixservice493@gmail.com'
+        )
+        if not (is_owner or is_admin):
+            return Response({'error': 'You can only delete your own posts.'}, status=status.HTTP_403_FORBIDDEN)
+        instance.delete()
+        return Response({'message': 'Post deleted successfully.'}, status=status.HTTP_200_OK)
 
 class VideoToggleLikeView(APIView):
     permission_classes = [permissions.AllowAny]
