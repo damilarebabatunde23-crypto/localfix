@@ -22,6 +22,12 @@ import {
   MessageCircle,
   MessageSquare,
   X,
+  Tag,
+  Plus,
+  Trash2,
+  ShoppingBag,
+  Camera,
+  Receipt,
 } from 'lucide-react'
 import { formatTimeAgo } from '@/lib/utils'
 import { chatApi, uploadApi } from '@/lib/api'
@@ -43,6 +49,15 @@ export default function ChatPage() {
   const addReaction = useChatStore((s) => s.addReaction)
 
   const [threads, setThreads] = useState<any[]>([])
+  const [showMaterialsModal, setShowMaterialsModal] = useState(false)
+  const [chatMatItems, setChatMatItems] = useState<Array<{ name: string; qty: string; unit_price: string }>>([
+    { name: '', qty: '1', unit_price: '' },
+  ])
+  const [chatMatNegotiable, setChatMatNegotiable] = useState(true)
+  const [chatMatProofUrl, setChatMatProofUrl] = useState('')
+  const [isUploadingChatMatProof, setIsUploadingChatMatProof] = useState(false)
+  const [counterMsgId, setCounterMsgId] = useState<string | null>(null)
+  const [counterAmount, setCounterAmount] = useState('')
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
@@ -671,6 +686,159 @@ export default function ChatPage() {
               )
             }
 
+            // Structured Price-Tagged Materials Quote Card (Separate from Call-Out Fee)
+            if (typeof msg.text === 'string' && msg.text.startsWith('[MATERIALS_QUOTE]')) {
+              let quoteData: any = null
+              try {
+                quoteData = JSON.parse(msg.text.replace('[MATERIALS_QUOTE]', ''))
+              } catch {
+                quoteData = null
+              }
+              if (quoteData) {
+                const sym = quoteData.currency || '₦'
+                const items: Array<{ name: string; qty: number; unit_price: number }> = Array.isArray(quoteData.items)
+                  ? quoteData.items
+                  : []
+                const total = Number(quoteData.total || 0)
+                const isNeg = quoteData.negotiable !== false
+                return (
+                  <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                    <div className="w-full max-w-xs sm:max-w-sm rounded-2xl p-3.5 bg-[#1B212E] border border-primary-500/40 shadow-xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs font-black text-white">
+                          <Tag className="w-3.5 h-3.5 text-primary-400" />
+                          <span>Materials Price List</span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            isNeg
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                          }`}
+                        >
+                          {isNeg ? 'Negotiable' : 'Fixed Shop Price'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-gray-400 -mt-1">
+                        Separate from Call-Out / Labor Fee · {msg.time}
+                      </p>
+
+                      {items.length > 0 && (
+                        <div className="space-y-1">
+                          {items.map((it, i) => (
+                            <div
+                              key={i}
+                              className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/5"
+                            >
+                              <span className="text-gray-200 truncate">
+                                {it.qty}× {it.name}
+                              </span>
+                              <span className="font-bold text-emerald-300 whitespace-nowrap">
+                                {sym}
+                                {(Number(it.qty || 1) * Number(it.unit_price || 0)).toLocaleString()}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between pt-1.5 border-t border-white/10 text-xs">
+                        <span className="text-gray-300 font-semibold">Materials Total</span>
+                        <span className="text-sm font-black text-white">
+                          {sym}
+                          {total.toLocaleString()}
+                        </span>
+                      </div>
+
+                      {quoteData.proofUrl && (
+                        <a
+                          href={quoteData.proofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 hover:underline"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>View Shop Price Tag / Receipt Photo</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+
+                      {!isMe && (
+                        <div className="pt-2 border-t border-white/10 space-y-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleSendMessage(
+                                  `✅ Accepted Materials Quote (${sym}${total.toLocaleString()}) — separate from Call-Out Fee.`
+                                )
+                              }
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              Accept ({sym}
+                              {total.toLocaleString()})
+                            </button>
+                            {isNeg && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCounterMsgId(counterMsgId === msg.id ? null : msg.id)
+                                  setCounterAmount(String(Math.round(total * 0.8)))
+                                }}
+                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-primary-600/30 hover:bg-primary-600/50 text-primary-200 border border-primary-500/40 text-[11px] font-bold cursor-pointer"
+                              >
+                                Counter-Offer
+                              </button>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSendMessage(
+                                `🛍️ I'll buy the listed materials myself (${sym}0 materials fee — only Call-Out / Labor Fee applies).`
+                              )
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>I&apos;ll Buy Materials Myself ({sym}0)</span>
+                          </button>
+
+                          {counterMsgId === msg.id && (
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <input
+                                type="number"
+                                min="0"
+                                value={counterAmount}
+                                onChange={(e) => setCounterAmount(e.target.value)}
+                                placeholder="Your offer (e.g. 7000)"
+                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-primary-400"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const offerVal = Number(counterAmount || 0)
+                                  if (offerVal <= 0) return
+                                  handleSendMessage(
+                                    `💬 Materials Counter-Offer: ${sym}${offerVal.toLocaleString()} (instead of ${sym}${total.toLocaleString()}) — separate from Call-Out Fee.`
+                                  )
+                                  setCounterMsgId(null)
+                                  setCounterAmount('')
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-500 text-white text-[11px] font-bold cursor-pointer"
+                              >
+                                Send
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              }
+            }
+
             return (
               <div
                 key={msg.id}
@@ -912,6 +1080,15 @@ export default function ChatPage() {
           </button>
 
           <button
+            type="button"
+            onClick={() => setShowMaterialsModal(true)}
+            className="p-2 rounded-full text-amber-400 hover:text-amber-300 hover:bg-white/5 transition-colors cursor-pointer"
+            title="Send Price-Tagged Materials Quote (separate from Call-Out Fee)"
+          >
+            <Tag className="w-5 h-5" />
+          </button>
+
+          <button
             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
             className={`p-2 rounded-full transition-colors ${
               showEmojiPicker ? 'text-primary-300 bg-white/10' : 'text-gray-400 hover:text-primary-300 hover:bg-white/5'
@@ -1047,6 +1224,217 @@ export default function ChatPage() {
             </div>
           </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* Price-Tagged Materials Quote Modal (Separate from Call-Out Fee) */}
+      <AnimatePresence>
+        {showMaterialsModal && (
+          <div className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md max-h-[86dvh] flex flex-col rounded-2xl bg-[#161B26] border border-primary-500/35 shadow-2xl overflow-hidden"
+            >
+              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-1.5">
+                    <Tag className="w-4 h-4 text-amber-400" />
+                    <span>Send Price-Tagged Materials Quote</span>
+                  </h3>
+                  <p className="text-[11px] text-gray-400 mt-0.5">
+                    Separate from Call-Out Fee · Put a clear price tag on every item
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMaterialsModal(false)}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 overflow-y-auto space-y-3 flex-1">
+                <div className="space-y-2">
+                  {chatMatItems.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <input
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => {
+                          const next = [...chatMatItems]
+                          next[idx] = { ...next[idx], name: e.target.value }
+                          setChatMatItems(next)
+                        }}
+                        placeholder="Item (e.g. Tank Sealant)"
+                        className="col-span-6 px-2.5 py-2 rounded-lg text-xs bg-black/35 border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400"
+                      />
+                      <input
+                        type="number"
+                        min="1"
+                        value={item.qty}
+                        onChange={(e) => {
+                          const next = [...chatMatItems]
+                          next[idx] = { ...next[idx], qty: e.target.value }
+                          setChatMatItems(next)
+                        }}
+                        placeholder="Qty"
+                        className="col-span-2 px-2 py-2 rounded-lg text-xs text-center bg-black/35 border border-white/15 text-white outline-none focus:border-primary-400"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.unit_price}
+                        onChange={(e) => {
+                          const next = [...chatMatItems]
+                          next[idx] = { ...next[idx], unit_price: e.target.value }
+                          setChatMatItems(next)
+                        }}
+                        placeholder="Price"
+                        className="col-span-3 px-2.5 py-2 rounded-lg text-xs font-bold bg-black/35 border border-white/15 text-emerald-300 placeholder-gray-500 outline-none focus:border-primary-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setChatMatItems((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev))
+                        }
+                        className="col-span-1 p-1.5 rounded-lg text-red-400 hover:bg-red-500/20 flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setChatMatItems((prev) => [...prev, { name: '', qty: '1', unit_price: '' }])}
+                  className="w-full py-2 rounded-xl border border-dashed border-primary-500/40 text-xs font-bold text-primary-300 hover:bg-primary-500/10 flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Another Item</span>
+                </button>
+
+                {/* Negotiable by default toggle */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setChatMatNegotiable(true)}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                      chatMatNegotiable
+                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                        : 'bg-black/30 border-white/10 text-gray-400'
+                    }`}
+                  >
+                    Negotiable (Default)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChatMatNegotiable(false)}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
+                      !chatMatNegotiable
+                        ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                        : 'bg-black/30 border-white/10 text-gray-400'
+                    }`}
+                  >
+                    Fixed Shop Price
+                  </button>
+                </div>
+
+                {/* Optional Receipt / Price Tag Photo */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 cursor-pointer">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>
+                      {isUploadingChatMatProof
+                        ? 'Uploading...'
+                        : chatMatProofUrl
+                        ? 'Change Price Tag Photo'
+                        : 'Attach Shop Price Tag / Receipt'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        if (!f) return
+                        setIsUploadingChatMatProof(true)
+                        try {
+                          const res = await uploadApi.uploadFile(f)
+                          const url = res?.full_url || res?.url || ''
+                          if (url) {
+                            setChatMatProofUrl(url)
+                            toast.success('Price tag photo attached!')
+                          }
+                        } catch {
+                          toast.error('Could not upload photo')
+                        } finally {
+                          setIsUploadingChatMatProof(false)
+                        }
+                      }}
+                    />
+                  </label>
+                  {chatMatProofUrl && (
+                    <span className="text-[11px] text-emerald-300 font-bold flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" /> Ready
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-white/10 bg-[#111520] flex items-center justify-between gap-3">
+                <div className="text-xs text-gray-300">
+                  Total:{' '}
+                  <strong className="text-sm text-white">
+                    ₦
+                    {chatMatItems
+                      .reduce(
+                        (acc, r) =>
+                          acc + (Math.max(1, parseInt(r.qty || '1', 10) || 1) * (parseFloat(r.unit_price || '0') || 0)),
+                        0
+                      )
+                      .toLocaleString()}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const valid = chatMatItems
+                      .filter((r) => r.name.trim())
+                      .map((r) => ({
+                        name: r.name.trim(),
+                        qty: Math.max(1, parseInt(r.qty || '1', 10) || 1),
+                        unit_price: Math.max(0, parseFloat(r.unit_price || '0') || 0),
+                      }))
+                    if (valid.length === 0) {
+                      toast.error('Add at least one material item with its price.')
+                      return
+                    }
+                    const total = valid.reduce((acc, r) => acc + r.qty * r.unit_price, 0)
+                    const payload = JSON.stringify({
+                      items: valid,
+                      total,
+                      negotiable: chatMatNegotiable,
+                      proofUrl: chatMatProofUrl,
+                      currency: '₦',
+                    })
+                    handleSendMessage(`[MATERIALS_QUOTE]${payload}`)
+                    setShowMaterialsModal(false)
+                    setChatMatItems([{ name: '', qty: '1', unit_price: '' }])
+                    setChatMatProofUrl('')
+                    setChatMatNegotiable(true)
+                  }}
+                  className="on-brand px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:brightness-110"
+                  style={{ background: '#1580D8', color: '#FFFFFF' }}
+                >
+                  Send Quote in Chat
+                </button>
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

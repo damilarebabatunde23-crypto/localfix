@@ -65,8 +65,11 @@ class Booking(models.Model):
     negotiation_labor_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     negotiation_materials_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     negotiation_materials_details = models.TextField(blank=True, default='')
+    materials_items = models.JSONField(default=list, blank=True)  # [{name, qty, unit_price}] price tag per item
+    materials_proof_url = models.URLField(max_length=500, blank=True, default='')
+    client_buys_materials = models.BooleanField(default=False)
     is_price_negotiable = models.BooleanField(default=True)
-    is_materials_negotiable = models.BooleanField(default=False)
+    is_materials_negotiable = models.BooleanField(default=True)
     last_offer_by = models.CharField(max_length=20, default='client')
     negotiation_note = models.TextField(blank=True, default='')
     

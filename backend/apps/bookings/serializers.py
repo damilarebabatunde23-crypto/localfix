@@ -23,6 +23,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'quoted_amount', 'agreed_amount', 'platform_fee', 'currency',
             'negotiation_status', 'negotiation_labor_amount',
             'negotiation_materials_amount', 'negotiation_materials_details',
+            'materials_items', 'materials_proof_url', 'client_buys_materials',
             'is_price_negotiable', 'is_materials_negotiable',
             'last_offer_by', 'negotiation_note',
             'price_adjustment_status', 'price_adjustment_amount',

@@ -243,10 +243,13 @@ export const bookingsApi = {
   negotiate: async (
     bookingCode: string,
     data: {
-      action: 'offer' | 'counter' | 'accept' | 'decline'
+      action: 'offer' | 'counter' | 'accept' | 'decline' | 'buy_self'
       labor_amount?: number | string
       materials_amount?: number | string
       materials_details?: string
+      materials_items?: Array<{ name: string; qty: number; unit_price: number }>
+      materials_proof_url?: string
+      client_buys_materials?: boolean
       is_price_negotiable?: boolean
       is_materials_negotiable?: boolean
       note?: string

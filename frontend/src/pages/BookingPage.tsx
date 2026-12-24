@@ -30,6 +30,8 @@ import {
   HandCoins,
   Globe,
   Compass,
+  Tag,
+  ShoppingBag,
 } from 'lucide-react'
 import { MOCK_WORKERS, formatCurrency, normalizeWorker } from '@/lib/utils'
 import { useAppStore } from '@/stores/useAppStore'
@@ -127,8 +129,11 @@ export default function BookingPage() {
   const [negLaborAmount, setNegLaborAmount] = useState<string>('')
   const [negMaterialsAmount, setNegMaterialsAmount] = useState<string>('0')
   const [negMaterialsDetails, setNegMaterialsDetails] = useState<string>('')
+  const [negMaterialsItems, setNegMaterialsItems] = useState<Array<{ name: string; qty: string; unit_price: string }>>([])
+  const [negMaterialsProofUrl, setNegMaterialsProofUrl] = useState<string>('')
+  const [isUploadingMatProof, setIsUploadingMatProof] = useState<boolean>(false)
   const [negLaborNegotiable, setNegLaborNegotiable] = useState<boolean>(true)
-  const [negMaterialsNegotiable, setNegMaterialsNegotiable] = useState<boolean>(false)
+  const [negMaterialsNegotiable, setNegMaterialsNegotiable] = useState<boolean>(true)
   const [negReplyNote, setNegReplyNote] = useState<string>('')
   const [isSubmittingNegotiation, setIsSubmittingNegotiation] = useState<boolean>(false)
   const [showNegotiateEditor, setShowNegotiateEditor] = useState<boolean>(false)
@@ -138,8 +143,36 @@ export default function BookingPage() {
     setNegLaborAmount(String(bk.negotiation_labor_amount || bk.agreed_amount || ''))
     setNegMaterialsAmount(String(bk.negotiation_materials_amount || '0'))
     setNegMaterialsDetails(bk.negotiation_materials_details || '')
+    setNegMaterialsItems(
+      Array.isArray(bk.materials_items)
+        ? bk.materials_items.map((it: any) => ({
+            name: String(it.name || ''),
+            qty: String(it.qty || 1),
+            unit_price: String(it.unit_price ?? ''),
+          }))
+        : []
+    )
+    setNegMaterialsProofUrl(bk.materials_proof_url || '')
     setNegLaborNegotiable(bk.is_price_negotiable !== undefined ? Boolean(bk.is_price_negotiable) : true)
-    setNegMaterialsNegotiable(bk.is_materials_negotiable !== undefined ? Boolean(bk.is_materials_negotiable) : false)
+    setNegMaterialsNegotiable(bk.is_materials_negotiable !== undefined ? Boolean(bk.is_materials_negotiable) : true)
+  }
+
+  const handleMaterialsProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setIsUploadingMatProof(true)
+    try {
+      const res = await uploadApi.uploadFile(file)
+      const url = res?.full_url || res?.url || ''
+      if (url) {
+        setNegMaterialsProofUrl(url)
+        toast.success('Price tag / receipt photo attached!')
+      }
+    } catch {
+      toast.error('Could not upload photo. Try again.')
+    } finally {
+      setIsUploadingMatProof(false)
+    }
   }
 
   // Fetch booking if bookingCode is in URL
@@ -372,7 +405,7 @@ export default function BookingPage() {
     }
   }
 
-  const handleNegotiateSubmit = async (action: 'offer' | 'accept' | 'decline') => {
+  const handleNegotiateSubmit = async (action: 'offer' | 'accept' | 'decline' | 'buy_self') => {
     const targetCode = activeBooking?.booking_code || bookingCode
     if (!targetCode) {
       toast.error('Booking reference not ready yet.')
@@ -380,6 +413,14 @@ export default function BookingPage() {
     }
     setIsSubmittingNegotiation(true)
     try {
+      const cleanedItems = negMaterialsItems
+        .filter((it) => it.name.trim())
+        .map((it) => ({
+          name: it.name.trim(),
+          qty: Math.max(1, parseInt(it.qty || '1', 10) || 1),
+          unit_price: Math.max(0, parseFloat(it.unit_price || '0') || 0),
+        }))
+
       const res = await bookingsApi.negotiate(targetCode, {
         action,
         ...(action === 'offer'
@@ -387,6 +428,8 @@ export default function BookingPage() {
               labor_amount: parseFloat(negLaborAmount) || 0,
               materials_amount: parseFloat(negMaterialsAmount) || 0,
               materials_details: negMaterialsDetails.trim(),
+              materials_items: cleanedItems,
+              materials_proof_url: negMaterialsProofUrl.trim(),
               is_price_negotiable: negLaborNegotiable,
               is_materials_negotiable: negMaterialsNegotiable,
               note: negReplyNote.trim(),
@@ -402,6 +445,8 @@ export default function BookingPage() {
       toast.success(
         action === 'accept'
           ? 'Price accepted! You are good to go — pay securely via LocalFix Escrow.'
+          : action === 'buy_self'
+          ? 'Updated! You will buy the materials yourself — only Call-Out / Labor applies.'
           : action === 'decline'
           ? 'Offer declined. Send a counter-offer or discuss on a live call.'
           : 'Updated price & materials offer sent!'
@@ -732,7 +777,12 @@ export default function BookingPage() {
               const laborAmt = Number(b.negotiation_labor_amount || b.agreed_amount || 0)
               const matAmt = Number(b.negotiation_materials_amount || 0)
               const laborIsNeg = b.is_price_negotiable !== undefined ? Boolean(b.is_price_negotiable) : true
-              const matIsNeg = b.is_materials_negotiable !== undefined ? Boolean(b.is_materials_negotiable) : false
+              const matIsNeg = b.is_materials_negotiable !== undefined ? Boolean(b.is_materials_negotiable) : true
+              const clientBuysMat = Boolean(b.client_buys_materials)
+              const matItems: Array<{ name: string; qty: number; unit_price: number; total?: number }> = Array.isArray(b.materials_items)
+                ? b.materials_items
+                : []
+              const matProofUrl = b.materials_proof_url || ''
               const canAcceptNow =
                 negStatus !== 'accepted' &&
                 ((isArtisanViewer && b.last_offer_by !== 'artisan') ||
@@ -769,11 +819,11 @@ export default function BookingPage() {
                     </span>
                   </div>
 
-                  {/* Current Breakdown: Labor + Materials + Negotiable/Fixed Badges */}
+                  {/* Current Breakdown: Call-Out / Labor (Separate) + Itemized Price-Tagged Materials */}
                   <div className="grid sm:grid-cols-2 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-gray-400 font-semibold">Labor / Fix Fee</span>
+                        <span className="text-gray-400 font-semibold">Call-Out / Labor Fee (Separate)</span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             laborIsNeg
@@ -787,28 +837,76 @@ export default function BookingPage() {
                       <div className="text-base font-black text-white">
                         {formatCurrency(laborAmt, b.currency || selectedCurrency)}
                       </div>
+                      <p className="text-[10px] text-gray-400">
+                        Separate from any spare parts or materials needed.
+                      </p>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-gray-400 font-semibold">Items / Materials to Buy</span>
+                        <span className="text-gray-400 font-semibold flex items-center gap-1">
+                          <Tag className="w-3 h-3 text-primary-400" />
+                          <span>Materials / Parts (Price-Tagged)</span>
+                        </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            matIsNeg
+                            clientBuysMat
+                              ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                              : matIsNeg
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                           }`}
                         >
-                          {matIsNeg ? 'Negotiable' : 'Fixed Market Price'}
+                          {clientBuysMat ? 'Client Buys Directly' : matIsNeg ? 'Negotiable' : 'Fixed Shop Price'}
                         </span>
                       </div>
                       <div className="text-base font-black text-white">
-                        {formatCurrency(matAmt, b.currency || selectedCurrency)}
+                        {clientBuysMat ? (
+                          <span className="text-sky-300">
+                            {formatCurrency(0, b.currency || selectedCurrency)}{' '}
+                            <span className="text-[11px] font-semibold text-gray-400">(Client buying directly)</span>
+                          </span>
+                        ) : (
+                          formatCurrency(matAmt, b.currency || selectedCurrency)
+                        )}
                       </div>
-                      {b.negotiation_materials_details && (
-                        <p className="text-[11px] text-primary-200 leading-snug">
-                          {b.negotiation_materials_details}
-                        </p>
+
+                      {/* Itemized Price Tags List */}
+                      {matItems.length > 0 ? (
+                        <div className="mt-2 pt-2 border-t border-white/10 space-y-1">
+                          {matItems.map((it, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-black/25 border border-white/5"
+                            >
+                              <span className="text-gray-200 truncate">
+                                {it.qty}× {it.name}
+                              </span>
+                              <span className="font-bold text-emerald-300 whitespace-nowrap">
+                                {formatCurrency(it.total ?? it.qty * it.unit_price, b.currency || selectedCurrency)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        b.negotiation_materials_details && (
+                          <p className="text-[11px] text-primary-200 leading-snug">
+                            {b.negotiation_materials_details}
+                          </p>
+                        )
+                      )}
+
+                      {matProofUrl && (
+                        <a
+                          href={matProofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>View Shop Price Tag / Receipt Photo</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
                       )}
                     </div>
                   </div>
@@ -844,10 +942,22 @@ export default function BookingPage() {
                         {showNegotiateEditor
                           ? 'Close Price Editor'
                           : isArtisanViewer
-                          ? 'Counter / Add Materials & Set Negotiable'
-                          : 'Negotiate / Propose Counter-Offer'}
+                          ? 'Add Price-Tagged Materials / Counter'
+                          : 'Negotiate / Counter Materials Price'}
                       </span>
                     </button>
+
+                    {!isArtisanViewer && !clientBuysMat && (matAmt > 0 || matItems.length > 0) && negStatus !== 'accepted' && (
+                      <button
+                        type="button"
+                        disabled={isSubmittingNegotiation}
+                        onClick={() => handleNegotiateSubmit('buy_self')}
+                        className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/40 flex items-center gap-1.5 cursor-pointer transition-all"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>I&apos;ll Buy Materials Myself (₦0)</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -910,7 +1020,7 @@ export default function BookingPage() {
                       <div className="grid sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-gray-300 mb-1">
-                            Labor / Fix Amount ({b.currency || selectedCurrency})
+                            Call-Out / Labor Fee ({b.currency || selectedCurrency})
                           </label>
                           <input
                             type="number"
@@ -923,13 +1033,13 @@ export default function BookingPage() {
                           />
                           {!isArtisanViewer && !laborIsNeg && (
                             <p className="text-[10px] text-amber-300 mt-1">
-                              Artisan marked labor price as Fixed (Not Negotiable).
+                              Artisan marked Call-Out / Labor fee as Fixed (Not Negotiable).
                             </p>
                           )}
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-gray-300 mb-1">
-                            Materials / Things to Buy Price ({b.currency || selectedCurrency})
+                            Materials / Spare Parts Offer ({b.currency || selectedCurrency})
                           </label>
                           <input
                             type="number"
@@ -938,23 +1048,136 @@ export default function BookingPage() {
                             disabled={!isArtisanViewer && !matIsNeg && matAmt > 0}
                             value={negMaterialsAmount}
                             onChange={(e) => setNegMaterialsAmount(e.target.value)}
-                            placeholder="0"
+                            placeholder="e.g. 7000"
                             className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-bg border border-white/15 text-white outline-none focus:border-primary-400 disabled:opacity-50"
                           />
+                          {!isArtisanViewer && !matIsNeg && matAmt > 0 && (
+                            <p className="text-[10px] text-amber-300 mt-1">
+                              Locked as Fixed shop price — tap &ldquo;I&apos;ll Buy Materials Myself&rdquo; or call artisan.
+                            </p>
+                          )}
                         </div>
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-bold text-gray-300 mb-1">
-                          Items / Spare Parts to Buy for the Fix (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={negMaterialsDetails}
-                          onChange={(e) => setNegMaterialsDetails(e.target.value)}
-                          placeholder="e.g. 2x 20A Breaker, 10m Copper Wire, Pipe Joint Sealant"
-                          className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-dark-bg border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400"
-                        />
+                      {/* Itemized Price-Tag Builder (Every item gets its own transparent price tag!) */}
+                      <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-white flex items-center gap-1.5">
+                            <Tag className="w-3.5 h-3.5 text-primary-400" />
+                            <span>Itemized Materials Price Tags (Builds Client Trust)</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNegMaterialsItems((prev) => [...prev, { name: '', qty: '1', unit_price: '' }])
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-primary-600/30 hover:bg-primary-600/50 text-primary-200 border border-primary-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Add Item</span>
+                          </button>
+                        </div>
+
+                        {negMaterialsItems.length > 0 ? (
+                          <div className="space-y-2">
+                            {negMaterialsItems.map((item, idx) => (
+                              <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                                <input
+                                  type="text"
+                                  value={item.name}
+                                  onChange={(e) => {
+                                    const next = [...negMaterialsItems]
+                                    next[idx] = { ...next[idx], name: e.target.value }
+                                    setNegMaterialsItems(next)
+                                  }}
+                                  placeholder="Item (e.g. Tank Sealant)"
+                                  className="col-span-6 px-2.5 py-2 rounded-lg text-xs bg-dark-bg border border-white/15 text-white placeholder-gray-500 outline-none focus:border-primary-400"
+                                />
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={item.qty}
+                                  onChange={(e) => {
+                                    const next = [...negMaterialsItems]
+                                    next[idx] = { ...next[idx], qty: e.target.value }
+                                    setNegMaterialsItems(next)
+                                    const sum = next.reduce(
+                                      (acc, r) => acc + (Math.max(1, parseInt(r.qty || '1', 10) || 1) * (parseFloat(r.unit_price || '0') || 0)),
+                                      0
+                                    )
+                                    setNegMaterialsAmount(String(sum))
+                                  }}
+                                  placeholder="Qty"
+                                  className="col-span-2 px-2 py-2 rounded-lg text-xs text-center bg-dark-bg border border-white/15 text-white outline-none focus:border-primary-400"
+                                />
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  value={item.unit_price}
+                                  onChange={(e) => {
+                                    const next = [...negMaterialsItems]
+                                    next[idx] = { ...next[idx], unit_price: e.target.value }
+                                    setNegMaterialsItems(next)
+                                    const sum = next.reduce(
+                                      (acc, r) => acc + (Math.max(1, parseInt(r.qty || '1', 10) || 1) * (parseFloat(r.unit_price || '0') || 0)),
+                                      0
+                                    )
+                                    setNegMaterialsAmount(String(sum))
+                                  }}
+                                  placeholder="Price"
+                                  className="col-span-3 px-2.5 py-2 rounded-lg text-xs font-bold bg-dark-bg border border-white/15 text-emerald-300 placeholder-gray-500 outline-none focus:border-primary-400"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = negMaterialsItems.filter((_, i) => i !== idx)
+                                    setNegMaterialsItems(next)
+                                    const sum = next.reduce(
+                                      (acc, r) => acc + (Math.max(1, parseInt(r.qty || '1', 10) || 1) * (parseFloat(r.unit_price || '0') || 0)),
+                                      0
+                                    )
+                                    setNegMaterialsAmount(String(sum))
+                                  }}
+                                  className="col-span-1 p-1.5 rounded-lg text-red-400 hover:bg-red-500/20 flex items-center justify-center cursor-pointer"
+                                  title="Remove item"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-gray-400">
+                            Tap &ldquo;Add Item&rdquo; to put a clear price tag on every part (e.g., Tank Patch ₦4,500 + PVC Pipe ₦3,500 + Glue ₦2,000 = ₦10,000).
+                          </p>
+                        )}
+
+                        {/* Optional Shop Price Tag / Receipt Photo Proof */}
+                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 cursor-pointer transition-colors">
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>
+                              {isUploadingMatProof
+                                ? 'Uploading photo...'
+                                : negMaterialsProofUrl
+                                ? 'Change Receipt / Price Tag Photo'
+                                : 'Attach Shop Price Tag / Receipt Photo'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={handleMaterialsProofUpload}
+                            />
+                          </label>
+                          {negMaterialsProofUrl && (
+                            <span className="text-[11px] text-emerald-300 font-semibold flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" />
+                              Photo attached
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Artisan explicitly states Negotiable vs Not Negotiable */}

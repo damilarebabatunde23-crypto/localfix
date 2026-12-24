@@ -519,21 +519,83 @@ class NegotiateBookingPriceView(APIView):
                 'booking': BookingSerializer(booking).data,
             }, status=status.HTTP_200_OK)
 
+        if action == 'buy_self':
+            # Client opts to purchase the listed materials themselves (materials fee = 0, Call-Out / Labor stays separate)
+            booking.client_buys_materials = True
+            booking.negotiation_materials_amount = Decimal('0.00')
+            booking.agreed_amount = (booking.negotiation_labor_amount or booking.agreed_amount or Decimal('0.00')).quantize(Decimal('0.01'))
+            booking.last_offer_by = 'client'
+            booking.negotiation_status = 'countered'
+            booking.negotiation_note = note or 'Client will buy the listed materials directly (Materials fee set to 0).'
+            booking.save()
+
+            BookingEvent.objects.create(
+                booking=booking,
+                event_type='client_buys_materials',
+                description=f"Client chose to buy the listed materials themselves. Materials fee set to {booking.currency} 0.00; Call-Out / Labor remains {booking.currency} {float(booking.negotiation_labor_amount):,.2f}."
+            )
+            try:
+                from apps.authentication.models import Notification
+                if booking.worker and booking.worker.user:
+                    Notification.objects.create(
+                        user=booking.worker.user,
+                        title=f"Client Buying Materials Directly (#{booking.booking_code})",
+                        body=f"Client opted to buy the materials themselves. Only Call-Out / Labor ({booking.currency} {float(booking.negotiation_labor_amount):,.2f}) applies.",
+                        notification_type='job',
+                        action_url=f"/booking/{booking.booking_code}",
+                    )
+            except Exception:
+                pass
+            return Response({
+                'message': 'Updated! You will buy the materials yourself — only the Call-Out / Labor fee applies.',
+                'booking': BookingSerializer(booking).data,
+            }, status=status.HTTP_200_OK)
+
         # action in ('offer', 'counter')
         new_labor = _parse_dec(request.data.get('labor_amount'), booking.negotiation_labor_amount or booking.agreed_amount)
         new_materials = _parse_dec(request.data.get('materials_amount'), booking.negotiation_materials_amount)
         materials_details = request.data.get('materials_details')
+        raw_items = request.data.get('materials_items')
+        materials_proof_url = request.data.get('materials_proof_url')
+
+        # Parse itemized price-tagged materials list [{name, qty, unit_price}]
+        cleaned_items = None
+        if isinstance(raw_items, list):
+            cleaned_items = []
+            items_sum = Decimal('0.00')
+            for it in raw_items:
+                if not isinstance(it, dict):
+                    continue
+                item_name = str(it.get('name') or '').strip()
+                if not item_name:
+                    continue
+                try:
+                    qty = max(1, int(it.get('qty') or 1))
+                except Exception:
+                    qty = 1
+                unit_price = _parse_dec(it.get('unit_price'), Decimal('0.00'))
+                line_total = (unit_price * qty).quantize(Decimal('0.01'))
+                items_sum += line_total
+                cleaned_items.append({
+                    'name': item_name[:120],
+                    'qty': qty,
+                    'unit_price': float(unit_price),
+                    'total': float(line_total),
+                })
+            # If caller did not pass a custom counter materials_amount, use sum of itemized price tags
+            if request.data.get('materials_amount') in (None, '') and cleaned_items:
+                new_materials = items_sum.quantize(Decimal('0.01'))
 
         # Enforce Artisan's Non-Negotiable (Fixed) declarations when client tries to negotiate down
         if is_client and not is_artisan:
             if not booking.is_price_negotiable and new_labor != booking.negotiation_labor_amount:
                 return Response(
-                    {'error': 'The artisan stated this labor price is Fixed (Not Negotiable). You can accept it or call the artisan to discuss.'},
+                    {'error': 'The artisan stated this Call-Out / Labor fee is Fixed (Not Negotiable). You can accept it or call the artisan to discuss.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             if not booking.is_materials_negotiable and new_materials != booking.negotiation_materials_amount and booking.negotiation_materials_amount > Decimal('0.00'):
                 return Response(
-                    {'error': 'The artisan stated the materials/items price is Fixed (Not Negotiable). You can accept it or call the artisan to discuss.'},
+                    {'error': 'The artisan locked the materials price as Fixed (Shop Receipt Price). You can accept it, choose "Buy Materials Myself", or call the artisan.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -543,10 +605,28 @@ class NegotiateBookingPriceView(APIView):
             if 'is_materials_negotiable' in request.data:
                 booking.is_materials_negotiable = _parse_bool(request.data.get('is_materials_negotiable'), booking.is_materials_negotiable)
 
+        if 'client_buys_materials' in request.data:
+            booking.client_buys_materials = _parse_bool(request.data.get('client_buys_materials'), booking.client_buys_materials)
+        elif new_materials > Decimal('0.00'):
+            booking.client_buys_materials = False
+
+        if booking.client_buys_materials:
+            new_materials = Decimal('0.00')
+
         booking.negotiation_labor_amount = new_labor
         booking.negotiation_materials_amount = new_materials
+        if cleaned_items is not None:
+            booking.materials_items = cleaned_items
+            if not materials_details and cleaned_items:
+                booking.negotiation_materials_details = ', '.join(
+                    f"{it['qty']}x {it['name']} ({booking.currency} {it['total']:,.0f})"
+                    for it in cleaned_items
+                )
         if materials_details is not None:
             booking.negotiation_materials_details = str(materials_details).strip()
+        if materials_proof_url is not None:
+            booking.materials_proof_url = str(materials_proof_url).strip()
+
         booking.agreed_amount = (new_labor + new_materials).quantize(Decimal('0.01'))
         booking.last_offer_by = 'artisan' if is_artisan else 'client'
         booking.negotiation_status = 'countered'
