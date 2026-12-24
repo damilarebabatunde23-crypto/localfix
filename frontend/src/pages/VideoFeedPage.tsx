@@ -193,8 +193,8 @@ export default function VideoFeedPage() {
     title: '',
     description: '',
     profession: (user as any)?.profession || '',
-    category: 'Plumbing',
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4',
+    category: 'Official',
+    video_url: '',
     thumbnail_url: '',
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -283,29 +283,29 @@ export default function VideoFeedPage() {
               yearsExp: 7,
               avatar: v.creator_avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face',
             },
-            thumbnail: v.thumbnail_url || 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=700&fit=crop',
-            videoUrl: v.video_url || 'https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4',
+            thumbnail: v.thumbnail_url || '',
+            videoUrl: v.video_url || '',
             title: v.title,
             description: v.description || '',
-            hashtags: Array.isArray(v.hashtags) && v.hashtags.length ? v.hashtags : ['#LocalFix', '#DIYRepair', '#ProHandyman'],
-            category: v.category || 'Repair Tutorial',
-            location: v.location_name || 'Worldwide Hub',
-            audio: 'Original Audio - LocalFix Craftsman Studio',
-            likes: (v.likes_count ?? 1420) + (localLiked.has(idStr) && !v.is_liked ? 1 : 0),
-            comments: v.comments_count ?? 88,
-            shares: v.shares_count ?? 230,
-            saves: v.saves_count ?? 145,
-            duration: v.duration_seconds || 60,
+            hashtags: Array.isArray(v.hashtags) && v.hashtags.length ? v.hashtags : ['#LocalFix'],
+            category: v.category || 'LocalFix',
+            location: v.location_name || 'Worldwide',
+            audio: 'Original Audio',
+            likes: (v.likes_count ?? 0) + (localLiked.has(idStr) && !v.is_liked ? 1 : 0),
+            comments: v.comments_count ?? 0,
+            shares: v.shares_count ?? 0,
+            saves: v.saves_count ?? 0,
+            duration: v.duration_seconds || 0,
             currentTime: 0,
-            isWatching: 4200,
+            isWatching: v.views_count ?? 0,
             isLiked: isVideoLiked,
             isSaved: Boolean(v.is_saved),
             nearbyWorker: {
-              id: v.creator || '1',
-              name: (v.creator_name || 'Tunde').split(' ')[0],
-              distance: '1.4km',
-              eta: '~25 min',
-              calloutRate: 9500,
+              id: v.creator || '',
+              name: (v.creator_name || 'Artisan').split(' ')[0],
+              distance: '',
+              eta: '',
+              calloutRate: 0,
               isActive: true,
             },
           }
@@ -674,8 +674,8 @@ export default function VideoFeedPage() {
         title: '',
         description: '',
         profession: uploadForm.profession.trim(),
-        category: 'Plumbing',
-        video_url: 'https://assets.mixkit.co/videos/preview/mixkit-repairing-a-pipe-fitting-41584-large.mp4',
+        category: 'Official',
+        video_url: '',
         thumbnail_url: '',
       })
 
@@ -924,14 +924,22 @@ export default function VideoFeedPage() {
             <div
               className="relative w-full max-w-[460px] rounded-3xl overflow-hidden shadow-2xl bg-black border border-primary-500/30 aspect-[9/16] max-h-[78vh] min-h-[500px] select-none mx-auto"
             >
-              {/* Real HTML5 Video element */}
+              {/* Real HTML5 Video element with instant Range streaming support */}
               <video
                 ref={videoRef}
+                key={video.videoUrl}
                 src={video.videoUrl}
-                poster={video.thumbnail}
+                poster={video.thumbnail || undefined}
+                preload="auto"
+                autoPlay
                 playsInline
                 loop
                 muted={isMuted}
+                onCanPlay={(e) => {
+                  if (isPlaying) {
+                    e.currentTarget.play().catch(() => {})
+                  }
+                }}
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget
                   if (v.duration) {

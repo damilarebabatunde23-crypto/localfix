@@ -36,7 +36,7 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     q: 'How does LocalFix multi-sig escrow protect my funds?',
-    a: 'When you fund a work order, your deposit is held in a secure CBN-regulated Providus trust vault. Funds are never disbursed to the artisan until you physically inspect the completed work and provide your 4-digit milestone signoff OTP.',
+    a: 'When you fund a work order through LocalFix Escrow, your deposit is held safely until you inspect the completed job and confirm release to the artisan.',
   },
   {
     q: 'What should I do if an artisan is late or does not show up?',
@@ -344,7 +344,7 @@ export default function ContactPage() {
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Babatunde Oladipo"
+                      placeholder="Your full name"
                       required
                       className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-500 outline-none focus:border-primary-400 text-xs transition-colors"
                     />
@@ -504,41 +504,18 @@ export default function ContactPage() {
                 <h3 className="text-base font-bold text-white">Corporate & Regional Hubs</h3>
               </div>
 
-              {/* Lagos Office */}
+              {/* Worldwide Digital Support */}
               <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-white">Lagos Headquarters</h4>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-primary-700/30 text-primary-300 font-semibold">Main Campus</span>
+                  <h4 className="text-xs font-bold text-white">LocalFix Global Support</h4>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-primary-700/30 text-primary-300 font-semibold">24/7 Worldwide</span>
                 </div>
                 <p className="text-xs text-gray-300 flex items-start gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-primary-400 flex-shrink-0 mt-0.5" />
-                  <span>14 Isaac John Street, GRA Ikeja, Lagos State, Nigeria</span>
+                  <span>Serving clients and verified artisans across every country via localfixglobal.com</span>
                 </p>
                 <div className="text-[11px] text-gray-400 pt-1">
-                  Walk-In Hours: Mon–Sat 8:00 AM – 6:00 PM
-                </div>
-              </div>
-
-              {/* Abuja Office */}
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-white">Abuja Federal Liaison</h4>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Arbitration</span>
-                </div>
-                <p className="text-xs text-gray-300 flex items-start gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
-                  <span>8 Aguiyi Ironsi Street, Maitama, Abuja (FCT), Nigeria</span>
-                </p>
-                <div className="text-[11px] text-gray-400 pt-1">
-                  Conciliation & Legal Arbitration Chamber
-                </div>
-              </div>
-
-              {/* Global Reach */}
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-gray-300 space-y-1">
-                <div className="font-bold text-white">International Support Desks</div>
-                <div className="text-gray-400 text-[11px]">
-                  London (UK), New York (US), Dubai (UAE), Toronto (Canada) for diaspora property owners managing projects in Nigeria.
+                  Support Email: <a href="mailto:localfixservice493@gmail.com" className="text-primary-300 hover:underline">localfixservice493@gmail.com</a>
                 </div>
               </div>
             </div>
@@ -575,10 +552,10 @@ export default function ContactPage() {
             <div className="rounded-3xl p-6 glass-panel border border-emerald-500/30 space-y-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <h4 className="text-sm font-bold text-white">Providus Trust Vault Guarantee</h4>
+                <h4 className="text-sm font-bold text-white">LocalFix Escrow Protection</h4>
               </div>
               <p className="text-xs text-gray-300 leading-relaxed">
-                All platform payments are protected under Central Bank of Nigeria (CBN) regulatory framework. Funds can only be released upon mutual biometric or OTP authorization.
+                Escrow payments are held securely until your job is completed and confirmed, protecting both clients and verified artisans on every booking.
               </p>
               <div className="pt-1">
                 <Link

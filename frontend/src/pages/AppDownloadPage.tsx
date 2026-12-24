@@ -212,7 +212,7 @@ export default function AppDownloadPage() {
                               <MapPin className="w-4 h-4 text-emerald-400 animate-bounce" />
                               <div>
                                 <div className="text-xs font-bold text-white">Live Artisan Radar</div>
-                                <div className="text-[10px] text-gray-400">Ikeja GRA &bull; 1.4 km away</div>
+                                <div className="text-[10px] text-gray-400">Nearby &bull; Live GPS</div>
                               </div>
                             </div>
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
@@ -233,7 +233,7 @@ export default function AppDownloadPage() {
                               <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop" className="w-full h-full object-cover" />
                             </div>
                             <div className="absolute bottom-4 left-4 text-[9px] bg-black/60 px-2 py-1 rounded-md text-gray-300">
-                              Babatunde O. (En Route)
+                              Verified Artisan (En Route)
                             </div>
                           </div>
 
@@ -263,7 +263,7 @@ export default function AppDownloadPage() {
                           <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/30 text-center space-y-1">
                             <Lock className="w-6 h-6 text-emerald-400 mx-auto" />
                             <div className="text-xs font-bold text-white">Multi-Sig Escrow Custody</div>
-                            <div className="text-[10px] text-gray-400">CBN-Regulated Providus Trust Vault</div>
+                            <div className="text-[10px] text-gray-400">LocalFix Global Escrow Protection</div>
                           </div>
 
                           <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">

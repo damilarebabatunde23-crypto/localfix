@@ -221,15 +221,18 @@ class FileUploadView(APIView):
                 except Exception:
                     pass
 
-        # Permanent PostgreSQL fallback for images & small files (<= 8MB) so Render restarts never wipe profile pictures
+        # Permanent PostgreSQL fallback for images (<= 8MB) & videos (<= 25MB) so Render restarts never wipe uploads
         content_type = (file_obj.content_type or '').lower()
-        is_image = content_type.startswith('image/') or file_obj.name.lower().endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif'))
-        if is_image and file_obj.size <= 8 * 1024 * 1024:
+        lower_name = file_obj.name.lower()
+        is_image = content_type.startswith('image/') or lower_name.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif'))
+        is_video = content_type.startswith('video/') or lower_name.endswith(('.mp4', '.webm', '.mov', '.m4v'))
+        max_db_bytes = 25 * 1024 * 1024 if is_video else 8 * 1024 * 1024
+        if (is_image or is_video) and file_obj.size <= max_db_bytes:
             try:
                 raw_bytes = file_obj.read()
-                stored_ct = content_type or 'image/jpeg'
+                stored_ct = content_type or ('video/mp4' if is_video else 'image/jpeg')
                 # Compress oversized images with Pillow so DB storage stays fast & compact
-                if len(raw_bytes) > 250 * 1024 and not stored_ct.endswith('gif'):
+                if is_image and len(raw_bytes) > 250 * 1024 and not stored_ct.endswith('gif'):
                     try:
                         import io
                         from PIL import Image, ImageOps
@@ -312,7 +315,33 @@ class StoredMediaServeView(APIView):
         except StoredMedia.DoesNotExist:
             return Response({'error': 'Media not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        resp = HttpResponse(bytes(media.data), content_type=media.content_type or 'image/jpeg')
+        raw = bytes(media.data)
+        total_len = len(raw)
+        ct = media.content_type or 'application/octet-stream'
+        range_header = request.headers.get('Range') or request.META.get('HTTP_RANGE', '')
+
+        # Support HTTP Range requests (206 Partial Content) so MP4 videos stream & scrub instantly on mobile/web
+        if range_header and range_header.startswith('bytes='):
+            try:
+                byte_range = range_header.replace('bytes=', '').split(',')[0].strip()
+                start_str, end_str = byte_range.split('-')
+                start = int(start_str) if start_str else 0
+                end = int(end_str) if end_str else min(start + 2 * 1024 * 1024 - 1, total_len - 1)
+                start = max(0, min(start, total_len - 1))
+                end = max(start, min(end, total_len - 1))
+                chunk = raw[start : end + 1]
+                resp = HttpResponse(chunk, status=206, content_type=ct)
+                resp['Content-Range'] = f'bytes {start}-{end}/{total_len}'
+                resp['Content-Length'] = str(len(chunk))
+                resp['Accept-Ranges'] = 'bytes'
+                resp['Cache-Control'] = 'public, max-age=31536000, immutable'
+                return resp
+            except Exception:
+                pass
+
+        resp = HttpResponse(raw, content_type=ct)
+        resp['Content-Length'] = str(total_len)
+        resp['Accept-Ranges'] = 'bytes'
         resp['Cache-Control'] = 'public, max-age=31536000, immutable'
         return resp
 
