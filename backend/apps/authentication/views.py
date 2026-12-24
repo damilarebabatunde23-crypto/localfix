@@ -196,24 +196,47 @@ class FileUploadView(APIView):
                 else:
                     cloudinary.config(secure=True)
 
-                upload_result = cloudinary.uploader.upload(
-                    file_obj,
-                    resource_type='auto',
-                    folder='localfix/uploads',
-                    use_filename=True,
-                    unique_filename=True,
-                )
+                upload_kwargs = {
+                    'resource_type': 'auto',
+                    'folder': 'localfix/uploads',
+                    'use_filename': True,
+                    'unique_filename': True,
+                }
+                if file_obj.size > 20 * 1024 * 1024:
+                    upload_result = cloudinary.uploader.upload_large(file_obj, **upload_kwargs)
+                else:
+                    upload_result = cloudinary.uploader.upload(file_obj, **upload_kwargs)
+
                 secure_url = upload_result.get('secure_url') or upload_result.get('url')
+                res_type = upload_result.get('resource_type', '')
+                thumbnail_url = None
                 if secure_url:
-                    return Response({
+                    if res_type == 'video' and '/video/upload/' in secure_url:
+                        # Auto-transcode to fast-start H.264 MP4 (so iPhone .mov/HEVC plays instantly on all browsers & phones)
+                        base_no_ext = secure_url.rsplit('.', 1)[0]
+                        secure_url = base_no_ext.replace(
+                            '/video/upload/', '/video/upload/f_mp4,vc_h264,q_auto/', 1
+                        ) + '.mp4'
+                        thumbnail_url = base_no_ext.replace(
+                            '/video/upload/', '/video/upload/so_0,f_jpg,q_auto/', 1
+                        ) + '.jpg'
+                    elif res_type == 'image' and '/image/upload/' in secure_url and not secure_url.lower().endswith('.gif'):
+                        secure_url = secure_url.replace(
+                            '/image/upload/', '/image/upload/f_auto,q_auto/', 1
+                        )
+
+                    resp_data = {
                         'url': secure_url,
                         'full_url': secure_url,
                         'filename': file_obj.name,
                         'size': file_obj.size,
-                        'content_type': file_obj.content_type,
+                        'content_type': 'video/mp4' if res_type == 'video' else file_obj.content_type,
                         'storage': 'cloudinary',
                         'message': 'File uploaded permanently to Cloudinary!'
-                    }, status=status.HTTP_201_CREATED)
+                    }
+                    if thumbnail_url:
+                        resp_data['thumbnail_url'] = thumbnail_url
+                    return Response(resp_data, status=status.HTTP_201_CREATED)
             except Exception as exc:
                 print(f"Cloudinary upload warning (falling back to database/local storage): {exc}")
                 try:
