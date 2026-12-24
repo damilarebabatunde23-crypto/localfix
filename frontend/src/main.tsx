@@ -23,12 +23,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Toaster
           position="top-right"
           toastOptions={{
+            className: 'on-brand',
             style: {
-              background: 'rgba(27, 33, 46, 0.95)',
-              color: '#e2e0ff',
-              border: '1px solid rgba(56, 189, 248,0.2)',
-              backdropFilter: 'blur(16px)',
+              background: '#0F172A',
+              color: '#F8FAFC',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
               borderRadius: '12px',
+              fontSize: '13px',
+              fontWeight: 600,
+              boxShadow: '0 10px 30px rgba(15, 23, 42, 0.35)',
             },
             success: {
               iconTheme: { primary: '#22C55E', secondary: 'white' },

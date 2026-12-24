@@ -4,6 +4,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
@@ -328,7 +329,6 @@ class SendIceCandidateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, id):
-        call = get_object_or_404(CallSession, id=id)
         candidate = request.data.get('candidate')
         candidates_list = request.data.get('candidates')
 
@@ -354,14 +354,17 @@ class SendIceCandidateView(APIView):
                     existing_keys.add(key)
             return result
 
-        if request.user == call.caller:
-            call.caller_candidates = add_unique(call.caller_candidates, items_to_add)
-            call.save(update_fields=['caller_candidates'])
-        elif request.user == call.recipient:
-            call.recipient_candidates = add_unique(call.recipient_candidates, items_to_add)
-            call.save(update_fields=['recipient_candidates'])
-        else:
-            return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
+        # Row-level lock prevents concurrent ICE candidate POSTs from overwriting each other
+        with transaction.atomic():
+            call = get_object_or_404(CallSession.objects.select_for_update(), id=id)
+            if request.user == call.caller:
+                call.caller_candidates = add_unique(call.caller_candidates, items_to_add)
+                call.save(update_fields=['caller_candidates'])
+            elif request.user == call.recipient:
+                call.recipient_candidates = add_unique(call.recipient_candidates, items_to_add)
+                call.save(update_fields=['recipient_candidates'])
+            else:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
 
         return Response({
             'caller_candidates': call.caller_candidates,
@@ -373,14 +376,20 @@ class EndCallView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, id):
-        call = get_object_or_404(CallSession, id=id)
-        if request.user != call.caller and request.user != call.recipient:
-            return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
+        with transaction.atomic():
+            call = get_object_or_404(CallSession.objects.select_for_update(), id=id)
+            if request.user != call.caller and request.user != call.recipient:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
 
-        prev_status = call.status
-        new_status = request.data.get('status', 'ended')
-        call.status = new_status if new_status in ['rejected', 'ended', 'missed'] else 'ended'
-        call.save()
+            # Idempotent: if call was already ended/rejected, do not log or notify a second time
+            if call.status in ['ended', 'rejected', 'missed']:
+                return Response({'status': call.status})
+
+            prev_status = call.status
+            prev_updated_at = call.updated_at
+            new_status = request.data.get('status', 'ended')
+            call.status = new_status if new_status in ['rejected', 'ended', 'missed'] else 'ended'
+            call.save()
 
         # Log the call event directly into the chat conversation so both parties see Missed / Received / Declined calls
         try:
@@ -393,7 +402,7 @@ class EndCallView(APIView):
 
             kind_label = 'Video Call' if call.call_type == 'video' else 'Voice Call'
             if prev_status == 'accepted':
-                elapsed_secs = max(1, int((timezone.now() - call.updated_at).total_seconds()))
+                elapsed_secs = max(1, int((timezone.now() - prev_updated_at).total_seconds()))
                 mins, secs = divmod(elapsed_secs, 60)
                 dur = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
                 content = f"[CALL:RECEIVED:{call.call_type}] Received {kind_label} · {dur}"
@@ -402,19 +411,18 @@ class EndCallView(APIView):
             else:
                 content = f"[CALL:MISSED:{call.call_type}] Missed {kind_label}"
 
-            # Avoid duplicate call log for the same call within 10s
-            recent_dup = Message.objects.filter(
+            recent_dup = ChatMessage.objects.filter(
                 conversation=conv,
-                message_type='call',
+                message_type='system',
                 content=content,
                 created_at__gte=timezone.now() - timedelta(seconds=10),
             ).exists()
             if not recent_dup:
-                Message.objects.create(
+                ChatMessage.objects.create(
                     conversation=conv,
                     sender=call.caller,
                     content=content,
-                    message_type='call',
+                    message_type='system',
                 )
                 conv.updated_at = timezone.now()
                 conv.save(update_fields=['updated_at'])

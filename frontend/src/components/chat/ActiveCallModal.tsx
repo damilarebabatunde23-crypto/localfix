@@ -26,18 +26,27 @@ const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun3.l.google.com:19302' },
-    { urls: 'stun:stun4.l.google.com:19302' },
-    { urls: 'stun:stun.services.mozilla.com' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
     {
       urls: [
         'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:80?transport=tcp',
         'turn:openrelay.metered.ca:443',
         'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp',
       ],
-      username: 'openrelay',
-      credential: 'openrelay',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: [
+        'turn:global.relay.metered.ca:80',
+        'turn:global.relay.metered.ca:80?transport=tcp',
+        'turn:global.relay.metered.ca:443',
+        'turn:global.relay.metered.ca:443?transport=tcp',
+      ],
+      username: 'e8dd65c92ae60986675276b9',
+      credential: 'uWdWNmkhvyqTEAcO',
     },
   ],
   iceCandidatePoolSize: 10,
@@ -62,12 +71,16 @@ export default function ActiveCallModal() {
   const [hasMediaAccess, setHasMediaAccess] = useState<boolean | null>(null)
   const [mediaNotice, setMediaNotice] = useState<string | null>(null)
   const [callStatusText, setCallStatusText] = useState<string>('Initializing...')
+  const [audioBlocked, setAudioBlocked] = useState<boolean>(false)
 
   const selfVideoRef = useRef<HTMLVideoElement>(null)
   const remoteVideoRef = useRef<HTMLVideoElement>(null)
+  const remoteAudioRef = useRef<HTMLAudioElement>(null)
   const pcRef = useRef<RTCPeerConnection | null>(null)
   const ringIntervalRef = useRef<any>(null)
   const pollIntervalRef = useRef<any>(null)
+  const candidateFlushTimerRef = useRef<any>(null)
+  const hasEndedRef = useRef<boolean>(false)
   const audioContextRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const animFrameRef = useRef<number | null>(null)
@@ -108,13 +121,21 @@ export default function ActiveCallModal() {
     }
   }, [activeCall?.status, activeCall?.duration])
 
-  // Ensure remote stream is bound to the remote video element whenever stream or layout updates
+  // Ensure remote stream is bound to both video (for video calls) and audio (for audio calls) elements
   useEffect(() => {
-    if (remoteVideoRef.current && remoteStream) {
+    if (!remoteStream) return
+    const isVideoCall = activeCall?.type === 'video'
+    if (isVideoCall && remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = remoteStream
-      remoteVideoRef.current.play().catch(() => {})
+      remoteVideoRef.current.muted = !activeCall?.isSpeakerOn
+      remoteVideoRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true))
     }
-  }, [remoteStream, layoutMode, isSwapped])
+    if (!isVideoCall && remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = remoteStream
+      remoteAudioRef.current.muted = !activeCall?.isSpeakerOn
+      remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true))
+    }
+  }, [remoteStream, layoutMode, isSwapped, activeCall?.type, activeCall?.isMinimized])
 
   // Ensure local stream is bound to the self video element
   useEffect(() => {
@@ -122,14 +143,30 @@ export default function ActiveCallModal() {
       selfVideoRef.current.srcObject = localStream
       selfVideoRef.current.play().catch(() => {})
     }
-  }, [localStream, activeCall?.isCameraOff, layoutMode, isSwapped])
+  }, [localStream, activeCall?.isCameraOff, layoutMode, isSwapped, activeCall?.isMinimized])
 
   // Speaker control
   useEffect(() => {
+    const isMutedOut = !activeCall?.isSpeakerOn
     if (remoteVideoRef.current) {
-      remoteVideoRef.current.muted = !activeCall?.isSpeakerOn
+      remoteVideoRef.current.muted = isMutedOut
+    }
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.muted = isMutedOut
     }
   }, [activeCall?.isSpeakerOn])
+
+  const unlockRemoteAudio = () => {
+    setAudioBlocked(false)
+    if (remoteVideoRef.current && remoteStream) {
+      remoteVideoRef.current.muted = false
+      remoteVideoRef.current.play().catch(() => {})
+    }
+    if (remoteAudioRef.current && remoteStream) {
+      remoteAudioRef.current.muted = false
+      remoteAudioRef.current.play().catch(() => {})
+    }
+  }
 
   // ========================================================
   // WEBRTC CORE ENGINE: BILATERAL STREAMING & ROBUST SIGNALING
@@ -144,33 +181,67 @@ export default function ActiveCallModal() {
     let stream: MediaStream | null = null
 
     // Reset session refs
+    hasEndedRef.current = false
     appliedCandidates.current.clear()
     pendingIceCandidates.current = []
+    remoteStreamRef.current = new MediaStream()
+    setRemoteStream(null)
+    setAudioBlocked(false)
     if (callData.callId) {
       currentCallIdRef.current = callData.callId
     }
 
-    // Helper to flush queued candidates to backend
-    const flushPendingCandidates = async (targetCallId: string) => {
-      currentCallIdRef.current = targetCallId
+    // Helper to terminate cleanly once (prevents duplicate "Call ended by peer" toasts)
+    const finishFromPeer = (message: string, isError = false) => {
+      if (hasEndedRef.current) return
+      hasEndedRef.current = true
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current)
+        pollIntervalRef.current = null
+      }
+      if (candidateFlushTimerRef.current) {
+        clearTimeout(candidateFlushTimerRef.current)
+        candidateFlushTimerRef.current = null
+      }
+      if (isError) {
+        toast.error(message, { id: 'call-ended' })
+      } else {
+        toast(message, { id: 'call-ended' })
+      }
+      endCall(undefined, false)
+    }
+
+    // Helper to flush queued candidates to backend in a single atomic batch
+    const flushPendingCandidates = async (targetCallId?: string | null) => {
+      const resolvedId = targetCallId || currentCallIdRef.current
+      if (!resolvedId) return
+      currentCallIdRef.current = resolvedId
       if (pendingIceCandidates.current.length > 0) {
         const candidates = [...pendingIceCandidates.current]
         pendingIceCandidates.current = []
         try {
-          await api.post(`/chat/calls/${targetCallId}/ice-candidate/`, { candidates })
+          await api.post(`/chat/calls/${resolvedId}/ice-candidate/`, { candidates })
         } catch {
           for (const cand of candidates) {
             try {
-              await chatApi.sendIceCandidate(targetCallId, cand)
+              await chatApi.sendIceCandidate(resolvedId, cand)
             } catch {}
           }
         }
       }
     }
 
+    const scheduleCandidateFlush = () => {
+      if (candidateFlushTimerRef.current) return
+      candidateFlushTimerRef.current = setTimeout(() => {
+        candidateFlushTimerRef.current = null
+        flushPendingCandidates()
+      }, 250)
+    }
+
     async function initWebRTC(call: NonNullable<typeof activeCall>) {
       try {
-        // 1. Get user hardware media (Camera + Microphone)
+        // 1. Get user hardware media (Camera + Microphone) with graceful audio-only fallback
         const hasMediaDevices =
           typeof navigator !== 'undefined' &&
           navigator.mediaDevices &&
@@ -182,16 +253,30 @@ export default function ActiveCallModal() {
           return
         }
 
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: isVideo
-            ? {
-                width: { ideal: 1280, min: 640 },
-                height: { ideal: 720, min: 480 },
-                facingMode: 'user',
-              }
-            : false,
-        })
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+            video: isVideo
+              ? {
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                  facingMode: 'user',
+                }
+              : false,
+          })
+        } catch (mediaErr: any) {
+          if (isVideo && mediaErr?.name !== 'NotAllowedError') {
+            // Camera busy/missing — fall back to audio so call still connects
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+            setMediaNotice('Camera unavailable — connected with microphone audio.')
+          } else {
+            throw mediaErr
+          }
+        }
 
         if (!isMounted) {
           stream.getTracks().forEach((t) => t.stop())
@@ -200,7 +285,7 @@ export default function ActiveCallModal() {
 
         setLocalStream(stream)
         setHasMediaAccess(true)
-        setMediaNotice(null)
+        if (!mediaNotice) setMediaNotice(null)
 
         // Setup local audio analyser for live speech meter
         try {
@@ -238,7 +323,7 @@ export default function ActiveCallModal() {
           selfVideoRef.current.play().catch(() => {})
         }
 
-        // 2. Initialize RTCPeerConnection with STUN servers
+        // 2. Initialize RTCPeerConnection with STUN + TURN relays
         pc = new RTCPeerConnection(ICE_SERVERS)
         pcRef.current = pc
 
@@ -249,21 +334,31 @@ export default function ActiveCallModal() {
           }
         })
 
-        // Listen for incoming remote tracks from the peer (Client receives Worker; Worker receives Client)
+        // Listen for incoming remote tracks from the peer
         pc.ontrack = (event) => {
-          let inbound: MediaStream
+          const inbound = remoteStreamRef.current || new MediaStream()
           if (event.streams && event.streams[0]) {
-            inbound = event.streams[0]
-          } else {
-            inbound = remoteStreamRef.current || new MediaStream()
-            inbound.addTrack(event.track)
+            event.streams[0].getTracks().forEach((t) => {
+              if (!inbound.getTracks().some((existing) => existing.id === t.id)) {
+                inbound.addTrack(t)
+              }
+            })
+          } else if (event.track) {
+            if (!inbound.getTracks().some((existing) => existing.id === event.track.id)) {
+              inbound.addTrack(event.track)
+            }
           }
           remoteStreamRef.current = inbound
-          setRemoteStream(inbound)
+          // Clone MediaStream reference so React always re-renders when video arrives after audio
+          const updatedStream = new MediaStream(inbound.getTracks())
+          setRemoteStream(updatedStream)
 
-          if (remoteVideoRef.current) {
-            remoteVideoRef.current.srcObject = inbound
-            remoteVideoRef.current.play().catch(() => {})
+          if (isVideo && remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = updatedStream
+            remoteVideoRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true))
+          } else if (!isVideo && remoteAudioRef.current) {
+            remoteAudioRef.current.srcObject = updatedStream
+            remoteAudioRef.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true))
           }
           setCallStatusText('Connected · Live Streaming')
           useChatStore.setState((s) => ({
@@ -271,35 +366,39 @@ export default function ActiveCallModal() {
           }))
         }
 
-        // Listen for local ICE candidates generated and send or queue them
-        pc.onicecandidate = async (event) => {
-          if (!event.candidate) return
-          const candJson = event.candidate.toJSON()
-          const activeId = currentCallIdRef.current
-          if (activeId) {
-            try {
-              await chatApi.sendIceCandidate(activeId, candJson)
-            } catch {}
-          } else {
-            pendingIceCandidates.current.push(candJson)
+        // Buffer & batch ICE candidates so concurrent POSTs never overwrite each other
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            pendingIceCandidates.current.push(event.candidate.toJSON())
+            if (currentCallIdRef.current) {
+              scheduleCandidateFlush()
+            }
+          } else if (currentCallIdRef.current) {
+            // Gathering complete — flush remaining candidates immediately
+            flushPendingCandidates()
           }
         }
 
-        // Handle connection state changes
-        pc.onconnectionstatechange = () => {
+        // Handle ICE & peer connection state changes
+        const updateConnState = () => {
           if (!pc) return
-          if (pc.connectionState === 'connected') {
+          const state = pc.connectionState || pc.iceConnectionState
+          if (state === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
             setCallStatusText('Connected · Live Streaming')
             playChatSound('connect')
             useChatStore.setState((s) => ({
               activeCall: s.activeCall ? { ...s.activeCall, status: 'connected' } : null,
             }))
-          } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-            setCallStatusText('Reconnecting video link...')
-          } else if (pc.connectionState === 'closed') {
+          } else if (state === 'connecting' || pc.iceConnectionState === 'checking') {
+            setCallStatusText('Establishing encrypted audio/video...')
+          } else if (state === 'disconnected' || state === 'failed' || pc.iceConnectionState === 'failed') {
+            setCallStatusText('Reconnecting media link...')
+          } else if (state === 'closed') {
             setCallStatusText('Call Ended')
           }
         }
+        pc.onconnectionstatechange = updateConnState
+        pc.oniceconnectionstatechange = updateConnState
 
         // 3. Signaling Negotiation:
         if (call.isIncoming && call.callId && call.offer) {
@@ -317,15 +416,14 @@ export default function ActiveCallModal() {
           await chatApi.answerCallSession(call.callId, answerPayload)
           await flushPendingCandidates(call.callId)
 
-          // Poll for caller ICE candidates or call state changes
-          pollIntervalRef.current = setInterval(async () => {
+          // Immediately fetch caller's ICE candidates (don't wait 1s) + poll
+          const pollRecipient = async () => {
             const activeId = currentCallIdRef.current
-            if (!activeId || !pc) return
+            if (!activeId || !pc || hasEndedRef.current) return
             try {
               const detail = await chatApi.getCallDetail(activeId)
               if (detail.status === 'ended' || detail.status === 'rejected') {
-                toast('Call ended by peer')
-                endCall()
+                finishFromPeer('Call ended by peer')
                 return
               }
               if (Array.isArray(detail.caller_candidates) && pc.remoteDescription) {
@@ -340,11 +438,16 @@ export default function ActiveCallModal() {
                 }
               }
             } catch {}
-          }, 1000)
+          }
+          pollRecipient()
+          pollIntervalRef.current = setInterval(pollRecipient, 1000)
         } else {
           // --- CALLER FLOW: INITIATE OUTGOING CALL ---
-          setCallStatusText('Calling artisan...')
-          const offer = await pc.createOffer()
+          setCallStatusText('Calling...')
+          const offer = await pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: isVideo,
+          })
           await pc.setLocalDescription(offer)
           const offerPayload = { type: offer.type, sdp: offer.sdp }
 
@@ -375,6 +478,7 @@ export default function ActiveCallModal() {
 
           let elapsedRingingSeconds = 0
           pollIntervalRef.current = setInterval(async () => {
+            if (hasEndedRef.current) return
             elapsedRingingSeconds += 1.0
 
             const activeId = currentCallIdRef.current
@@ -386,7 +490,7 @@ export default function ActiveCallModal() {
                   const rawAnswer = detail.answer
                   const answerDesc = typeof rawAnswer === 'string' ? JSON.parse(rawAnswer) : rawAnswer
                   await pc.setRemoteDescription(new RTCSessionDescription({ type: answerDesc.type, sdp: answerDesc.sdp }))
-                  setCallStatusText('Connected · Live Streaming')
+                  setCallStatusText('Connecting audio/video...')
                   playChatSound('connect')
                   useChatStore.setState((s) => ({
                     activeCall: s.activeCall ? { ...s.activeCall, status: 'connected' } : null,
@@ -404,18 +508,20 @@ export default function ActiveCallModal() {
                   }
                 }
               } else if (detail.status === 'rejected') {
-                toast.error('Call declined.')
-                endCall()
+                finishFromPeer('Call declined.', true)
+                return
               } else if (detail.status === 'ended') {
-                toast('Call ended.')
-                endCall()
+                finishFromPeer('Call ended by peer')
+                return
               }
             } catch {}
 
             // Ringing timeout after 45 seconds
             if (elapsedRingingSeconds >= 45 && useChatStore.getState().activeCall?.status === 'ringing') {
-              toast('No answer from peer. Please leave a message in chat.')
-              endCall()
+              hasEndedRef.current = true
+              if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+              toast('No answer. Please leave a message in chat.', { id: 'call-ended' })
+              endCall(currentCallIdRef.current || undefined, true)
             }
           }, 1000)
         }
@@ -425,7 +531,7 @@ export default function ActiveCallModal() {
         setMediaNotice(
           err?.name === 'NotAllowedError'
             ? 'Camera / Microphone access was blocked. Please enable permissions in your browser settings.'
-            : 'Encrypted call connection initialized.'
+            : 'Could not access microphone/camera. Check device permissions.'
         )
       }
     }
@@ -434,7 +540,15 @@ export default function ActiveCallModal() {
 
     return () => {
       isMounted = false
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+      hasEndedRef.current = true
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current)
+        pollIntervalRef.current = null
+      }
+      if (candidateFlushTimerRef.current) {
+        clearTimeout(candidateFlushTimerRef.current)
+        candidateFlushTimerRef.current = null
+      }
       if (stream) {
         stream.getTracks().forEach((track) => track.stop())
       }
@@ -474,6 +588,7 @@ export default function ActiveCallModal() {
   const isEnded = activeCall.status === 'ended'
 
   const handleCancelCall = () => {
+    hasEndedRef.current = true
     try {
       if (localStream) {
         localStream.getTracks().forEach((t) => t.stop())
@@ -486,10 +601,14 @@ export default function ActiveCallModal() {
         clearInterval(pollIntervalRef.current)
         pollIntervalRef.current = null
       }
+      if (candidateFlushTimerRef.current) {
+        clearTimeout(candidateFlushTimerRef.current)
+        candidateFlushTimerRef.current = null
+      }
     } catch {
       // ignore cleanup errors
     }
-    endCall(currentCallIdRef.current || undefined)
+    endCall(currentCallIdRef.current || undefined, true)
   }
 
   const rawPhone = activeCall.contact.phone || '+234 802 345 6789'
@@ -648,6 +767,19 @@ export default function ActiveCallModal() {
           </div>
         )}
 
+        {/* Mobile browser autoplay unlock banner */}
+        {audioBlocked && (
+          <button
+            type="button"
+            onClick={unlockRemoteAudio}
+            className="on-brand px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 z-30 cursor-pointer"
+            style={{ background: '#059669', color: '#FFFFFF' }}
+          >
+            <Volume2 className="w-4 h-4" />
+            <span>Tap here to enable call audio</span>
+          </button>
+        )}
+
         {/* ======================================================== */}
         {/* CENTER STAGE: BILATERAL TWO-WAY VIDEO CANVAS             */}
         {/* ======================================================== */}
@@ -795,7 +927,7 @@ export default function ActiveCallModal() {
           ) : (
             /* --- LIVE VOICE / AUDIO CALL VIEW --- */
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center relative">
-              <video ref={remoteVideoRef} autoPlay playsInline className="hidden" />
+              <audio ref={remoteAudioRef} autoPlay playsInline className="sr-only" />
 
               <div className="relative mb-6">
                 <div

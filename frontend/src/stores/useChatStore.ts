@@ -71,7 +71,7 @@ interface ChatStoreState {
   
   // Calls
   startCall: (type: 'audio' | 'video', contact?: ChatContact, callId?: string) => void
-  endCall: (callId?: string) => Promise<void>
+  endCall: (callId?: string, notifyServer?: boolean) => Promise<void>
   toggleCallMute: () => void
   toggleCallCamera: () => void
   toggleCallSpeaker: () => void
@@ -479,6 +479,7 @@ export const useChatStore = create<ChatStoreState>()(
 
       // Call actions
       startCall: (type, contact, callId) => {
+        if (get().activeCall) return // Prevent duplicate concurrent calls
         const target = contact || get().activeContact
         if (!target) return
         playChatSound('ring')
@@ -498,26 +499,19 @@ export const useChatStore = create<ChatStoreState>()(
         })
       },
 
-      endCall: async (callId) => {
-        playChatSound('end')
-        const currentCallId = callId || get().activeCall?.callId
-        if (currentCallId) {
+      endCall: async (callId, notifyServer = true) => {
+        const existing = get().activeCall
+        const currentCallId = callId || existing?.callId
+        // Clear immediately so polling intervals unmount and cannot fire duplicate end toasts
+        if (existing) {
+          set({ activeCall: null })
+          playChatSound('end')
+        }
+        if (notifyServer && currentCallId) {
           try {
             await chatApi.endCallSession(currentCallId, 'ended')
           } catch {}
         }
-        set((state) => {
-          if (!state.activeCall) return { activeCall: null }
-          return {
-            activeCall: {
-              ...state.activeCall,
-              status: 'ended',
-            },
-          }
-        })
-        setTimeout(() => {
-          set({ activeCall: null })
-        }, 800)
       },
 
       checkIncomingCall: async () => {
